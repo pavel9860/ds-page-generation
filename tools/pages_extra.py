@@ -158,7 +158,7 @@ def doc_table(topup=False):
     D["used"] = D.doc.map(used.map(len)).fillna(0).astype(int)
     D["extra"] = (budget(D.actual.values) - D.used).clip(lower=0)
     D = D[(D.extra > 0) & (D.actual > D.used)].reset_index(drop=True)
-    db = sqlite3.connect(f"file:{LAYOUTS / 'manifest.sqlite'}?mode=ro", uri=True)
+    db = sqlite3.connect(f"file:{LAYOUTS / 'info' / 'manifest.sqlite'}?mode=ro", uri=True)
     cls = dict(db.execute("select doc, cls from plan"))
     h = [next(iter(HEX.findall(p.rsplit("/", 1)[-1])), None) for p in D.path]
     D["scan"] = [cls.get(x) in (None, "scan-like") for x in h]
@@ -203,7 +203,7 @@ def lost_languages():
     R = pd.read_parquet(I / "pages_extra" / "missing_diag.parquet")
     M = pd.concat([pd.read_parquet(I / d / "missing_render.parquet") for d in ("pages_extra", "pages_1m")])
     M = M[M.doc.isin(R.doc[R.reason == "no page rendered"])]
-    db = sqlite3.connect(f"file:{LAYOUTS / 'manifest.sqlite'}?mode=ro", uri=True)
+    db = sqlite3.connect(f"file:{LAYOUTS / 'info' / 'manifest.sqlite'}?mode=ro", uri=True)
     lang = dict(db.execute("select doc, lang from plan"))
     return (
         pd.Series([lang.get(next(iter(HEX.findall(p.rsplit("/", 1)[-1])), None), "unknown") for p in M.path])
@@ -256,7 +256,7 @@ def cmd_select(a):
         flush=True,
     )
     man = {json.loads(l)["id"]: json.loads(l)["path"] for l in open(EMB / "manifest.jsonl")}
-    db = sqlite3.connect(f"file:{LAYOUTS / 'manifest.sqlite'}?mode=ro", uri=True)
+    db = sqlite3.connect(f"file:{LAYOUTS / 'info' / 'manifest.sqlite'}?mode=ro", uri=True)
     lang = dict(db.execute("select doc, lang from plan"))
     S["path"] = S.doc.map(man)
     S = S[S.path.notna()].copy()

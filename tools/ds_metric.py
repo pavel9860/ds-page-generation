@@ -213,7 +213,7 @@ def cmd_prep(_):
     assert len(R) == len(real)
     lay = np.column_stack([R.fill, R.pic, R.wx, R.wy, R.ww, np.log1p(R.text)]).astype(np.float32)
     lay = np.nan_to_num((lay - np.nanmean(lay, 0)) / np.nanstd(lay, 0))
-    with sqlite3.connect(f"file:{S.M.LAYOUTS / 'manifest.sqlite'}?mode=ro", uri=True) as db:
+    with sqlite3.connect(f"file:{S.M.LAYOUTS / 'info' / 'manifest.sqlite'}?mode=ro", uri=True) as db:
         typ = dict(db.execute("select doc, type from plan"))
     t = R.h.map(typ).fillna("_untyped")
     types = sorted(set(t) - {"_untyped"})
@@ -312,7 +312,7 @@ def cmd_fetch(_):
 
 def cmd_report(_):
     P = pd.read_parquet(D.OUT / "pool.parquet", columns=["h", "lang", "hw", "text", "scan"])
-    with sqlite3.connect(f"file:{S.M.LAYOUTS / 'manifest.sqlite'}?mode=ro", uri=True) as db:
+    with sqlite3.connect(f"file:{S.M.LAYOUTS / 'info' / 'manifest.sqlite'}?mode=ro", uri=True) as db:
         P["type"] = P.h.map(dict(db.execute("select doc, type from plan"))).fillna("_untyped")
     P["hw class"] = np.array(["none", "filled", "hw"])[hw_class(P.hw, P.text)]
     j = json.load(open(OUT / "out" / "metric.json"))

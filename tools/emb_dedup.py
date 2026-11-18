@@ -29,7 +29,7 @@ from dspages.hand.config import PATHS
 LAYOUTS = Path(PATHS.layouts)
 WORK = Path(PATHS.uvtm) / "tests" / "work" / "emb_dedup"
 SAME = f"{_P.ROOT}/tests/ds_border/same.parquet"
-EMB = Path(PATHS.uvtm) / "Labels" / "embedding" / "emb_out"
+EMB = Path(PATHS.uvtm) / "Layouts" / "info" / "emb_out"
 BACKUP = [
     EMB / "embeddings.npy",
     EMB / "ids.npy",
@@ -41,7 +41,7 @@ BACKUP = [
 
 def cmd_plan(_):
     G = pd.read_parquet(SAME)
-    with sqlite3.connect(f"file:{LAYOUTS / 'manifest.sqlite'}?mode=ro", uri=True) as db:
+    with sqlite3.connect(f"file:{LAYOUTS / 'info' / 'manifest.sqlite'}?mode=ro", uri=True) as db:
         pg = pd.read_sql("select doc as h, pages from plan", db).drop_duplicates("h").set_index("h").pages
         mpaths = {r[0] for r in db.execute("select new_path from plan")}
     path = G.drop_duplicates("h").set_index("h").path
@@ -73,9 +73,9 @@ def cmd_plan(_):
 
 def cmd_apply(_):
     M = pd.read_parquet(WORK / "doc_moves.parquet")
-    bak = LAYOUTS / "manifest.sqlite.bak"
+    bak = LAYOUTS / "info" / "manifest.sqlite.bak"
     bak.unlink(missing_ok=True)
-    with sqlite3.connect(LAYOUTS / "manifest.sqlite") as src, sqlite3.connect(bak) as dst:
+    with sqlite3.connect(LAYOUTS / "info" / "manifest.sqlite") as src, sqlite3.connect(bak) as dst:
         src.backup(dst)
     for f in BACKUP:
         shutil.copy(f, f"{f}.bak")
@@ -111,7 +111,7 @@ def cmd_rows(_):
     ks = ~pd.Series([(int(d), int(p)) in drop for d, p in zip(s.doc, s.page)], index=s.index)
     s[ks].to_parquet(info / "scan_pct.parquet")
     hd = {(h, int(p)) for h, p in zip(Dp.h, Dp.page)}
-    with sqlite3.connect(LAYOUTS / "manifest.sqlite", timeout=600) as db:
+    with sqlite3.connect(LAYOUTS / "info" / "manifest.sqlite", timeout=600) as db:
         n0 = db.execute("select count(*) from hw_det").fetchone()[0]
         db.executemany("delete from hw_det where doc=? and page=?", list(drop))
         db.executemany("delete from scan_pct where hash=? and page=?", list(hd))

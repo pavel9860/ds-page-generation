@@ -43,7 +43,7 @@ def lost_pages():
 def emb_dir():
     from dspages.hand.config import PATHS
 
-    return P1.F.Path(PATHS.uvtm) / "Labels" / "embedding" / "emb_out"
+    return P1.F.Path(PATHS.uvtm) / "Layouts" / "info" / "emb_out"
 
 
 def cmd_prior(_):
@@ -55,7 +55,7 @@ def cmd_prior(_):
         pd.read_parquet(info / "layouts_revise" / "scan.parquet", columns=["path", "pages"]).itertuples(False, None)
     )
     dup = set(pd.read_parquet(info / "layouts_revise" / "dups.parquet").src)
-    with sqlite3.connect(f"file:{LAYOUTS / 'manifest.sqlite'}?mode=ro", uri=True) as db:
+    with sqlite3.connect(f"file:{LAYOUTS / 'info' / 'manifest.sqlite'}?mode=ro", uri=True) as db:
         plan = dict(db.execute("select doc, new_path from plan"))
     man = {r["id"]: r["path"] for r in map(json.loads, open(emb_dir() / "manifest.jsonl"))}
     ids = np.load(emb_dir() / "ids.npy")
@@ -98,7 +98,7 @@ def docs(all_docs=False):
     used (embedded + prior pages), extra (budget left), new_doc; only PDFs with budget left unless all_docs."""
     emb = emb_dir()
     scan = pd.read_parquet(LAYOUTS / "info" / "layouts_revise" / "scan.parquet", columns=["path", "pages"])
-    with sqlite3.connect(f"file:{LAYOUTS / 'manifest.sqlite'}?mode=ro", uri=True) as db:
+    with sqlite3.connect(f"file:{LAYOUTS / 'info' / 'manifest.sqlite'}?mode=ro", uri=True) as db:
         D = pd.read_sql("select doc as h, new_path as path, lang, cls from plan", db).merge(scan, on="path")
     D = D[D.pages > 0].rename(columns={"pages": "actual"})
     man = pd.DataFrame([json.loads(l) for l in open(emb / "manifest.jsonl")]).rename(columns={"id": "doc"})

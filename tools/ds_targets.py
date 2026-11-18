@@ -355,7 +355,7 @@ def pages():
     n = len(R)
     R = R.merge(sp, on=["doc", "page"], how="left")
     assert len(R) == n
-    with sqlite3.connect(f"file:{S.M.LAYOUTS / 'manifest.sqlite'}?mode=ro", uri=True) as db:
+    with sqlite3.connect(f"file:{S.M.LAYOUTS / 'info' / 'manifest.sqlite'}?mode=ro", uri=True) as db:
         R["type"] = R.h.map(dict(db.execute("select doc, type from plan"))).fillna("_untyped")
     return R
 

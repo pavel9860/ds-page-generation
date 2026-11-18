@@ -156,10 +156,10 @@ if __name__ == "__main__":
 
 
 def load_real():
-    E = np.load(paths.UVTM / "emb_out/embeddings.npy").astype(np.float32)
-    ids = np.load(paths.UVTM / "emb_out/ids.npy")
+    E = np.load(paths.UVTM / "Layouts/info/emb_out/embeddings.npy").astype(np.float32)
+    ids = np.load(paths.UVTM / "Layouts/info/emb_out/ids.npy")
     dt = {}
-    for line in open(paths.UVTM / "emb_out/doc_types.jsonl"):
+    for line in open(paths.UVTM / "Layouts/info/emb_out/doc_types.jsonl"):
         r = json.loads(line)
         dt[r["doc"]] = r
     ok = np.array(

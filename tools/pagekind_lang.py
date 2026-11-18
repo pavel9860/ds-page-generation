@@ -153,9 +153,9 @@ def cands(out, factor):
     lang = corpus.languages(db, min_conf=0.0)
     paths = {d: p for d, p, _ in corpus.pdf_documents(db)}
     used = {i.doc for i in items}
-    man = {r["id"]: corpus.doc_id(r["path"]) for r in map(json.loads, open(I.V.UV / "emb_out" / "manifest.jsonl"))}
-    ids = np.load(I.V.UV / "emb_out" / "ids.npy")
-    emb = np.load(I.V.UV / "emb_out" / "embeddings.npy", mmap_mode="r")
+    man = {r["id"]: corpus.doc_id(r["path"]) for r in map(json.loads, open(I.V.UV / "Layouts" / "info" / "emb_out" / "manifest.jsonl"))}
+    ids = np.load(I.V.UV / "Layouts" / "info" / "emb_out" / "ids.npy")
+    emb = np.load(I.V.UV / "Layouts" / "info" / "emb_out" / "embeddings.npy", mmap_mode="r")
     want = {l for d in deficit.values() for l in d}
     rows = [
         k

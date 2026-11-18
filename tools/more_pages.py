@@ -1,7 +1,7 @@
 """More pages per document for the embedding set: which pages of the embedded documents to embed next, their 384 px shards, the Kaggle run
 and the merge into the embedding files. Data goes to Layouts/info/more_pages (WORK), never to the repo.
 
-Embedded so far: pages 0 / 1 of every document (UVTM/emb_out: embeddings.npy float16 (n, 768), ids.npy [doc, page], manifest.jsonl).
+Embedded so far: pages 0 / 1 of every document (UVTM/Layouts/info/emb_out: embeddings.npy float16 (n, 768), ids.npy [doc, page], manifest.jsonl).
 Wanted: every page of a document with fewer than SHORT pages; of the others the BUDGET = max(5 + 10 % of the pages, 30) most different
 pages (greedy farthest-first on cheap formatting features, seeded with the pages already embedded), never an embedded page and never an
 empty one. Features: PDF text layout (blocks, lines, fonts, alignment, columns, density grid, pictures, rules) for digital pages; for
@@ -38,7 +38,7 @@ sys.path.insert(0, f"{_P.CORPUS}")  # pagetype.thumbs / pack_npz (the embedding 
 
 UV = Path(PATHS.uvtm)
 LAYOUTS = Path(PATHS.layouts)
-EMB = UV / "emb_out"
+EMB = UV / "Layouts" / "info" / "emb_out"
 WORK = LAYOUTS / "info" / "more_pages"
 POOL = LAYOUTS / "info" / "diverse" / "pool.parquet"
 SHORT, MIN_BUDGET, BASE_PAGES, EXTRA = 5, 30, 5, 0.10

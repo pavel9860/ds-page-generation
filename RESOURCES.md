@@ -122,7 +122,7 @@ Other files under `legacy/`:
 
 | data | what |
 |---|---|
-| `$LAYOUTS/manifest.sqlite` | the corpus manifest, with these tables: `files` (hash, path, ext), `plan` (doc, lang, type, pages ...), `fonts` (doc, font family key), `fonts_done`, `font_lang`, `docs`, `feats`, `labels`, `lang_*`, `scan_pct`, `hw_det`, `jpeg_grid` ... |
+| `$LAYOUTS/info/manifest.sqlite` | the corpus manifest, with these tables: `files` (hash, path, ext), `plan` (doc, lang, type, pages ...), `fonts` (doc, font family key), `fonts_done`, `font_lang`, `docs`, `feats`, `labels`, `lang_*`, `scan_pct`, `hw_det`, `jpeg_grid` ... |
 | `$LAYOUTS/forms`, `forms_clean`, `archive/...` | the documents |
 | `$LAYOUTS/info/` | per-tool outputs, including `form_fields.parquet` (one `fillable` result per form page), `ds100k/`, `pages_*`, `legacy/` |
 | `$LAYOUTS/info/ds100k/shift/pairs/` | `shift_test pairs` (`PAIRS_DIR` overrides it): `layouts.csv`, `img/`, `tr/`, `forms_tr/`, `forms_*/forms_work` |

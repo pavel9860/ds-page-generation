@@ -23,12 +23,12 @@ class HandPaths:
     @property
     def manifest(self):
         """SQLite manifest of the corpus: plan (documents), lang_res (languages), old_meta (topics)."""
-        return f"{self.layouts}/manifest.sqlite"
+        return f"{self.layouts}/info/manifest.sqlite"
 
     @property
     def doc_types(self):
         """Page type of every document from the embedding classifier (jsonl: path, label, p)."""
-        return f"{self.uvtm}/Labels/embedding/emb_out/doc_types.jsonl"
+        return f"{self.uvtm}/Layouts/info/emb_out/doc_types.jsonl"
 
     @property
     def tessdata(self):

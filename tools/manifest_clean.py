@@ -21,7 +21,7 @@ import pandas as pd
 from dspages.hand.config import PATHS
 
 LAYOUTS = Path(PATHS.layouts)
-EMB = Path(PATHS.uvtm) / "emb_out"
+EMB = Path(PATHS.uvtm) / "Layouts" / "info" / "emb_out"
 INFO = LAYOUTS / "info"
 WORK = Path(PATHS.uvtm) / "tests" / "work" / "manifest_clean"
 MOVES = INFO / "moves.jsonl"
@@ -71,7 +71,7 @@ def target(doc, lang, ext, path):
 
 
 def make_plan():
-    db = sqlite3.connect(f"file:{LAYOUTS / 'manifest.sqlite'}?mode=ro", uri=True)
+    db = sqlite3.connect(f"file:{LAYOUTS / 'info' / 'manifest.sqlite'}?mode=ro", uri=True)
     P = pd.read_sql("select doc, lang, ext, new_path from plan", db)
     db.close()
     idx = disk_index()
@@ -102,7 +102,7 @@ def make_plan():
 
 def cmd_apply(_):
     P = pd.read_parquet(WORK / "plan.parquet") if (WORK / "plan.parquet").exists() else make_plan()
-    db = sqlite3.connect(LAYOUTS / "manifest.sqlite", timeout=600)
+    db = sqlite3.connect(LAYOUTS / "info" / "manifest.sqlite", timeout=600)
     gone = P.doc[P.status == "gone"].tolist()  # ambiguous ones (several files of the hash) stay as they are
     print(len(gone), "documents without a file: rows dropped", flush=True)
     for t in DOC_TABLES:

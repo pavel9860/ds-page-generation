@@ -48,9 +48,9 @@ def classes():
 
 
 def _corpus_page0():
-    ids = np.load(V.UV / "emb_out" / "ids.npy")
-    emb = np.load(V.UV / "emb_out" / "embeddings.npy", mmap_mode="r")
-    man = {r["id"]: corpus.doc_id(r["path"]) for r in map(json.loads, open(V.UV / "emb_out" / "manifest.jsonl"))}
+    ids = np.load(V.UV / "Layouts" / "info" / "emb_out" / "ids.npy")
+    emb = np.load(V.UV / "Layouts" / "info" / "emb_out" / "embeddings.npy", mmap_mode="r")
+    man = {r["id"]: corpus.doc_id(r["path"]) for r in map(json.loads, open(V.UV / "Layouts" / "info" / "emb_out" / "manifest.jsonl"))}
     rows = {man[int(d)]: k for k, (d, p) in enumerate(ids) if p == 0 and int(d) in man}
     return rows, emb
 

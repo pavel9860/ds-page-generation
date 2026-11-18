@@ -35,10 +35,10 @@ class Corpus:
     """The page vectors of the corpus with the language and type label of each document."""
 
     def __init__(self):
-        self.E = np.load(UVTM / "emb_out/embeddings.npy", mmap_mode="r")
-        self.ids = np.load(UVTM / "emb_out/ids.npy")
+        self.E = np.load(UVTM / "Layouts/info/emb_out/embeddings.npy", mmap_mode="r")
+        self.ids = np.load(UVTM / "Layouts/info/emb_out/ids.npy")
         self.docs = {}
-        for line in open(UVTM / "emb_out/doc_types.jsonl"):
+        for line in open(UVTM / "Layouts/info/emb_out/doc_types.jsonl"):
             r = json.loads(line)
             self.docs[r["doc"]] = r
         n = int(self.ids[:, 0].max()) + 1

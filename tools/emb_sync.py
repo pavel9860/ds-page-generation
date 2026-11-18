@@ -22,7 +22,7 @@ sys.path.insert(0, f"{_P.CORPUS}")
 from pagetype.layouts import Layouts, load_manifest  # noqa: E402
 
 LAYOUTS = Path(PATHS.layouts)
-EMB = Path(PATHS.uvtm) / "emb_out"
+EMB = Path(PATHS.uvtm) / "Layouts" / "info" / "emb_out"
 WORK = LAYOUTS / "info" / "emb_sync"
 pymupdf.TOOLS.mupdf_display_errors(False)
 

@@ -419,7 +419,7 @@ def cmd_lite(a):
 
 
 def strata(P):
-    with sqlite3.connect(f"file:{M.LAYOUTS / 'manifest.sqlite'}?mode=ro", uri=True) as db:
+    with sqlite3.connect(f"file:{M.LAYOUTS / 'info' / 'manifest.sqlite'}?mode=ro", uri=True) as db:
         typ = dict(db.execute("select doc, type from plan"))
     t = P.h.map(typ).fillna("_untyped")
     return pd.Series(
@@ -488,7 +488,7 @@ def cmd_prep(a):
     langs, lg = np.unique(R.lang.fillna("unknown").to_numpy(), return_inverse=True)
     p = np.bincount(lg, minlength=len(langs)) / len(lg)
     evG = np.linalg.eigvalsh(np.diag(p) - np.outer(p, p))[::-1]
-    with sqlite3.connect(f"file:{M.LAYOUTS / 'manifest.sqlite'}?mode=ro", uri=True) as db:
+    with sqlite3.connect(f"file:{M.LAYOUTS / 'info' / 'manifest.sqlite'}?mode=ro", uri=True) as db:
         Fo = pd.read_sql("select doc, font from fonts", db)
     Fo["fam"] = Fo.font.str.split("+").str[-1].str.split(r"[-,]", regex=True).str[0].str.lower()
     Fo = Fo[Fo.doc.isin(set(R.h))].drop_duplicates(["doc", "fam"])
@@ -774,7 +774,7 @@ def cmd_compare(a):
     torch.set_num_threads(M.WORKERS)
     P = pd.read_parquet(D.OUT / "pool.parquet", columns=["h", "lang", "hw", "scan"])
     m = alive_mask()
-    with sqlite3.connect(f"file:{M.LAYOUTS / 'manifest.sqlite'}?mode=ro", uri=True) as db:
+    with sqlite3.connect(f"file:{M.LAYOUTS / 'info' / 'manifest.sqlite'}?mode=ro", uri=True) as db:
         typ = dict(db.execute("select doc, type from plan"))
     P["type"] = P.h.map(typ).fillna("_untyped")
     P["hw>0"] = P.hw > 0

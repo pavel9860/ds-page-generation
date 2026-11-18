@@ -65,7 +65,7 @@ def pdf_sources():
             for u, f, n in a.execute("select url, file, pages from got where status = 'ok' and file is not null")
         ]
         known = {f for (f,) in a.execute("select file from got where file is not null")}
-    for f in sorted(os.listdir(ACQ / "pdf")):
+    for f in sorted(os.listdir(ACQ / "pdf")) if (ACQ / "pdf").is_dir() else []:
         if f"pdf/{f}" in known:
             continue
         try:
@@ -80,7 +80,6 @@ def pdf_sources():
 def folder_images(folders):
     """(key, relative path, 1, None) of the jpg / png files of loose folders (test downloads), linked into acquired/img/<sha12>.<ext>; a file inside
     Layouts (generated/) stays where it is, under its own path."""
-    (ACQ / "img").mkdir(exist_ok=True)
     out = []
     for d in folders:
         for root, _, names in os.walk(d):
@@ -94,6 +93,7 @@ def folder_images(folders):
                     continue
                 dst = ACQ / "img" / f"{k}{ext}"
                 if not dst.exists():
+                    dst.parent.mkdir(parents=True, exist_ok=True)
                     os.link(Path(root) / n, dst)
                 out.append((k, f"archive/acquired/img/{k}{ext}", 1, None))
     return out
@@ -115,9 +115,8 @@ def folder_pdfs(folders):
 def img_sources(c):
     """(key, relative path, 1, url) of the Lens images not excluded; the file is linked into acquired/img/<sha12>.jpg (one name per content)."""
     skip = {f for (f,) in c.execute("select file from excluded")}
-    (ACQ / "img").mkdir(exist_ok=True)
     out = []
-    for r in csv.DictReader(open(LENS / "got.csv")):
+    for r in csv.DictReader(open(LENS / "got.csv")) if (LENS / "got.csv").exists() else []:
         if r["file"] in skip or r["cls"] not in ("hw", "filled"):  # pages without handwriting or fill are not ingested
             continue
         src = LENS / "got" / r["file"]
@@ -126,6 +125,7 @@ def img_sources(c):
         k = sha12(src)
         dst = ACQ / "img" / f"{k}.jpg"
         if not dst.exists():
+            dst.parent.mkdir(parents=True, exist_ok=True)
             os.link(src, dst)
         out.append((k, f"archive/acquired/img/{k}.jpg", 1, r["url"]))
     return out

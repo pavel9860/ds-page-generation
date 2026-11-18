@@ -27,7 +27,7 @@ from dspages.hand.config import PATHS
 UV = Path(PATHS.uvtm)
 LAYOUTS = Path(PATHS.layouts)
 HW = UV / "Labels" / "hw_detection"
-EMB = UV / "Labels" / "embedding" / "emb_out"
+EMB = UV / "Layouts" / "info" / "emb_out"
 WEIGHTS = _P.HWDET_WEIGHTS
 CONF, CHECK, STEP = 0.25, 16, 10  # conf floor; check group; shard number step of a new group
 HEX = re.compile(r"(?<![0-9a-f])[0-9a-f]{12}(?![0-9a-f])")
@@ -116,7 +116,7 @@ def cmd_merge(_):
     D = D[D.key.isin(E)].assign(doc=lambda d: d.key // 100000, page=lambda d: d.key % 100000)
     path = emb_paths()
     D["hash"] = [m.group(0) if (m := HEX.search(Path(path.get(d, "")).name)) else None for d in D.doc]
-    with sqlite3.connect(LAYOUTS / "manifest.sqlite") as con:
+    with sqlite3.connect(LAYOUTS / "info" / "manifest.sqlite") as con:
         con.execute("drop table if exists hw_det")
         con.execute(
             "create table hw_det (doc integer, page integer, hash text, text integer, hw integer, shard text, src_doc integer, primary key (doc, page))"

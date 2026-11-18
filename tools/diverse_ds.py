@@ -59,7 +59,7 @@ def docs_table():
     """One row per embedded document (emb_out/manifest.jsonl): doc (emb id), path, h (hash), folder, scope (live / rej), label / p of
     doc_types (by path, else by hash; NaN for documents added after it), scan (manifest plan class scan-like, a pdf without a plan
     row, or a picture)."""
-    dt = pd.DataFrame([json.loads(l) for l in open(UV / "emb_out" / "manifest.jsonl")]).rename(columns={"id": "doc"})
+    dt = pd.DataFrame([json.loads(l) for l in open(UV / "Layouts" / "info" / "emb_out" / "manifest.jsonl")]).rename(columns={"id": "doc"})
     dt = dt.drop_duplicates("path")  # a path embedded twice (two runs): the first id
     dt["folder"] = dt.path.map(lambda p: "/".join(p.split("/")[:2]) if p.startswith("archive/") else corpus_folder(p))
     dt = dt[
@@ -67,7 +67,7 @@ def docs_table():
     ].copy()  # Layouts without the archive, but its rejected
     dt["scope"] = np.where(dt.folder == "archive/rejected", "rej", "live")
     dt["h"] = dt.path.map(corpus.doc_id)
-    old = pd.DataFrame([json.loads(l) for l in open(UV / "emb_out" / "doc_types.jsonl")])[["path", "label", "p"]]
+    old = pd.DataFrame([json.loads(l) for l in open(UV / "Layouts" / "info" / "emb_out" / "doc_types.jsonl")])[["path", "label", "p"]]
     old["h"] = old.path.map(corpus.doc_id)
     lab = old.drop_duplicates("path").set_index("path")[["label", "p"]]
     dt = dt.join(lab, on="path")
@@ -119,8 +119,8 @@ def cmd_pool(_):
     dt = dt.join(plan, on="h")
     dt["lang"] = dt.lang.fillna("?")
     dt["pages"] = dt.pages.fillna(1).clip(1, 500)
-    ids = np.load(UV / "emb_out" / "ids.npy")
-    E = np.load(UV / "emb_out" / "embeddings.npy", mmap_mode="r")
+    ids = np.load(UV / "Layouts" / "info" / "emb_out" / "ids.npy")
+    E = np.load(UV / "Layouts" / "info" / "emb_out" / "embeddings.npy", mmap_mode="r")
     P = pd.DataFrame({"row": np.arange(len(ids)), "doc": ids[:, 0], "page": ids[:, 1]}).merge(dt, on="doc")
     P["n_emb"] = P.groupby("doc").doc.transform(
         "size"

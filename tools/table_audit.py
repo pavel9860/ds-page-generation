@@ -39,7 +39,7 @@ ANONYMOUS = (
 
 def docs():
     """[(doc, path, lang, script)] of the pdf documents whose language has a script of its own (not Latin)."""
-    db = sqlite3.connect(f"file:{LAYOUTS}/manifest.sqlite?mode=ro", uri=True)
+    db = sqlite3.connect(f"file:{LAYOUTS}/info/manifest.sqlite?mode=ro", uri=True)
     path = {h: p for h, p in db.execute("select hash, path from files where ext = '.pdf'")}
     return [
         (d, path[d], lg, L.LANG_SCRIPT[lg])

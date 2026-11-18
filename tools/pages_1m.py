@@ -81,7 +81,7 @@ def cmd_select(_):
         .set_index("doc")
         .actual
     )
-    db = sqlite3.connect(f"file:{LAYOUTS / 'manifest.sqlite'}?mode=ro", uri=True)
+    db = sqlite3.connect(f"file:{LAYOUTS / 'info' / 'manifest.sqlite'}?mode=ro", uri=True)
     lang = dict(db.execute("select doc, lang from plan"))
     S = pd.DataFrame({"row": np.arange(len(ids)), "doc": ids[:, 0], "page": ids[:, 1]})
     S["path"] = S.doc.map(man)

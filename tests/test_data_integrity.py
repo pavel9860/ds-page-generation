@@ -1,4 +1,4 @@
-"""Integrity of the corpus data the page sets are built from: the corpus manifest (Layouts/manifest.sqlite), the page embeddings (emb_out),
+"""Integrity of the corpus data the page sets are built from: the corpus manifest (Layouts/info/manifest.sqlite), the page embeddings (emb_out),
 fill / pic (scan_pct: the detector on the shards, the only fill / pic source) and the text / handwriting boxes (hw_det + the detection shards). Read-only, against the real data; skipped when it is
 not on this machine. Disk checks use fixed random samples.
 
@@ -16,10 +16,10 @@ import pytest
 from dspages.hand.config import PATHS
 
 LAYOUTS = Path(PATHS.layouts)
-EMB = Path(PATHS.uvtm) / "Labels" / "embedding" / "emb_out"
+EMB = Path(PATHS.uvtm) / "Layouts" / "info" / "emb_out"
 HW = Path(PATHS.uvtm) / "Labels" / "hw_detection"
 INFO = LAYOUTS / "info"
-DB = LAYOUTS / "manifest.sqlite"
+DB = LAYOUTS / "info" / "manifest.sqlite"
 DIM, SAMPLE = 1536, 500
 
 pytestmark = pytest.mark.skipif(

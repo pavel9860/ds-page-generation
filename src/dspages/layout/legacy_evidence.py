@@ -49,7 +49,7 @@ class Corpus:
     """The documents of the manifest that use a set of font families: .docs {family: [document]}, .paths {document: pdf path}, .lang {document: language}."""
 
     def __init__(self, families, docs_per_family=12):
-        db = sqlite3.connect("file:" + os.path.join(LAYOUTS, "manifest.sqlite") + "?mode=ro", uri=True)
+        db = sqlite3.connect("file:" + os.path.join(LAYOUTS, "info", "manifest.sqlite") + "?mode=ro", uri=True)
         self.paths = {h: p for h, p in db.execute("select hash, path from files where ext = '.pdf'")}
         self.docs = collections.defaultdict(list)
         for d, f in db.execute("select doc, font from fonts"):

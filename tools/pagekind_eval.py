@@ -62,10 +62,10 @@ def features(recs, refresh=False):
 
 
 def doc_embeddings(docs):
-    ids = np.load(UV / "emb_out" / "ids.npy")
-    emb = np.load(UV / "emb_out" / "embeddings.npy", mmap_mode="r")
+    ids = np.load(UV / "Layouts" / "info" / "emb_out" / "ids.npy")
+    emb = np.load(UV / "Layouts" / "info" / "emb_out" / "embeddings.npy", mmap_mode="r")
     paths = {
-        r["id"]: r["path"] for r in map(json.loads, open(UV / "emb_out" / "manifest.jsonl"))
+        r["id"]: r["path"] for r in map(json.loads, open(UV / "Layouts" / "info" / "emb_out" / "manifest.jsonl"))
     }  # ids are not line numbers
     want = {i for i, p in paths.items() if corpus.doc_id(p) in docs}
     return {

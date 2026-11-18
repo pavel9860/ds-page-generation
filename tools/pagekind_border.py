@@ -100,13 +100,13 @@ def pick(out, n, seed=0):
     used = {stem.split("_")[1] for stem in stems if len(stem.split("_")) > 1} | {
         corpus.doc_id(json.loads(l)["pdf"]) for l in open(V.SRC)
     }
-    man = {r["id"]: corpus.doc_id(r["path"]) for r in map(json.loads, open(V.UV / "emb_out" / "manifest.jsonl"))}
-    ids = np.load(V.UV / "emb_out" / "ids.npy")
+    man = {r["id"]: corpus.doc_id(r["path"]) for r in map(json.loads, open(V.UV / "Layouts" / "info" / "emb_out" / "manifest.jsonl"))}
+    ids = np.load(V.UV / "Layouts" / "info" / "emb_out" / "ids.npy")
     keep = np.array(
         [man.get(int(d)) in paths and man.get(int(d)) in lang and man.get(int(d)) not in used for d, _ in ids]
     )
     rows = np.flatnonzero(keep)
-    emb = np.load(V.UV / "emb_out" / "embeddings.npy", mmap_mode="r")
+    emb = np.load(V.UV / "Layouts" / "info" / "emb_out" / "embeddings.npy", mmap_mode="r")
     P = np.vstack(
         [
             emb_model.predict_proba(normalize(np.asarray(emb[rows[a : a + 20000]], np.float32)))
@@ -226,7 +226,7 @@ def sheets(out, per=10):
 def label(out):
     c = {r["k"]: r for r in map(json.loads, open(out / "candidates.jsonl"))}
     lab = json.load(open(out / "labels.json"))
-    emb = np.load(V.UV / "emb_out" / "embeddings.npy", mmap_mode="r")
+    emb = np.load(V.UV / "Layouts" / "info" / "emb_out" / "embeddings.npy", mmap_mode="r")
     old = dict(np.load(NEW_EMB)) if NEW_EMB.exists() else {}
     own = dict(zip(*np.load(out / "embeddings.npz").values())) if "emb_row" not in next(iter(c.values())) else None
     keys, X = list(old.get("keys", [])), list(old.get("X", np.zeros((0, 768), np.float32)))

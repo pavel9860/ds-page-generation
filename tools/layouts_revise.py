@@ -1,4 +1,4 @@
-"""The corpus files as they are now against the manifest (Layouts/manifest.sqlite): files deleted, moved or renamed, files whose content changed
+"""The corpus files as they are now against the manifest (Layouts/info/manifest.sqlite): files deleted, moved or renamed, files whose content changed
 (pages removed: the 12-hex hash of the name, sha256(bytes)[:12], no longer the content's). Scope: every folder of Layouts but archive/,
 plus archive/rejected. Data: Layouts/info/layouts_revise (WORK).
 
@@ -96,7 +96,7 @@ def cmd_scan(_):
 
 def diff(S):
     """Disk against the manifest's plan (one row per document: doc = name hash, new_path, pages)."""
-    with sqlite3.connect(f"file:{LAYOUTS / 'manifest.sqlite'}?mode=ro", uri=True) as db:
+    with sqlite3.connect(f"file:{LAYOUTS / 'info' / 'manifest.sqlite'}?mode=ro", uri=True) as db:
         plan = pd.read_sql("select doc, new_path, pages from plan", db)
         urls = pd.read_sql("select hash, url from src_urls", db).drop_duplicates("hash")
     in_scope = plan.new_path.str.startswith(EXTRA) | ~plan.new_path.str.split("/").str[0].isin(SKIP)
@@ -166,7 +166,7 @@ def page_prints(rel):
 def cmd_dups(a):
     """Copies to move -> WORK/dups.parquet (src, kept, stage); --apply moves them and logs every move in moves.jsonl."""
     S = pd.read_parquet(WORK / "scan.parquet")
-    with sqlite3.connect(f"file:{LAYOUTS / 'manifest.sqlite'}?mode=ro", uri=True) as db:
+    with sqlite3.connect(f"file:{LAYOUTS / 'info' / 'manifest.sqlite'}?mode=ro", uri=True) as db:
         mpaths = {r[0] for r in db.execute("select new_path from plan")}
     moves = []
     for _, g in S[S.content.duplicated(keep=False)].groupby("content"):  # 1) same bytes
@@ -244,7 +244,7 @@ def cmd_manifest(_):
     D = pd.read_parquet(WORK / "dups.parquet")
     mv = dict(zip(D.src, D.kept))
     log = []
-    con = sqlite3.connect(LAYOUTS / "manifest.sqlite", timeout=60)
+    con = sqlite3.connect(LAYOUTS / "info" / "manifest.sqlite", timeout=60)
     with con:
         for path, h in con.execute("select path, hash from files").fetchall():
             if not in_scope(path) or path in present:
@@ -300,7 +300,7 @@ def cmd_pages(_):
 
     from dspages.hand.config import PATHS as P
 
-    emb = Path(P.uvtm) / "Labels" / "embedding" / "emb_out"
+    emb = Path(P.uvtm) / "Layouts" / "info" / "emb_out"
     info = LAYOUTS / "info"
     present = set(files())
     by_name = {}
@@ -358,7 +358,7 @@ def cmd_pages(_):
     s = s.drop(columns="new_doc")
     os.replace(info / "scan_pct.parquet", info / "scan_pct.parquet.before_revise")
     s.to_parquet(info / "scan_pct.parquet")
-    with sqlite3.connect(LAYOUTS / "manifest.sqlite", timeout=600) as db:
+    with sqlite3.connect(LAYOUTS / "info" / "manifest.sqlite", timeout=600) as db:
         h = pd.read_sql("select doc, page, hash, text, hw, shard, src_doc from hw_det", db).merge(
             remap, on=["doc", "page"]
         )

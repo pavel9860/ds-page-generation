@@ -31,7 +31,7 @@ from dspages.hand.config import PATHS
 sys.path.insert(0, f"{_P.CORPUS}")
 
 LAYOUTS = Path(PATHS.layouts)
-EMB = Path(PATHS.uvtm) / "emb_out"
+EMB = Path(PATHS.uvtm) / "Layouts" / "info" / "emb_out"
 WORK = LAYOUTS / "info" / "form_pages"
 NPZ = WORK / "npz"
 P_MIN = 0.2

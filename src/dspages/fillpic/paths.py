@@ -13,9 +13,9 @@ WORK = INFO / "scan_detector"
 MODEL = Path(__file__).with_name("model")
 PCT = INFO / "scan_pct"
 PARQUET = INFO / "scan_pct.parquet"
-MANIFEST_DB = LAYOUTS / "manifest.sqlite"
+MANIFEST_DB = LAYOUTS / "info" / "manifest.sqlite"
 TESTS = UVTM / "tests"
-EMB = UVTM / "Labels" / "embedding" / "emb_out"
+EMB = UVTM / "Layouts" / "info" / "emb_out"
 HEX = re.compile(r"(?<![0-9a-f])[0-9a-f]{12}(?![0-9a-f])")
 
 

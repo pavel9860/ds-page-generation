@@ -120,9 +120,9 @@ def data(per_folder, seed=0):
         if it.emb is not None and it.id in keep:
             rows.append((it.cls, it.doc, "labelled", it.id, it.emb, it.pdf, it.page))
     have = {r[1] for r in rows}
-    ids = np.load(V.UV / "emb_out" / "ids.npy")
-    emb = np.load(V.UV / "emb_out" / "embeddings.npy", mmap_mode="r")
-    man = {r["id"]: r["path"] for r in map(json.loads, open(V.UV / "emb_out" / "manifest.jsonl"))}
+    ids = np.load(V.UV / "Layouts" / "info" / "emb_out" / "ids.npy")
+    emb = np.load(V.UV / "Layouts" / "info" / "emb_out" / "embeddings.npy", mmap_mode="r")
+    man = {r["id"]: r["path"] for r in map(json.loads, open(V.UV / "Layouts" / "info" / "emb_out" / "manifest.jsonl"))}
     row0 = {}
     for k, (d, p) in enumerate(ids):
         if p == 0 and int(d) in man:

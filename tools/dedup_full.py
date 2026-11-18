@@ -27,7 +27,7 @@ from pagetype import dedup  # noqa: E402
 from pagetype.layouts import Layouts, load_manifest  # noqa: E402
 
 LAYOUTS = Path(PATHS.layouts)
-EMB = Path(PATHS.uvtm) / "emb_out"
+EMB = Path(PATHS.uvtm) / "Layouts" / "info" / "emb_out"
 WORK = Path(PATHS.uvtm) / "tests" / "work" / "dedup_full"
 LABELS = f"{_P.CORPUS}/pagetype/data/labels.json"
 EXTRA_OK = 0.95  # mean cosine of the pages beyond 0 / 1 for a copy; below it: same template, other content

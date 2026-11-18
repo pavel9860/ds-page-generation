@@ -23,7 +23,7 @@ from dspages.hand.config import PATHS
 from dspages.paths import corpus_folder
 
 LAYOUTS = Path(PATHS.layouts)
-EMB = Path(PATHS.uvtm) / "Labels" / "embedding" / "emb_out"
+EMB = Path(PATHS.uvtm) / "Layouts" / "info" / "emb_out"
 OUT = LAYOUTS / "info" / "ds100k"
 TESTS = Path(PATHS.uvtm) / "tests" / "ds100k"  # test runs and experiments, not persistent data
 FILL, PIC = 0.6, 0.3
