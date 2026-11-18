@@ -8,6 +8,7 @@ select                            pages per document (budget, most different fir
 shards RUN                        768 x 1024 JPEG shards WORK/npz/RUN
 push RUN [LIMIT] | wait RUN | fetch RUN   Kaggle: dataset, GPU kernel (embedding, hw / text boxes, fill / pic), outputs
 merge RUN                         outputs -> emb_out, hw_det, scan_pct; then the embedding language of the rest; lang_res / src_urls
+dedup                             one document id and one plan row per file
 drop-candidates DIR               corpus pages of the candidate jpgs deleted by hand from DIR (queue.csv) -> out of emb_out, hw_det, scan_pct
 classify-train                    document type model (held-out accuracy on the hand labels)
 place                             merged documents -> <pdf|jpg>/<type> (named <hash>_<lang>.<ext>), plan + manifest follow
@@ -89,6 +90,8 @@ def main(argv):
         finish_merge(args[0])
     elif cmd == "place":
         print(place.place())
+    elif cmd == "dedup":
+        print(drop.dedup_ids())
     elif cmd == "drop-candidates":
         print(drop.drop_pages(drop.candidate_pages(args[0])))
     elif cmd == "check-lang":
