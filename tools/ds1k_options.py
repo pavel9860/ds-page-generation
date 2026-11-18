@@ -1,5 +1,5 @@
 """1K page sets of the in-scope pool (tools/ds100k.py pool: fill > 0.6, pic < 0.3, no out-of-scope folder, not warped) by several selection
-rules on Z (PCA-128 of the 1536-d SigLIP 2 vectors), their spread numbers, and 1440 x 1024 raw RGB npz pages. Data: Layouts/archive/info/ds100k/opt1k (OUT).
+rules on Z (PCA-128 of the 1536-d SigLIP 2 vectors), their spread numbers, and 1440 x 1024 raw RGB npz pages. Data: Layouts/info/ds100k/opt1k (OUT).
 
   random     uniform over the pool pages (density-proportional baseline)
   fps        farthest-point sampling (k-center greedy, Sener & Savarese 2018) over the whole pool: even spacing, reaches the edge pages

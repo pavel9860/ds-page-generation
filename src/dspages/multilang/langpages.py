@@ -14,7 +14,7 @@ from .bucketing import KIND
 from .buckets import bucket_of
 from .config import BATCH, BINS, BODY_PT, BUCKET_NEED, FLOOR, NEED, OVERSAMPLE, Config  # noqa: F401
 
-TEXT_CATEGORIES = {"books_pdf", "scientific_paper", "other_docs", "exams", "bureaucracy"}
+TEXT_CATEGORIES = {"books", "scientific_paper", "other_docs", "exams", "bureaucracy"}
 CJK = {"zh", "ja", "ko", "th", "lo", "km", "my", "bo", "dz"}
 
 
@@ -92,7 +92,7 @@ def inventory(cfg: Config, manifest):
             recs[r["path"]] = r
     known = {Path(p).name for p in recs}
     for d in cfg.bg_folders:
-        for f in (cfg.layouts / d).glob("*.pdf"):
+        for f in (cfg.layouts / "pdf" / d).glob("*.pdf"):
             if f.name not in known and page_type(d):
                 recs[str(f)] = dict(path=str(f), language=lang_of(f), category=d, body_pt=11.0)
     return list(recs.values())

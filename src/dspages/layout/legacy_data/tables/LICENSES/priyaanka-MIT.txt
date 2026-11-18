@@ -1,0 +1,1 @@
+harinaralasetty/indic-legacy-pdf research/telugu-legacy-priyaanka (MIT, per its pyproject.toml): Priyaanka glyph-name table, multi-glyph units and ordering rules.

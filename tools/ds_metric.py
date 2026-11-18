@@ -207,7 +207,7 @@ def cmd_prep(_):
     real = np.flatnonzero(m)
     R = P.iloc[real].reset_index(drop=True)
     sp = pd.read_parquet(
-        S.M.LAYOUTS / "archive" / "info" / "scan_pct.parquet", columns=["doc", "page", "fill", "pic", "wx", "wy", "ww"]
+        S.M.LAYOUTS / "info" / "scan_pct.parquet", columns=["doc", "page", "fill", "pic", "wx", "wy", "ww"]
     )
     R = R.merge(sp, on=["doc", "page"], how="left")
     assert len(R) == len(real)

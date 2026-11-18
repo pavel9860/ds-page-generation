@@ -6,7 +6,7 @@
   ML-TT*, MLB-*, ML-Revathi ... (170 Malayalam fonts)                  indic-archive/ml-ascii-fontmaps maps (CC0), pre/post vowel-sign algorithm
   Nudi, Baraha (Kannada)                                               ascii2unicode mapping + vattakshara / broken-case rules   GPL v3
   Bijoy, SutonnyMJ and the other *MJ fonts (Bangla)                    bijoy2unicode conversion maps and re-ordering             MPL 2.0
-The data is in Layouts/archive/info/legacy/tables (copied from the projects, their code is not run). `decode(font name, text)` -> Unicode, or None for a
+The data is in layout/legacy_data/tables (copied from the projects, their code is not run). `decode(font name, text)` -> Unicode, or None for a
 font without a table; `known(font name)` says whether there is one."""
 
 import collections

@@ -17,9 +17,10 @@ def _hwsynth_fonts():
 
 
 def _legacy_tables():
-    from dspages.paths import INFO
+    from dspages.layout.legacy import CACHE
+    from pathlib import Path
 
-    return (INFO / "legacy" / "tables").is_dir()
+    return (Path(CACHE) / "tables").is_dir()
 
 
 needs_fonts = pytest.mark.skipif(not _hwsynth_fonts(), reason="hwsynth fonts not fetched")

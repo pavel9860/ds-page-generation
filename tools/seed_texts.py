@@ -93,8 +93,12 @@ def _google(text, tl, sl):
         o = webdriver.ChromeOptions()
         import atexit
         import os
+        import shutil
         import tempfile
 
+        for p in Path(tempfile.gettempdir()).glob("gtprofile_*"):  # profiles of ended processes (a pool worker exits without atexit)
+            if not Path(f"/proc/{p.name.split('_')[1]}").exists():
+                shutil.rmtree(p, ignore_errors=True)
         for a in (
             "--headless=new",
             "--no-sandbox",

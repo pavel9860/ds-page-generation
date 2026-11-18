@@ -1,7 +1,7 @@
 """768 x 1024 JPEG shards of the form pages (forms_blank / forms_filled probability > P_MIN by the pagetype head on the embeddings) and
 their upload to Kaggle, each dataset as soon as its shards are built. Every page is resized to 768 x 1024 (the A4 ratio, no padding, no margin
 crop: a page of another shape is stretched), JPEG quality 90. Pages the embedding file lists but the file does not have (page 1 of a
-one-image file) are skipped; files MuPDF cannot open (webp, a broken pdf) are read by PIL / pdftoppm. Data goes to Layouts/archive/info/form_pages (WORK), never to the repo.
+one-image file) are skipped; files MuPDF cannot open (webp, a broken pdf) are read by PIL / pdftoppm. Data goes to Layouts/info/form_pages (WORK), never to the repo.
 
   python tools/form_pages.py select    # embeddings -> WORK/select.parquet (doc, page, path, pb, pf)
   python tools/form_pages.py build     # shards -> WORK/npz/forms_NNNN.npz, datasets pavel9860/form-pages-724x1024-<k> uploaded as they complete
@@ -32,7 +32,7 @@ sys.path.insert(0, f"{_P.CORPUS}")
 
 LAYOUTS = Path(PATHS.layouts)
 EMB = Path(PATHS.uvtm) / "emb_out"
-WORK = LAYOUTS / "archive" / "info" / "form_pages"
+WORK = LAYOUTS / "info" / "form_pages"
 NPZ = WORK / "npz"
 P_MIN = 0.2
 W, H, QUALITY = 768, 1024, 90

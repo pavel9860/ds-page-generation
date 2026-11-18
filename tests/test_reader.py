@@ -8,7 +8,7 @@ from hwsynth.scripts import text_script
 
 from dspages import paths as _P  # noqa: E402
 
-LEGACY = Path(f"{_P.ROOT}/Layouts/forms_clean/77a22ccab8e9_mr.pdf"), 10, "mr"  # Marathi set in a DVBW-TT legacy font
+LEGACY = Path(f"{_P.ROOT}/Layouts/pdf/forms/77a22ccab8e9_mr.pdf"), 10, "mr"  # Marathi set in a DVBW-TT legacy font
 pytestmark = pytest.mark.skipif(not LEGACY[0].exists(), reason="corpus not mounted")
 
 

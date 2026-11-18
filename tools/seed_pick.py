@@ -169,9 +169,9 @@ def main():
         {c: targets(Z, R, c) for c in ("hw", "filled")},
     )  # a layout serves one class once; the targets a class covers are done
     for name, cls, types, n, edits in (
-        ("hw", "hw", ("text", "books_pdf"), a.hw, ("hand", "tr_hand")),
-        ("filled", "filled", ("forms", "forms_clean"), a.filled, ("filled", "tr_filled")),
-        ("notes", "hw", ("text", "books_pdf", "magazines"), a.notes, ("hand", "tr_hand")),
+        ("hw", "hw", ("text", "books"), a.hw, ("hand", "tr_hand")),
+        ("filled", "filled", ("forms",), a.filled, ("filled", "tr_filled")),
+        ("notes", "hw", ("text", "books", "magazines"), a.notes, ("hand", "tr_hand")),
     ):
         cand = np.flatnonzero(
             base & R.type.isin(types).to_numpy() & (R.text.to_numpy() <= (20 if name == "notes" else 10**6))

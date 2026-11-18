@@ -9,10 +9,10 @@ from pathlib import Path
 import regex
 
 from .config import LINEBANK as C
-from .paths import LANGDS
+from .paths import TABLES
 
-BANK = LANGDS / "linebank"
-TRANSLATED = LANGDS / "linebank_tr"
+BANK = TABLES / "linebank"
+TRANSLATED = TABLES / "linebank_tr"
 _SENT, _CLAUSE = re.compile(C.sentence), re.compile(C.clause)
 
 

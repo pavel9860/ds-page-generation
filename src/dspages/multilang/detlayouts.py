@@ -91,12 +91,12 @@ def merge_nested(boxes, share=0.5):
 
 
 def pdf_index():
-    """Content id (file name up to the first `_`) -> current path of the layout PDFs (files are renamed and moved between folders; the last destination in Layouts/archive/info/moves.jsonl is used when the id is not found by name)."""
+    """Content id (file name up to the first `_`) -> current path of the layout PDFs (files are renamed and moved between folders; the last destination in Layouts/info/moves.jsonl is used when the id is not found by name)."""
     lay = D.parent / "Layouts"
     idx = {}
     for f in lay.rglob("*.pdf"):
         idx.setdefault(f.name.split("_")[0], f)
-    for line in open(lay / "archive/info/moves.jsonl"):
+    for line in open(lay / "info/moves.jsonl"):
         m = json.loads(line)
         h = Path(m.get("dst", "")).name.split("_")[0]
         if h not in idx and (lay / m["dst"]).exists():

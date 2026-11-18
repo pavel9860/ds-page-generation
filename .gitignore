@@ -13,3 +13,5 @@ _logs/
 .env
 HANDOFF.md
 .coverage
+src/dspages/layout/fonts_ref/.references.pkl
+src/dspages/layout/legacy_data/docs/

@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from .config import GRID  # noqa: F401
+from .config import GRID
 
 LITE = 20 + GRID[0] * GRID[1]  # block-level layout features of a text page
 

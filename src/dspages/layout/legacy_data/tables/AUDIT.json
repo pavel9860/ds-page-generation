@@ -1,0 +1,1690 @@
+{
+"f2": [
+"Gurmukhi",
+82,
+0.0,
+0.3,
+0.0,
+"2811ed888dd5"
+],
+"kyrghyztimes": [
+"Cyrillic",
+2461,
+0.0,
+0.0,
+1.0,
+"0dd0dc9f07a3"
+],
+"f10": [
+"Devanagari",
+89,
+0.0,
+0.38,
+0.0,
+"206bbc14236a"
+],
+"f13": [
+"Devanagari",
+96,
+0.0,
+0.5,
+0.0,
+"206bbc14236a"
+],
+"zr6btmp": [
+"CJK-ko",
+23,
+0.0,
+0.0,
+1.0,
+"0753274a3442"
+],
+"zr71tmp": [
+"CJK-ko",
+21,
+0.0,
+0.0,
+0.9,
+"0753274a3442"
+],
+"agbengaly": [
+"Cyrillic",
+21,
+0.0,
+0.0,
+1.0,
+"6e3390e6a345"
+],
+"akrutibngsharat": [
+"Bengali",
+609,
+0.0,
+0.38,
+0.59,
+"9018f10dd3e2"
+],
+"alice5lao": [
+"Lao",
+1036,
+0.0,
+0.0,
+0.86,
+"255c8374481e"
+],
+"canvasans": [
+"Devanagari",
+188,
+0.0,
+0.71,
+0.0,
+"3c0366848bea"
+],
+"cfdinbook": [
+"Greek",
+50,
+0.0,
+0.0,
+1.0,
+"7d38bd51c6a7"
+],
+"arnoproboldcaption": [
+"Tamil",
+40,
+0.0,
+0.5,
+0.0,
+"79293dbf7de6"
+],
+"enspoiler": [
+"Hebrew",
+27,
+0.0,
+0.5,
+0.0,
+"a9a70a29463c"
+],
+"arialcyr": [
+"Cyrillic",
+287,
+0.0,
+0.0,
+1.0,
+"d10d8106d1d8"
+],
+"lmroman9": [
+"CJK-zh",
+26,
+0.0,
+0.5,
+0.0,
+"9ab187a58fea"
+],
+"himchuli": [
+"Devanagari",
+767,
+0.0,
+0.47,
+0.01,
+"df2221d94a35"
+],
+"thibus02s": [
+"Sinhala",
+1700,
+0.0,
+0.5,
+0.93,
+"53422792c31f"
+],
+"nkayvanfont": [
+"Arabic",
+19,
+0.0,
+0.4,
+0.37,
+"48882bb5c1d5"
+],
+"nsarafont": [
+"Arabic",
+17,
+0.0,
+0.75,
+0.29,
+"48882bb5c1d5"
+],
+"schoolbookalx": [
+"Cyrillic",
+175,
+0.1,
+0.0,
+0.9,
+"f651039fca22"
+],
+"geez1": [
+"Ethiopic",
+641,
+0.0,
+0.52,
+0.32,
+"2030bfccb30e"
+],
+"geez2": [
+"Ethiopic",
+633,
+0.0,
+0.51,
+0.3,
+"2030bfccb30e"
+],
+"tte1ac9698t00": [
+"Devanagari",
+223,
+0.0,
+0.33,
+0.0,
+"00faa88b5017"
+],
+"tte1ad5f20t00": [
+"Devanagari",
+24,
+0.0,
+0.8,
+0.0,
+"00faa88b5017"
+],
+"hemawathy": [
+"Tamil",
+54,
+0.0,
+0.8,
+0.0,
+"35fd509bab4d"
+],
+"helveticacondensed": [
+"Hebrew",
+17,
+0.0,
+1.0,
+0.0,
+"82961db90d3b"
+],
+"zc00001tmp": [
+"Georgian",
+84,
+0.0,
+0.38,
+0.0,
+"bb07f7e37a87"
+],
+"tt9ao00": [
+"Oriya",
+24,
+0.0,
+0.4,
+0.58,
+"8574b4376edc"
+],
+"satyajitnormal0": [
+"Bengali",
+36,
+0.0,
+0.0,
+0.5,
+"daa6cdb57e03"
+],
+"bpgingiriarial": [
+"Georgian",
+25,
+0.0,
+0.5,
+0.0,
+"3500c706cfd1"
+],
+"mkhelvarmenian": [
+"Armenian",
+47,
+0.0,
+0.0,
+0.96,
+"2c75077d4624"
+],
+"cirnewtonx": [
+"Cyrillic",
+39,
+0.0,
+0.5,
+0.0,
+"42d257fa64cf"
+],
+"peterburg": [
+"Cyrillic",
+16,
+0.0,
+0.67,
+0.0,
+"f299cb472b67"
+],
+"mantova": [
+"Hebrew",
+20,
+0.0,
+0.0,
+1.0,
+"644c85d36548"
+],
+"vilna": [
+"Hebrew",
+110,
+0.0,
+0.0,
+0.99,
+"644c85d36548"
+],
+"arialam": [
+"Armenian",
+108,
+0.0,
+0.0,
+0.92,
+"f2cd42c41bb2"
+],
+"dfheistdw5": [
+"CJK-zh",
+21,
+0.1,
+0.33,
+0.0,
+"ce19e20145d8"
+],
+"boyarskybolditalic00": [
+"Cyrillic",
+49,
+0.0,
+0.0,
+1.0,
+"ed0518652e66"
+],
+"gazetasansserifa": [
+"Cyrillic",
+35,
+0.0,
+0.0,
+0.54,
+"0a7574b6a46b"
+],
+"bahunbad": [
+"Devanagari",
+116,
+0.0,
+0.5,
+0.0,
+"83e5ef1ef7b7"
+],
+"dvbwttyogesh": [
+"Devanagari",
+665,
+0.0,
+0.0,
+0.91,
+"40e17e8e2d9a"
+],
+"fzsextras92": [
+"CJK-zh",
+72,
+0.0,
+0.0,
+1.0,
+"29a5d2f82719"
+],
+"sujatha": [
+"Telugu",
+37,
+0.0,
+0.75,
+0.41,
+"fd8de5579751"
+],
+"plonimlv2aaa": [
+"Hebrew",
+44,
+0.0,
+0.33,
+0.0,
+"69a533267e82"
+],
+"gjbttkrishna": [
+"Gujarati",
+7348,
+0.0,
+0.0,
+0.97,
+"ccd247dcbb38"
+],
+"odiaotjagannatha": [
+"Oriya",
+843,
+0.0,
+0.33,
+0.0,
+"8e39c5f4d333"
+],
+"agrandir": [
+"CJK-zh",
+19,
+0.0,
+0.38,
+0.0,
+"663a55f5de95"
+],
+"ariallatrus": [
+"Armenian",
+21,
+0.0,
+0.0,
+1.0,
+"4297fdd36202"
+],
+"ttad3o00": [
+"Devanagari",
+148,
+0.0,
+0.5,
+0.07,
+"437fe07a9333"
+],
+"ttaeaoi00": [
+"Devanagari",
+22,
+0.0,
+1.0,
+0.05,
+"437fe07a9333"
+],
+"tte81e74f8o00": [
+"Devanagari",
+598,
+0.0,
+0.46,
+0.03,
+"437fe07a9333"
+],
+"tte81f64c8o00": [
+"Devanagari",
+51,
+0.0,
+0.5,
+0.04,
+"437fe07a9333"
+],
+"sfti0900": [
+"Cyrillic",
+55,
+0.0,
+1.0,
+0.0,
+"14e4f26e23d0"
+],
+"informctt": [
+"Cyrillic",
+69,
+0.0,
+0.0,
+1.0,
+"53b897fd08b9"
+],
+"aghlvcyrillic": [
+"Cyrillic",
+21,
+0.0,
+0.0,
+1.0,
+"cf0ed7071441"
+],
+"agoptcyrillic": [
+"Cyrillic",
+90,
+0.03,
+0.0,
+0.97,
+"cf0ed7071441"
+],
+"tte29520e8t00": [
+"Devanagari",
+328,
+0.0,
+0.0,
+0.96,
+"7fd4a485665f"
+],
+"haha": [
+"Devanagari",
+23,
+0.0,
+0.4,
+0.04,
+"60d383557aed"
+],
+"vasantha": [
+"Telugu",
+47,
+0.0,
+0.62,
+0.55,
+"fb697ec4bee8"
+],
+"taurusheavy": [
+"Cyrillic",
+20,
+0.0,
+0.0,
+1.0,
+"b41f1ba29eba"
+],
+"pslbundit": [
+"Thai",
+203,
+0.0,
+0.0,
+0.82,
+"cde969a9a468"
+],
+"vbadr": [
+"Arabic",
+149,
+0.0,
+1.0,
+0.26,
+"924c4d992531"
+],
+"vyaghout": [
+"Arabic",
+272,
+0.0,
+0.67,
+0.29,
+"924c4d992531"
+],
+"narkistam": [
+"Hebrew",
+173,
+0.0,
+0.0,
+0.94,
+"6ac160593b47"
+],
+"groteskitv": [
+"Georgian",
+376,
+0.0,
+0.4,
+0.0,
+"80ea80e55502"
+],
+"anka": [
+"Devanagari",
+58,
+0.0,
+0.4,
+0.0,
+"b76c491b272a"
+],
+"texdvng10": [
+"Devanagari",
+287,
+0.0,
+1.0,
+0.03,
+"eacc8edde20f"
+],
+"amritkuruti1": [
+"Devanagari",
+191,
+0.0,
+0.65,
+0.0,
+"9165749fbe78"
+],
+"devnagarichanakyabolda": [
+"Devanagari",
+59,
+0.0,
+0.38,
+0.0,
+"36532d743a39"
+],
+"cvaakriti": [
+"Devanagari",
+93,
+0.0,
+0.48,
+0.0,
+"ace4b3007bea"
+],
+"cvganesh": [
+"Devanagari",
+31,
+0.0,
+0.67,
+0.0,
+"ace4b3007bea"
+],
+"chelv": [
+"Cyrillic",
+541,
+0.0,
+0.5,
+0.0,
+"8cf6932b71db"
+],
+"ptnarunima": [
+"Bengali",
+3333,
+0.0,
+0.16,
+0.6,
+"72eceab0ee62"
+],
+"sftt1000": [
+"Telugu",
+81,
+0.0,
+1.0,
+0.0,
+"8c037611f76c"
+],
+"yedtimes": [
+"Hebrew",
+56,
+0.0,
+0.33,
+0.0,
+"ff149037504a"
+],
+"balticacyrillic": [
+"Cyrillic",
+3496,
+0.0,
+0.0,
+0.99,
+"db00ad29f927"
+],
+"armtertayintytle": [
+"Armenian",
+21,
+0.0,
+0.0,
+0.95,
+"605d47e9e79f"
+],
+"ghabuzianarial": [
+"Armenian",
+20,
+0.0,
+0.0,
+1.0,
+"605d47e9e79f"
+],
+"ghabuziangohar": [
+"Armenian",
+142,
+0.0,
+0.0,
+0.97,
+"605d47e9e79f"
+],
+"ghabuzianhh": [
+"Armenian",
+210,
+0.0,
+0.0,
+1.0,
+"605d47e9e79f"
+],
+"banderapro": [
+"Cyrillic",
+1277,
+0.0,
+0.0,
+1.0,
+"754453891e58"
+],
+"posterizerkg": [
+"Cyrillic",
+269,
+0.0,
+0.0,
+1.0,
+"754453891e58"
+],
+"2surendra": [
+"Devanagari",
+248,
+0.0,
+0.69,
+0.01,
+"e78dd8c5ca01"
+],
+"effra": [
+"Arabic",
+54,
+0.0,
+0.25,
+0.0,
+"cc24a5e6036d"
+],
+"tt3b9o00": [
+"Cyrillic",
+95,
+0.0,
+0.0,
+1.0,
+"306038145c65"
+],
+"tt3bdo00": [
+"Cyrillic",
+659,
+0.0,
+0.0,
+1.0,
+"306038145c65"
+],
+"mtsymbol": [
+"Cyrillic",
+27,
+0.0,
+0.0,
+0.85,
+"f38e8a0f458f"
+],
+"dvdivyae": [
+"Devanagari",
+8511,
+0.0,
+0.12,
+0.66,
+"202d96f34834"
+],
+"fbjabutinskieng": [
+"Hebrew",
+75,
+0.0,
+0.27,
+0.0,
+"839a12112e5e"
+],
+"brhkannada": [
+"Kannada",
+2720,
+0.0,
+0.01,
+0.62,
+"10603667bb26"
+],
+"005arap": [
+"Devanagari",
+164,
+0.0,
+0.4,
+0.01,
+"b00777fe0044"
+],
+"brhtamiltabrn": [
+"Tamil",
+787,
+0.0,
+0.0,
+0.95,
+"bfd7f1ad7ea1"
+],
+"dvbwttyogeshen": [
+"Devanagari",
+358,
+0.0,
+0.0,
+0.94,
+"2d83c5eea338"
+],
+"izhitsac": [
+"Cyrillic",
+18,
+0.0,
+0.0,
+1.0,
+"4cfc3c0cb10b"
+],
+"thibus02stru": [
+"Sinhala",
+420,
+0.0,
+0.35,
+0.78,
+"686ff175a373"
+],
+"rodchenkoc": [
+"Cyrillic",
+30,
+0.33,
+0.0,
+0.67,
+"d04972989466"
+],
+"tt1699o00": [
+"Cyrillic",
+3102,
+0.0,
+0.0,
+0.97,
+"a6882d47a6b1"
+],
+"tt169fo00": [
+"Cyrillic",
+419,
+0.0,
+0.0,
+0.99,
+"a6882d47a6b1"
+],
+"tt16a5o00": [
+"Cyrillic",
+98,
+0.0,
+0.0,
+1.0,
+"a6882d47a6b1"
+],
+"shantipur": [
+"Devanagari",
+15343,
+0.0,
+0.5,
+0.0,
+"04694f5c9fc1"
+],
+"kk": [
+"Devanagari",
+187,
+0.0,
+0.39,
+0.0,
+"450cf9bcc91c"
+],
+"brhkannadarn": [
+"Kannada",
+1798,
+0.0,
+0.0,
+0.62,
+"752bd49be8ed"
+],
+"sumodacharya": [
+"Devanagari",
+18,
+0.0,
+1.0,
+0.0,
+"00b7b6a86425"
+],
+"frankruhllibre": [
+"Hebrew",
+85,
+0.0,
+0.3,
+0.0,
+"ab89b37d5144"
+],
+"wrdembedsub47": [
+"CJK-zh",
+30,
+0.0,
+1.0,
+0.0,
+"c08d87f5bf36"
+],
+"fagoprocond": [
+"Greek",
+18,
+0.0,
+0.75,
+0.0,
+"5dff8bd49120"
+],
+"newtonxctt": [
+"Cyrillic",
+261,
+0.0,
+0.0,
+0.87,
+"6c26ee55ed24"
+],
+"formadjrarabictext": [
+"Arabic",
+31,
+0.0,
+0.4,
+0.0,
+"24a5f56c0053"
+],
+"aghelveticacyr": [
+"Cyrillic",
+358,
+0.0,
+0.0,
+0.66,
+"3a9f05bafcfe"
+],
+"aghelveticacyrroman": [
+"Cyrillic",
+466,
+0.0,
+0.0,
+0.88,
+"3a9f05bafcfe"
+],
+"ukrainianlazurski": [
+"Cyrillic",
+184,
+0.15,
+0.0,
+0.54,
+"662ffcceaadf"
+],
+"habbakhatoon": [
+"Devanagari",
+258,
+0.0,
+0.38,
+0.04,
+"7fc02402a0ef"
+],
+"stmbatarjun": [
+"Bengali",
+573,
+0.0,
+0.18,
+0.76,
+"2d0b71c6e159"
+],
+"chmysl": [
+"Cyrillic",
+1284,
+0.0,
+0.0,
+0.97,
+"2b67806ca467"
+],
+"chforeigner": [
+"Cyrillic",
+754,
+0.0,
+0.01,
+0.84,
+"f6eae6f88954"
+],
+"chopus": [
+"Cyrillic",
+192,
+0.0,
+0.0,
+1.0,
+"f6eae6f88954"
+],
+"nayanepal": [
+"Devanagari",
+2639,
+0.0,
+0.43,
+0.0,
+"826cd4ba03cb"
+],
+"fk1mediuma": [
+"Khmer",
+5490,
+0.0,
+0.33,
+0.02,
+"c275fa702fb3"
+],
+"fk2mediuma": [
+"Khmer",
+165,
+0.0,
+0.4,
+0.01,
+"c275fa702fb3"
+],
+"canvasweetheartjp": [
+"CJK-ja",
+43,
+0.12,
+0.33,
+0.0,
+"4ba0b0455642"
+],
+"bitmap3002": [
+"Oriya",
+905,
+0.0,
+0.85,
+0.0,
+"da773f8557f1"
+],
+"softtruetype003": [
+"Oriya",
+65,
+0.0,
+0.5,
+0.0,
+"da773f8557f1"
+],
+"austincyrroman": [
+"Cyrillic",
+105,
+0.0,
+0.0,
+1.0,
+"ea465c0429f4"
+],
+"bhaskar5": [
+"Devanagari",
+951,
+0.0,
+0.0,
+0.93,
+"c4632843f650"
+],
+"bhaskar6": [
+"Devanagari",
+69,
+0.0,
+0.0,
+0.96,
+"c4632843f650"
+],
+"sikkimeselimboo": [
+"Tibetan",
+555,
+0.0,
+0.33,
+0.0,
+"3c9a98d28f45"
+],
+"opalb": [
+"Cyrillic",
+8329,
+0.0,
+0.05,
+0.99,
+"42ff5980cef2"
+],
+"cirarial": [
+"Cyrillic",
+71,
+0.0,
+0.47,
+0.0,
+"48cfa5079e20"
+],
+"nshree": [
+"Devanagari",
+1582,
+0.0,
+0.51,
+0.0,
+"042df723a677"
+],
+"stmvista": [
+"Bengali",
+3194,
+0.0,
+0.05,
+0.71,
+"cc422e9dc76c"
+],
+"apscdvpriyanka": [
+"Devanagari",
+76,
+0.0,
+0.0,
+0.95,
+"a8b6b44b24a8"
+],
+"asttbidisha": [
+"Devanagari",
+2892,
+0.0,
+0.46,
+0.6,
+"235466c99c62"
+],
+"walkmanchanakya902": [
+"Devanagari",
+31,
+0.0,
+0.4,
+0.03,
+"b6b0fd402c44"
+],
+"stmbaparjun": [
+"Bengali",
+62,
+0.0,
+0.0,
+0.53,
+"6147b77be7ce"
+],
+"tte27bf4c0t00": [
+"Oriya",
+21,
+0.0,
+0.0,
+0.57,
+"39dc4fa0aafc"
+],
+"tte2969a88t00": [
+"Oriya",
+824,
+0.0,
+0.0,
+0.86,
+"39dc4fa0aafc"
+],
+"arialarmenianls": [
+"Armenian",
+180,
+0.0,
+0.0,
+0.42,
+"a1d083b15fa3"
+],
+"tt332t00": [
+"Cyrillic",
+53,
+0.0,
+0.25,
+0.0,
+"60d64a3e350e"
+],
+"tt33at00": [
+"Cyrillic",
+16,
+0.0,
+1.0,
+0.0,
+"60d64a3e350e"
+],
+"akshraakshta": [
+"Kannada",
+26,
+0.0,
+0.0,
+0.62,
+"0de8c65a571d"
+],
+"artfuturhextra": [
+"Greek",
+146,
+0.21,
+0.0,
+0.55,
+"dc5709c8527e"
+],
+"artfuturh": [
+"Greek",
+539,
+0.02,
+0.0,
+0.79,
+"dc5709c8527e"
+],
+"monocondensedc": [
+"Cyrillic",
+21,
+0.0,
+0.0,
+0.95,
+"1aeb65ef7dbd"
+],
+"pslmethinee": [
+"Thai",
+1450,
+0.0,
+0.0,
+0.64,
+"ae1df3b0bb58"
+],
+"fcmuffin": [
+"Thai",
+5637,
+0.0,
+0.0,
+0.89,
+"07de4f297295"
+],
+"dvdivya": [
+"Devanagari",
+10014,
+0.0,
+0.2,
+0.69,
+"28bc86b2f0a4"
+],
+"maktahoma": [
+"Cyrillic",
+1186,
+0.0,
+0.26,
+0.0,
+"4157fc18fe45"
+],
+"monfnt28": [
+"Cyrillic",
+120,
+0.0,
+0.0,
+0.97,
+"ac1fe8832431"
+],
+"zplattw": [
+"Cyrillic",
+4919,
+0.0,
+0.31,
+0.0,
+"319c0ee8997a"
+],
+"helveticaag": [
+"Cyrillic",
+214,
+0.0,
+0.0,
+1.0,
+"9dbc312b889b"
+],
+"aglettericacondensed": [
+"Cyrillic",
+43,
+0.0,
+0.0,
+1.0,
+"d78c261fd749"
+],
+"newtonctt": [
+"Cyrillic",
+2364,
+0.0,
+0.0,
+1.0,
+"d78c261fd749"
+],
+"geokolkheti": [
+"Georgian",
+184,
+0.0,
+0.03,
+0.84,
+"7e820f1fd7d1"
+],
+"fmlttindulekha": [
+"Malayalam",
+41,
+0.0,
+0.42,
+0.1,
+"b308c180a117"
+],
+"ttbc4ec9a8t00": [
+"Gujarati",
+1107,
+0.0,
+0.0,
+0.91,
+"58a4011c8249"
+],
+"ttbc4f4350t00": [
+"Gujarati",
+603,
+0.0,
+0.0,
+0.93,
+"58a4011c8249"
+],
+"ashiris": [
+"Hebrew",
+26,
+0.0,
+0.0,
+1.0,
+"1fc1b30c10ed"
+],
+"tamtamil197": [
+"Tamil",
+121,
+0.0,
+0.0,
+0.61,
+"3cc470e6bbc2"
+],
+"tambramma": [
+"Tamil",
+17,
+0.0,
+0.0,
+0.94,
+"3cc470e6bbc2"
+],
+"applecardsameer4": [
+"Malayalam",
+180,
+0.0,
+0.51,
+0.07,
+"7eaff05e503c"
+],
+"armscool": [
+"Armenian",
+52,
+0.0,
+0.0,
+0.98,
+"593b8744d11b"
+],
+"dallaktime": [
+"Armenian",
+25,
+0.0,
+0.0,
+0.84,
+"593b8744d11b"
+],
+"makfuturis": [
+"Cyrillic",
+134,
+0.25,
+0.0,
+0.75,
+"8f8b312d4933"
+],
+"ravali": [
+"Telugu",
+46,
+0.0,
+0.67,
+0.43,
+"5de684da98f8"
+],
+"amritlipi": [
+"Gurmukhi",
+4772,
+0.0,
+0.43,
+0.0,
+"23da558786c8"
+],
+"agpalatial": [
+"Cyrillic",
+27,
+0.0,
+0.0,
+1.0,
+"efd283a745cc"
+],
+"ttbc4bb938t00": [
+"Devanagari",
+40,
+0.0,
+0.0,
+1.0,
+"6e2afb6fe5de"
+],
+"krutidev021": [
+"Bengali",
+68,
+0.0,
+0.36,
+0.06,
+"9285884b86f6"
+],
+"tt139do00": [
+"Gurmukhi",
+32,
+0.0,
+0.0,
+0.97,
+"e656c2d8ad86"
+],
+"tt13a0o00": [
+"Gurmukhi",
+22,
+0.0,
+0.0,
+1.0,
+"e656c2d8ad86"
+],
+"mhelv": [
+"Armenian",
+2686,
+0.0,
+0.0,
+0.63,
+"ad4b67921d07"
+],
+"dbbhaskar": [
+"Devanagari",
+10373,
+0.0,
+0.06,
+0.81,
+"13dd0c981eb3"
+],
+"dbbhaskar6": [
+"Devanagari",
+1201,
+0.0,
+0.05,
+0.84,
+"13dd0c981eb3"
+],
+"chtimestype": [
+"Cyrillic",
+62,
+0.0,
+0.0,
+1.0,
+"52b815dc1d7f"
+],
+"sftt0900": [
+"Cyrillic",
+28,
+0.0,
+1.0,
+0.0,
+"6c808ca88bbd"
+],
+"tt130o00": [
+"Devanagari",
+69,
+0.0,
+0.62,
+0.0,
+"b77e3753dd41"
+],
+"dallakhelvnew": [
+"Armenian",
+506,
+0.0,
+0.01,
+0.91,
+"d9165d9d3dcd"
+],
+"dallaktimenew": [
+"Armenian",
+16,
+0.0,
+0.0,
+1.0,
+"d9165d9d3dcd"
+],
+"orient": [
+"Armenian",
+17,
+0.0,
+0.0,
+1.0,
+"d9165d9d3dcd"
+],
+"ttcdbo00": [
+"Arabic",
+51,
+0.0,
+0.2,
+0.63,
+"47db6c909e68"
+],
+"applecardsameer2": [
+"Malayalam",
+112,
+0.0,
+0.5,
+0.07,
+"29eaac1b8910"
+],
+"misupun2000": [
+"Sinhala",
+1228,
+0.0,
+0.28,
+0.35,
+"fc2e081d1b47"
+],
+"hellastimes": [
+"Greek",
+7348,
+0.0,
+0.0,
+1.0,
+"cabf0af02984"
+],
+"kambar": [
+"Tamil",
+1466,
+0.0,
+0.55,
+0.32,
+"666f6bdca6ed"
+],
+"nexabook": [
+"Hebrew",
+21,
+0.0,
+0.25,
+0.0,
+"6f8105785e18"
+],
+"garamondctt": [
+"Cyrillic",
+6739,
+0.0,
+0.0,
+1.0,
+"5d7f2d4f1fd3"
+],
+"kabelcttbook": [
+"Cyrillic",
+54,
+0.0,
+0.0,
+1.0,
+"5d7f2d4f1fd3"
+],
+"kabelctt": [
+"Cyrillic",
+135,
+0.0,
+0.0,
+0.91,
+"5d7f2d4f1fd3"
+],
+"x6cc69014": [
+"Malayalam",
+1754,
+0.0,
+0.36,
+0.1,
+"2ef9eb9f5c55"
+],
+"cflampoon": [
+"Greek",
+266,
+0.0,
+0.0,
+0.65,
+"d4d1b6c08f7b"
+],
+"cflampoondemi": [
+"Greek",
+2149,
+0.0,
+0.0,
+0.35,
+"d4d1b6c08f7b"
+],
+"miniongreekng": [
+"Greek",
+5410,
+0.0,
+0.0,
+0.89,
+"d4d1b6c08f7b"
+],
+"franklingothicheavyc": [
+"Cyrillic",
+60,
+0.0,
+0.0,
+1.0,
+"e2aad3c4f2f9"
+],
+"helveticacyrillic": [
+"Cyrillic",
+20066,
+0.0,
+0.0,
+0.95,
+"a9c0c1f873be"
+],
+"journrb": [
+"Cyrillic",
+9210,
+0.0,
+0.0,
+0.95,
+"a9c0c1f873be"
+],
+"klaf": [
+"Hebrew",
+198,
+0.0,
+0.0,
+0.98,
+"c34d01986f72"
+],
+"apscdvprakash": [
+"Devanagari",
+3020,
+0.0,
+0.0,
+0.91,
+"c099c828cab9"
+],
+"gillsansell": [
+"Greek",
+3074,
+0.0,
+0.0,
+0.83,
+"caef6ef88fff"
+],
+"garamondnarrowctt": [
+"Cyrillic",
+1107,
+0.0,
+0.0,
+1.0,
+"75bfe4e4324c"
+],
+"decorctt": [
+"Cyrillic",
+96,
+0.0,
+0.0,
+1.0,
+"693ee845cc3a"
+],
+"parsekcyrillic": [
+"Cyrillic",
+15,
+0.0,
+0.0,
+1.0,
+"693ee845cc3a"
+],
+"saysettha2000": [
+"Armenian",
+559,
+0.0,
+0.0,
+0.96,
+"8bbbe0ad26e6"
+],
+"daxlinepro": [
+"Arabic",
+19,
+0.0,
+0.5,
+0.0,
+"a812ba12eff8"
+],
+"kudriashov": [
+"Cyrillic",
+3507,
+0.0,
+0.0,
+0.99,
+"b2713b7420b4"
+],
+"raj10": [
+"Devanagari",
+2687,
+0.0,
+0.01,
+0.88,
+"515d3e632f6e"
+],
+"rajexpress": [
+"Devanagari",
+1493,
+0.0,
+0.02,
+0.89,
+"515d3e632f6e"
+],
+"rajexpress2": [
+"Devanagari",
+23,
+0.0,
+0.0,
+0.57,
+"515d3e632f6e"
+],
+"agbenguiatcyr": [
+"Cyrillic",
+142,
+0.0,
+0.0,
+1.0,
+"0a651c43d0b6"
+],
+"mgcartoon": [
+"Greek",
+66,
+0.0,
+0.0,
+1.0,
+"b3c3d92014fc"
+],
+"agcenturion": [
+"Cyrillic",
+2621,
+0.0,
+0.0,
+1.0,
+"e07438f1b0d1"
+],
+"stmbnparjun": [
+"Bengali",
+6653,
+0.0,
+0.18,
+0.63,
+"cd2b7c391519"
+]
+}

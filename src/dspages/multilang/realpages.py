@@ -9,6 +9,8 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 from .config import LANGDS as C
+from ..paths import type_dirs
+from .paths import TABLES
 
 
 def text_layer_ok(pg):
@@ -28,10 +30,11 @@ def candidates(layouts, langs, per=30, seed=0):
     by = {}
     for typ, folders in C.folders.items():
         for d in folders:
-            for f in os.listdir(Path(layouts) / d):
-                lang = parse_lang(f)
-                if lang in langs and f.lower().endswith((".pdf", ".png", ".jpg", ".jpeg")):
-                    by.setdefault((lang, typ), []).append(str(Path(layouts) / d / f))
+            for t in type_dirs(d, layouts):
+                for f in os.listdir(t):
+                    lang = parse_lang(f)
+                    if lang in langs and f.lower().endswith((".pdf", ".png", ".jpg", ".jpeg")):
+                        by.setdefault((lang, typ), []).append(str(t / f))
     out = []
     for (lang, typ), fs in sorted(by.items()):
         random.Random(f"{seed}{lang}{typ}").shuffle(fs)
@@ -193,9 +196,9 @@ def paragraph_pool(job):
     from .translate import paragraphs
 
     fs = [
-        str(Path(layouts) / d / f)
+        str(Path(layouts) / "pdf" / d / f)
         for d in C.folders["text"]
-        for f in os.listdir(Path(layouts) / d)
+        for f in os.listdir(Path(layouts) / "pdf" / d)
         if parse_lang(f) == lang and f.lower().endswith(".pdf")
     ]
     random.Random(lang).shuffle(fs)
@@ -235,7 +238,7 @@ def paragraph_pool(job):
             if os.environ.get("HWDEBUG"):
                 raise
             continue
-    d = Path(out) / "paras"
+    d = TABLES / "paras"
     d.mkdir(parents=True, exist_ok=True)
     (d / f"{lang}.json").write_text(json.dumps(pool, ensure_ascii=False))
     return lang, {k: len(v) for k, v in pool.items()}

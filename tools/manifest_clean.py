@@ -22,7 +22,7 @@ from dspages.hand.config import PATHS
 
 LAYOUTS = Path(PATHS.layouts)
 EMB = Path(PATHS.uvtm) / "emb_out"
-INFO = LAYOUTS / "archive" / "info"
+INFO = LAYOUTS / "info"
 WORK = Path(PATHS.uvtm) / "tests" / "work" / "manifest_clean"
 MOVES = INFO / "moves.jsonl"
 HEX = re.compile(r"(?<![0-9a-f])[0-9a-f]{12}(?![0-9a-f])")

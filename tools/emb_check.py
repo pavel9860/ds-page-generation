@@ -16,7 +16,7 @@ from dspages.ingest.embstore import keys
 from dspages.ingest.paths import EMB
 
 LAYOUTS = Path(PATHS.layouts)
-WORK = LAYOUTS / "archive" / "info" / "emb_check"
+WORK = LAYOUTS / "info" / "emb_check"
 
 
 def cmd_select(a):

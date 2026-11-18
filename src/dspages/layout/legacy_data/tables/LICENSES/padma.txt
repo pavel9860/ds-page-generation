@@ -1,0 +1,1 @@
+Padma: GNU GPL v2 or later (header of each file under padma/src/content/encodings), https://github.com/pankaj28843/padma

@@ -8,7 +8,7 @@ from ..fillpic.paths import doc_hash
 from ..ingest.litefeat import farthest_first
 from .config import PATHS
 
-AUX = f"{PATHS.layouts}/archive/info/ds100k"
+AUX = f"{PATHS.layouts}/info/ds100k"
 _cache = {}
 
 

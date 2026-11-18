@@ -1,0 +1,2098 @@
+[
+ {
+  "script": "Khmer",
+  "family": "lmnttf2",
+  "uses": 55,
+  "codes": 55,
+  "table": null,
+  "route": null
+ },
+ {
+  "script": "Arabic",
+  "family": "noorin81",
+  "uses": 41,
+  "codes": 32,
+  "table": null,
+  "route": null
+ },
+ {
+  "script": "Arabic",
+  "family": "noorin82",
+  "uses": 31,
+  "codes": 28,
+  "table": null,
+  "route": null
+ },
+ {
+  "script": "Telugu",
+  "family": "bapu",
+  "uses": 27,
+  "codes": 25,
+  "table": null,
+  "route": null
+ },
+ {
+  "script": "Arabic",
+  "family": "noorin86",
+  "uses": 22,
+  "codes": 13,
+  "table": null,
+  "route": null
+ },
+ {
+  "script": "Telugu",
+  "family": "abhilasha",
+  "uses": 20,
+  "codes": 10,
+  "table": null,
+  "route": null
+ },
+ {
+  "script": "Arabic",
+  "family": "symbol",
+  "uses": 12,
+  "codes": 11,
+  "table": null,
+  "route": null
+ },
+ {
+  "script": "Telugu",
+  "family": "ramanascript",
+  "uses": 10,
+  "codes": 10,
+  "table": null,
+  "route": null
+ },
+ {
+  "script": "Arabic",
+  "family": "badr",
+  "uses": 9,
+  "codes": 9,
+  "table": null,
+  "route": null
+ },
+ {
+  "script": "Arabic",
+  "family": "noorin85",
+  "uses": 9,
+  "codes": 5,
+  "table": null,
+  "route": null
+ },
+ {
+  "script": "Arabic",
+  "family": "noorin59",
+  "uses": 9,
+  "codes": 8,
+  "table": null,
+  "route": null
+ },
+ {
+  "script": "Arabic",
+  "family": "noorin14",
+  "uses": 9,
+  "codes": 8,
+  "table": null,
+  "route": null
+ },
+ {
+  "script": "Gujarati",
+  "family": "aakartwo",
+  "uses": 8,
+  "codes": 8,
+  "table": null,
+  "route": null
+ },
+ {
+  "script": "Arabic",
+  "family": "tte1170580t00",
+  "uses": 7,
+  "codes": 7,
+  "table": null,
+  "route": null
+ },
+ {
+  "script": "Arabic",
+  "family": "tte11dc360t00",
+  "uses": 7,
+  "codes": 7,
+  "table": null,
+  "route": null
+ },
+ {
+  "script": "Arabic",
+  "family": "noorin09",
+  "uses": 6,
+  "codes": 5,
+  "table": null,
+  "route": null
+ },
+ {
+  "script": "Arabic",
+  "family": "noorin13",
+  "uses": 5,
+  "codes": 5,
+  "table": null,
+  "route": null
+ },
+ {
+  "script": "Cyrillic",
+  "family": "wingdings",
+  "uses": 5,
+  "codes": 4,
+  "table": null,
+  "route": null
+ },
+ {
+  "script": "Arabic",
+  "family": "noorin40",
+  "uses": 4,
+  "codes": 3,
+  "table": null,
+  "route": null
+ },
+ {
+  "script": "Arabic",
+  "family": "aasaar",
+  "uses": 4,
+  "codes": 4,
+  "table": null,
+  "route": null
+ },
+ {
+  "script": "Cyrillic",
+  "family": "wingdings3",
+  "uses": 4,
+  "codes": 1,
+  "table": null,
+  "route": null
+ },
+ {
+  "script": "Arabic",
+  "family": "noorin06",
+  "uses": 3,
+  "codes": 3,
+  "table": null,
+  "route": null
+ },
+ {
+  "script": "Arabic",
+  "family": "noorin47",
+  "uses": 3,
+  "codes": 2,
+  "table": null,
+  "route": null
+ },
+ {
+  "script": "Tamil",
+  "family": "symbol",
+  "uses": 2,
+  "codes": 2,
+  "table": null,
+  "route": null
+ },
+ {
+  "script": "Malayalam",
+  "family": "wingdings",
+  "uses": 2,
+  "codes": 2,
+  "table": null,
+  "route": null
+ },
+ {
+  "script": "Arabic",
+  "family": "alvinastaleeq",
+  "uses": 2,
+  "codes": 2,
+  "table": null,
+  "route": null
+ },
+ {
+  "script": "Arabic",
+  "family": "noorin22",
+  "uses": 2,
+  "codes": 2,
+  "table": null,
+  "route": null
+ },
+ {
+  "script": "Arabic",
+  "family": "nooric01",
+  "uses": 2,
+  "codes": 2,
+  "table": null,
+  "route": null
+ },
+ {
+  "script": "Arabic",
+  "family": "noorin27",
+  "uses": 2,
+  "codes": 2,
+  "table": null,
+  "route": null
+ },
+ {
+  "script": "Arabic",
+  "family": "noorin75",
+  "uses": 2,
+  "codes": 2,
+  "table": null,
+  "route": null
+ },
+ {
+  "script": "Arabic",
+  "family": "noorin15",
+  "uses": 2,
+  "codes": 2,
+  "table": null,
+  "route": null
+ },
+ {
+  "script": "Devanagari",
+  "family": "symbol",
+  "uses": 1,
+  "codes": 1,
+  "table": null,
+  "route": null
+ },
+ {
+  "script": "Telugu",
+  "family": "zapfdingbatsbt",
+  "uses": 1,
+  "codes": 1,
+  "table": null,
+  "route": null
+ },
+ {
+  "script": "Khmer",
+  "family": "limonr3",
+  "uses": 1,
+  "codes": 1,
+  "table": null,
+  "route": null
+ },
+ {
+  "script": "Armenian",
+  "family": "wingdings",
+  "uses": 1,
+  "codes": 1,
+  "table": null,
+  "route": null
+ },
+ {
+  "script": "Georgian",
+  "family": "wingdings",
+  "uses": 1,
+  "codes": 1,
+  "table": null,
+  "route": null
+ },
+ {
+  "script": "Arabic",
+  "family": "mtextra",
+  "uses": 1,
+  "codes": 1,
+  "table": null,
+  "route": null
+ },
+ {
+  "script": "Arabic",
+  "family": "tte10fd5b8t00",
+  "uses": 1,
+  "codes": 1,
+  "table": null,
+  "route": null
+ },
+ {
+  "script": "Arabic",
+  "family": "zakharif",
+  "uses": 1,
+  "codes": 1,
+  "table": null,
+  "route": null
+ },
+ {
+  "script": "Arabic",
+  "family": "noorin89",
+  "uses": 1,
+  "codes": 1,
+  "table": null,
+  "route": null
+ },
+ {
+  "script": "Arabic",
+  "family": "noorin43",
+  "uses": 1,
+  "codes": 1,
+  "table": null,
+  "route": null
+ },
+ {
+  "script": "Arabic",
+  "family": "noorin76",
+  "uses": 1,
+  "codes": 1,
+  "table": null,
+  "route": null
+ },
+ {
+  "script": "Arabic",
+  "family": "noorin26",
+  "uses": 1,
+  "codes": 1,
+  "table": null,
+  "route": null
+ },
+ {
+  "script": "Arabic",
+  "family": "noorin29",
+  "uses": 1,
+  "codes": 1,
+  "table": null,
+  "route": null
+ },
+ {
+  "script": "Arabic",
+  "family": "noorin28",
+  "uses": 1,
+  "codes": 1,
+  "table": null,
+  "route": null
+ },
+ {
+  "script": "Arabic",
+  "family": "noorin41",
+  "uses": 1,
+  "codes": 1,
+  "table": null,
+  "route": null
+ },
+ {
+  "script": "Cyrillic",
+  "family": "wingdings2",
+  "uses": 1,
+  "codes": 1,
+  "table": null,
+  "route": null
+ },
+ {
+  "script": "Bengali",
+  "family": "geetanjali",
+  "uses": 2056,
+  "codes": 165,
+  "table": "published",
+  "route": "geet"
+ },
+ {
+  "script": "Kannada",
+  "family": "nudi01e",
+  "uses": 1381,
+  "codes": 129,
+  "table": "published",
+  "route": "nudi"
+ },
+ {
+  "script": "Cyrillic",
+  "family": "europe",
+  "uses": 1162,
+  "codes": 134,
+  "table": "published",
+  "route": "cp"
+ },
+ {
+  "script": "Telugu",
+  "family": "priyaanka",
+  "uses": 949,
+  "codes": 344,
+  "table": "published",
+  "route": "priya"
+ },
+ {
+  "script": "Bengali",
+  "family": "sutonnymj",
+  "uses": 847,
+  "codes": 119,
+  "table": "published",
+  "route": "bijoy"
+ },
+ {
+  "script": "Gujarati",
+  "family": "lmgrupen",
+  "uses": 734,
+  "codes": 105,
+  "table": "labelled",
+  "route": "labelled"
+ },
+ {
+  "script": "Tibetan",
+  "family": "fzltskgbk10",
+  "uses": 664,
+  "codes": 664,
+  "table": "labelled",
+  "route": "labelled"
+ },
+ {
+  "script": "Malayalam",
+  "family": "fmlrevathi",
+  "uses": 609,
+  "codes": 108,
+  "table": "published",
+  "route": "ml"
+ },
+ {
+  "script": "Cyrillic",
+  "family": "europeext",
+  "uses": 595,
+  "codes": 88,
+  "table": "published",
+  "route": "cp"
+ },
+ {
+  "script": "Devanagari",
+  "family": "preeti",
+  "uses": 579,
+  "codes": 98,
+  "table": "published",
+  "route": "preeti"
+ },
+ {
+  "script": "Cyrillic",
+  "family": "maccswiss",
+  "uses": 456,
+  "codes": 70,
+  "table": "labelled",
+  "route": "labelled"
+ },
+ {
+  "script": "Cyrillic",
+  "family": "pragmaticakmm",
+  "uses": 441,
+  "codes": 85,
+  "table": "published",
+  "route": "cp"
+ },
+ {
+  "script": "Tamil",
+  "family": "bamini",
+  "uses": 431,
+  "codes": 79,
+  "table": "published",
+  "route": "padma"
+ },
+ {
+  "script": "Telugu",
+  "family": "pallavi",
+  "uses": 416,
+  "codes": 185,
+  "table": "published",
+  "route": "priya"
+ },
+ {
+  "script": "Arabic",
+  "family": "bnazanin",
+  "uses": 396,
+  "codes": 136,
+  "table": "labelled",
+  "route": "labelled"
+ },
+ {
+  "script": "Cyrillic",
+  "family": "tahomacr",
+  "uses": 347,
+  "codes": 83,
+  "table": "ocr",
+  "route": "labelled"
+ },
+ {
+  "script": "Oriya",
+  "family": "akporisarala",
+  "uses": 344,
+  "codes": 129,
+  "table": "published",
+  "route": "chain"
+ },
+ {
+  "script": "Armenian",
+  "family": "arialarmenian",
+  "uses": 314,
+  "codes": 97,
+  "table": "ocr",
+  "route": "labelled"
+ },
+ {
+  "script": "Greek",
+  "family": "ubhelvetica",
+  "uses": 296,
+  "codes": 102,
+  "table": "unicode",
+  "route": null
+ },
+ {
+  "script": "Sinhala",
+  "family": "fmabhayax",
+  "uses": 285,
+  "codes": 104,
+  "table": "published",
+  "route": "chain"
+ },
+ {
+  "script": "Gujarati",
+  "family": "bbharatigopikatwo",
+  "uses": 273,
+  "codes": 124,
+  "table": "ocr",
+  "route": "labelled"
+ },
+ {
+  "script": "Bengali",
+  "family": "ganesh",
+  "uses": 264,
+  "codes": 24,
+  "table": "published",
+  "route": "preeti"
+ },
+ {
+  "script": "Devanagari",
+  "family": "dvbwttsurekh",
+  "uses": 262,
+  "codes": 94,
+  "table": "labelled",
+  "route": "labelled"
+ },
+ {
+  "script": "Telugu",
+  "family": "anupama",
+  "uses": 259,
+  "codes": 169,
+  "table": "labelled",
+  "route": "labelled"
+ },
+ {
+  "script": "Telugu",
+  "family": "rachana",
+  "uses": 249,
+  "codes": 128,
+  "table": "unicode",
+  "route": null
+ },
+ {
+  "script": "Sinhala",
+  "family": "fmabhaya",
+  "uses": 247,
+  "codes": 101,
+  "table": "published",
+  "route": "chain"
+ },
+ {
+  "script": "Gujarati",
+  "family": "lmgarun",
+  "uses": 241,
+  "codes": 88,
+  "table": "labelled",
+  "route": "labelled"
+ },
+ {
+  "script": "Sinhala",
+  "family": "fmababld",
+  "uses": 214,
+  "codes": 75,
+  "table": "published",
+  "route": "chain"
+ },
+ {
+  "script": "Georgian",
+  "family": "acadnusx",
+  "uses": 211,
+  "codes": 53,
+  "table": "published",
+  "route": "map"
+ },
+ {
+  "script": "Cyrillic",
+  "family": "cirtimes",
+  "uses": 204,
+  "codes": 74,
+  "table": "ocr",
+  "route": "labelled"
+ },
+ {
+  "script": "Devanagari",
+  "family": "nagarik",
+  "uses": 201,
+  "codes": 98,
+  "table": "published",
+  "route": "preeti"
+ },
+ {
+  "script": "Hebrew",
+  "family": "ramatgan",
+  "uses": 201,
+  "codes": 87,
+  "table": "published",
+  "route": "cp"
+ },
+ {
+  "script": "Devanagari",
+  "family": "dvttsurekh",
+  "uses": 195,
+  "codes": 82,
+  "table": "published",
+  "route": "padma"
+ },
+ {
+  "script": "Gurmukhi",
+  "family": "chatrik",
+  "uses": 185,
+  "codes": 74,
+  "table": "published",
+  "route": "pun"
+ },
+ {
+  "script": "Georgian",
+  "family": "litnusx",
+  "uses": 168,
+  "codes": 53,
+  "table": "published",
+  "route": "map"
+ },
+ {
+  "script": "Sinhala",
+  "family": "fmemaneex",
+  "uses": 164,
+  "codes": 82,
+  "table": "published",
+  "route": "chain"
+ },
+ {
+  "script": "Tamil",
+  "family": "baamini",
+  "uses": 163,
+  "codes": 78,
+  "table": "published",
+  "route": "padma"
+ },
+ {
+  "script": "Gurmukhi",
+  "family": "satluj",
+  "uses": 158,
+  "codes": 88,
+  "table": "published",
+  "route": "pun"
+ },
+ {
+  "script": "Tibetan",
+  "family": "dfbiaosongw4winbf",
+  "uses": 158,
+  "codes": 158,
+  "table": "unicode",
+  "route": null
+ },
+ {
+  "script": "Sinhala",
+  "family": "fmganganeex",
+  "uses": 153,
+  "codes": 86,
+  "table": "published",
+  "route": "chain"
+ },
+ {
+  "script": "Bengali",
+  "family": "geetanjalip",
+  "uses": 145,
+  "codes": 15,
+  "table": "published",
+  "route": "padma"
+ },
+ {
+  "script": "Cyrillic",
+  "family": "macctimes",
+  "uses": 143,
+  "codes": 67,
+  "table": "labelled",
+  "route": "labelled"
+ },
+ {
+  "script": "Devanagari",
+  "family": "dvttyogeshen",
+  "uses": 139,
+  "codes": 92,
+  "table": "published",
+  "route": "padma"
+ },
+ {
+  "script": "Tibetan",
+  "family": "fzfsjwgb10",
+  "uses": 139,
+  "codes": 139,
+  "table": "unicode",
+  "route": null
+ },
+ {
+  "script": "Kannada",
+  "family": "nudi01k",
+  "uses": 132,
+  "codes": 81,
+  "table": "published",
+  "route": "nudi"
+ },
+ {
+  "script": "Devanagari",
+  "family": "krutidev010",
+  "uses": 125,
+  "codes": 75,
+  "table": "published",
+  "route": "padma"
+ },
+ {
+  "script": "Gujarati",
+  "family": "bbharatititletwo",
+  "uses": 125,
+  "codes": 81,
+  "table": "ocr",
+  "route": "labelled"
+ },
+ {
+  "script": "Armenian",
+  "family": "ariallatarm",
+  "uses": 125,
+  "codes": 77,
+  "table": "ocr",
+  "route": "labelled"
+ },
+ {
+  "script": "Myanmar",
+  "family": "winresearcher",
+  "uses": 119,
+  "codes": 78,
+  "table": "published",
+  "route": "map"
+ },
+ {
+  "script": "Hebrew",
+  "family": "ramataviv",
+  "uses": 119,
+  "codes": 61,
+  "table": "published",
+  "route": "cp"
+ },
+ {
+  "script": "Khmer",
+  "family": "limons1",
+  "uses": 110,
+  "codes": 103,
+  "table": "ocr",
+  "route": "labelled"
+ },
+ {
+  "script": "Gurmukhi",
+  "family": "chatrikthick",
+  "uses": 109,
+  "codes": 62,
+  "table": "published",
+  "route": "pun"
+ },
+ {
+  "script": "Cyrillic",
+  "family": "helen",
+  "uses": 106,
+  "codes": 58,
+  "table": "published",
+  "route": "cp"
+ },
+ {
+  "script": "Cyrillic",
+  "family": "helios",
+  "uses": 104,
+  "codes": 20,
+  "table": "published",
+  "route": "cp"
+ },
+ {
+  "script": "Khmer",
+  "family": "limonr1",
+  "uses": 102,
+  "codes": 64,
+  "table": "ocr",
+  "route": "labelled"
+ },
+ {
+  "script": "Sinhala",
+  "family": "fmmalithi",
+  "uses": 101,
+  "codes": 77,
+  "table": "published",
+  "route": "chain"
+ },
+ {
+  "script": "Ethiopic",
+  "family": "vg2000main",
+  "uses": 101,
+  "codes": 66,
+  "table": "labelled",
+  "route": "labelled"
+ },
+ {
+  "script": "Tamil",
+  "family": "vanavilavvaiyar",
+  "uses": 96,
+  "codes": 96,
+  "table": "published",
+  "route": "padma"
+ },
+ {
+  "script": "Arabic",
+  "family": "btitr",
+  "uses": 92,
+  "codes": 52,
+  "table": "ocr",
+  "route": "labelled"
+ },
+ {
+  "script": "Arabic",
+  "family": "noorin01",
+  "uses": 92,
+  "codes": 59,
+  "table": "ocr",
+  "route": "labelled"
+ },
+ {
+  "script": "Devanagari",
+  "family": "bnttdurga",
+  "uses": 91,
+  "codes": 91,
+  "table": "ocr",
+  "route": "labelled"
+ },
+ {
+  "script": "Malayalam",
+  "family": "fmlindulekha",
+  "uses": 87,
+  "codes": 63,
+  "table": "published",
+  "route": "ml"
+ },
+ {
+  "script": "Tibetan",
+  "family": "fzydzhjwgb10",
+  "uses": 86,
+  "codes": 86,
+  "table": "unicode",
+  "route": null
+ },
+ {
+  "script": "Kannada",
+  "family": "shreekan70853",
+  "uses": 84,
+  "codes": 84,
+  "table": "published",
+  "route": "padma"
+ },
+ {
+  "script": "Sinhala",
+  "family": "fmmalithix",
+  "uses": 84,
+  "codes": 84,
+  "table": "published",
+  "route": "chain"
+ },
+ {
+  "script": "Myanmar",
+  "family": "metrix1",
+  "uses": 83,
+  "codes": 83,
+  "table": "published",
+  "route": "map"
+ },
+ {
+  "script": "Sinhala",
+  "family": "fmbindumathi",
+  "uses": 79,
+  "codes": 79,
+  "table": "published",
+  "route": "chain"
+ },
+ {
+  "script": "Kannada",
+  "family": "nudiakshar14",
+  "uses": 77,
+  "codes": 77,
+  "table": "published",
+  "route": "nudi"
+ },
+ {
+  "script": "Devanagari",
+  "family": "devlys010",
+  "uses": 73,
+  "codes": 73,
+  "table": "published",
+  "route": "padma"
+ },
+ {
+  "script": "Gujarati",
+  "family": "gopikatwo",
+  "uses": 72,
+  "codes": 72,
+  "table": "published",
+  "route": "padma"
+ },
+ {
+  "script": "Gurmukhi",
+  "family": "anmollipi",
+  "uses": 71,
+  "codes": 45,
+  "table": "published",
+  "route": "pun"
+ },
+ {
+  "script": "Gujarati",
+  "family": "titletwo",
+  "uses": 71,
+  "codes": 71,
+  "table": "published",
+  "route": "padma"
+ },
+ {
+  "script": "Devanagari",
+  "family": "ganesh",
+  "uses": 69,
+  "codes": 49,
+  "table": "published",
+  "route": "preeti"
+ },
+ {
+  "script": "Gujarati",
+  "family": "kinnari",
+  "uses": 67,
+  "codes": 67,
+  "table": "labelled",
+  "route": "labelled"
+ },
+ {
+  "script": "Georgian",
+  "family": "litmtavr",
+  "uses": 67,
+  "codes": 27,
+  "table": "ocr",
+  "route": "labelled"
+ },
+ {
+  "script": "Gurmukhi",
+  "family": "noornormala",
+  "uses": 66,
+  "codes": 66,
+  "table": "published",
+  "route": "pun"
+ },
+ {
+  "script": "Tamil",
+  "family": "nctsunami10",
+  "uses": 65,
+  "codes": 65,
+  "table": "published",
+  "route": "padma"
+ },
+ {
+  "script": "Telugu",
+  "family": "rohini",
+  "uses": 64,
+  "codes": 32,
+  "table": "published",
+  "route": "priya"
+ },
+ {
+  "script": "Cyrillic",
+  "family": "ttcbeo00",
+  "uses": 64,
+  "codes": 64,
+  "table": "labelled",
+  "route": "labelled"
+ },
+ {
+  "script": "Cyrillic",
+  "family": "tt67eo00",
+  "uses": 63,
+  "codes": 63,
+  "table": "labelled",
+  "route": "labelled"
+ },
+ {
+  "script": "Cyrillic",
+  "family": "cirfuturisxcond",
+  "uses": 60,
+  "codes": 30,
+  "table": "labelled",
+  "route": "labelled"
+ },
+ {
+  "script": "Cyrillic",
+  "family": "cirfuturisx",
+  "uses": 60,
+  "codes": 30,
+  "table": "labelled",
+  "route": "labelled"
+ },
+ {
+  "script": "Devanagari",
+  "family": "arap002",
+  "uses": 58,
+  "codes": 58,
+  "table": "published",
+  "route": "preeti"
+ },
+ {
+  "script": "Cyrillic",
+  "family": "tt2ee9o00",
+  "uses": 58,
+  "codes": 58,
+  "table": "labelled",
+  "route": "labelled"
+ },
+ {
+  "script": "Cyrillic",
+  "family": "tt1215o00",
+  "uses": 58,
+  "codes": 58,
+  "table": "labelled",
+  "route": "labelled"
+ },
+ {
+  "script": "Devanagari",
+  "family": "krutidev012",
+  "uses": 56,
+  "codes": 56,
+  "table": "published",
+  "route": "padma"
+ },
+ {
+  "script": "Cyrillic",
+  "family": "simplex",
+  "uses": 56,
+  "codes": 12,
+  "table": "labelled",
+  "route": "labelled"
+ },
+ {
+  "script": "Devanagari",
+  "family": "arjun",
+  "uses": 55,
+  "codes": 55,
+  "table": "published",
+  "route": "padma"
+ },
+ {
+  "script": "Devanagari",
+  "family": "himalb",
+  "uses": 54,
+  "codes": 43,
+  "table": "published",
+  "route": "preeti"
+ },
+ {
+  "script": "Cyrillic",
+  "family": "makforeigner",
+  "uses": 54,
+  "codes": 54,
+  "table": "published",
+  "route": "cp"
+ },
+ {
+  "script": "Devanagari",
+  "family": "nhigh",
+  "uses": 53,
+  "codes": 53,
+  "table": "published",
+  "route": "preeti"
+ },
+ {
+  "script": "Cyrillic",
+  "family": "alsdirectmos",
+  "uses": 52,
+  "codes": 52,
+  "table": "labelled",
+  "route": "labelled"
+ },
+ {
+  "script": "Armenian",
+  "family": "timesarmenian",
+  "uses": 51,
+  "codes": 51,
+  "table": "ocr",
+  "route": "labelled"
+ },
+ {
+  "script": "Devanagari",
+  "family": "ganess",
+  "uses": 50,
+  "codes": 40,
+  "table": "published",
+  "route": "preeti"
+ },
+ {
+  "script": "Greek",
+  "family": "ellenicmeta",
+  "uses": 49,
+  "codes": 42,
+  "table": "ocr",
+  "route": "labelled"
+ },
+ {
+  "script": "Devanagari",
+  "family": "aakriti",
+  "uses": 48,
+  "codes": 48,
+  "table": "published",
+  "route": "preeti"
+ },
+ {
+  "script": "Arabic",
+  "family": "btraffic",
+  "uses": 48,
+  "codes": 48,
+  "table": "ocr",
+  "route": "labelled"
+ },
+ {
+  "script": "Telugu",
+  "family": "prabhava",
+  "uses": 46,
+  "codes": 46,
+  "table": "labelled",
+  "route": "labelled"
+ },
+ {
+  "script": "Greek",
+  "family": "ubbaskerville",
+  "uses": 46,
+  "codes": 17,
+  "table": "labelled",
+  "route": "labelled"
+ },
+ {
+  "script": "Tamil",
+  "family": "tharmini",
+  "uses": 45,
+  "codes": 45,
+  "table": "published",
+  "route": "padma"
+ },
+ {
+  "script": "Telugu",
+  "family": "cvtemeghna",
+  "uses": 45,
+  "codes": 45,
+  "table": "ocr",
+  "route": "labelled"
+ },
+ {
+  "script": "Devanagari",
+  "family": "khaki",
+  "uses": 44,
+  "codes": 34,
+  "table": "published",
+  "route": "preeti"
+ },
+ {
+  "script": "Khmer",
+  "family": "limonr2",
+  "uses": 44,
+  "codes": 44,
+  "table": "ocr",
+  "route": "labelled"
+ },
+ {
+  "script": "Ethiopic",
+  "family": "vg2000title",
+  "uses": 44,
+  "codes": 44,
+  "table": "labelled",
+  "route": "labelled"
+ },
+ {
+  "script": "Sinhala",
+  "family": "fmsamantha",
+  "uses": 43,
+  "codes": 43,
+  "table": "published",
+  "route": "chain"
+ },
+ {
+  "script": "Devanagari",
+  "family": "himalli",
+  "uses": 42,
+  "codes": 42,
+  "table": "published",
+  "route": "preeti"
+ },
+ {
+  "script": "Arabic",
+  "family": "noorin63",
+  "uses": 42,
+  "codes": 27,
+  "table": "ocr",
+  "route": "labelled"
+ },
+ {
+  "script": "Devanagari",
+  "family": "banglaakademi",
+  "uses": 41,
+  "codes": 41,
+  "table": "ocr",
+  "route": "labelled"
+ },
+ {
+  "script": "Telugu",
+  "family": "ramanabrush",
+  "uses": 39,
+  "codes": 36,
+  "table": "labelled",
+  "route": "labelled"
+ },
+ {
+  "script": "Georgian",
+  "family": "grigolia",
+  "uses": 39,
+  "codes": 39,
+  "table": "published",
+  "route": "map"
+ },
+ {
+  "script": "Tamil",
+  "family": "ncmani",
+  "uses": 38,
+  "codes": 38,
+  "table": "published",
+  "route": "padma"
+ },
+ {
+  "script": "Thai",
+  "family": "thniramitas",
+  "uses": 38,
+  "codes": 38,
+  "table": "unicode",
+  "route": null
+ },
+ {
+  "script": "Myanmar",
+  "family": "pinny02",
+  "uses": 38,
+  "codes": 38,
+  "table": "published",
+  "route": "map"
+ },
+ {
+  "script": "Telugu",
+  "family": "kranthi",
+  "uses": 37,
+  "codes": 37,
+  "table": "labelled",
+  "route": "labelled"
+ },
+ {
+  "script": "Myanmar",
+  "family": "winkalaw",
+  "uses": 37,
+  "codes": 32,
+  "table": "published",
+  "route": "map"
+ },
+ {
+  "script": "Arabic",
+  "family": "bzar",
+  "uses": 35,
+  "codes": 26,
+  "table": "unicode",
+  "route": null
+ },
+ {
+  "script": "Arabic",
+  "family": "bkamran",
+  "uses": 33,
+  "codes": 13,
+  "table": "unicode",
+  "route": null
+ },
+ {
+  "script": "Arabic",
+  "family": "bhoma",
+  "uses": 31,
+  "codes": 31,
+  "table": "unicode",
+  "route": null
+ },
+ {
+  "script": "Telugu",
+  "family": "supriya",
+  "uses": 30,
+  "codes": 15,
+  "table": "labelled",
+  "route": "labelled"
+ },
+ {
+  "script": "Arabic",
+  "family": "bnazi",
+  "uses": 30,
+  "codes": 16,
+  "table": "labelled",
+  "route": "labelled"
+ },
+ {
+  "script": "Devanagari",
+  "family": "fontasyhimalitt",
+  "uses": 29,
+  "codes": 28,
+  "table": "published",
+  "route": "preeti"
+ },
+ {
+  "script": "Devanagari",
+  "family": "himal",
+  "uses": 29,
+  "codes": 29,
+  "table": "published",
+  "route": "preeti"
+ },
+ {
+  "script": "Oriya",
+  "family": "akporilingaraj",
+  "uses": 29,
+  "codes": 25,
+  "table": "published",
+  "route": "chain"
+ },
+ {
+  "script": "Gurmukhi",
+  "family": "deepnormalaa",
+  "uses": 28,
+  "codes": 28,
+  "table": "labelled",
+  "route": "labelled"
+ },
+ {
+  "script": "Tibetan",
+  "family": "fzxh1kgbk10",
+  "uses": 27,
+  "codes": 27,
+  "table": "ocr",
+  "route": "labelled"
+ },
+ {
+  "script": "Hebrew",
+  "family": "ericasans",
+  "uses": 27,
+  "codes": 20,
+  "table": "unicode",
+  "route": null
+ },
+ {
+  "script": "Cyrillic",
+  "family": "arial",
+  "uses": 27,
+  "codes": 15,
+  "table": "unicode",
+  "route": null
+ },
+ {
+  "script": "Gurmukhi",
+  "family": "noorbolda",
+  "uses": 26,
+  "codes": 26,
+  "table": "published",
+  "route": "pun"
+ },
+ {
+  "script": "Cyrillic",
+  "family": "chfreeset",
+  "uses": 26,
+  "codes": 25,
+  "table": "published",
+  "route": "cp"
+ },
+ {
+  "script": "Gujarati",
+  "family": "shruti",
+  "uses": 25,
+  "codes": 24,
+  "table": "labelled",
+  "route": "labelled"
+ },
+ {
+  "script": "Telugu",
+  "family": "shreetelasmitha1642",
+  "uses": 25,
+  "codes": 25,
+  "table": "labelled",
+  "route": "labelled"
+ },
+ {
+  "script": "Arabic",
+  "family": "gesstwo",
+  "uses": 25,
+  "codes": 15,
+  "table": "ocr",
+  "route": "labelled"
+ },
+ {
+  "script": "Bengali",
+  "family": "ganeshp",
+  "uses": 24,
+  "codes": 3,
+  "table": "published",
+  "route": "padma"
+ },
+ {
+  "script": "Arabic",
+  "family": "dejavusans",
+  "uses": 24,
+  "codes": 24,
+  "table": "unicode",
+  "route": null
+ },
+ {
+  "script": "Telugu",
+  "family": "aaradhana",
+  "uses": 23,
+  "codes": 13,
+  "table": "labelled",
+  "route": "labelled"
+ },
+ {
+  "script": "Tibetan",
+  "family": "tibetanchogyal",
+  "uses": 23,
+  "codes": 23,
+  "table": "published",
+  "route": "map"
+ },
+ {
+  "script": "Devanagari",
+  "family": "himall",
+  "uses": 22,
+  "codes": 22,
+  "table": "published",
+  "route": "preeti"
+ },
+ {
+  "script": "Bengali",
+  "family": "ruposhreemj",
+  "uses": 22,
+  "codes": 22,
+  "table": "published",
+  "route": "bijoy"
+ },
+ {
+  "script": "Sinhala",
+  "family": "fmemanee",
+  "uses": 22,
+  "codes": 22,
+  "table": "published",
+  "route": "chain"
+ },
+ {
+  "script": "Arabic",
+  "family": "dinnextltarabic",
+  "uses": 21,
+  "codes": 21,
+  "table": "unicode",
+  "route": null
+ },
+ {
+  "script": "Arabic",
+  "family": "nooric",
+  "uses": 21,
+  "codes": 20,
+  "table": "labelled",
+  "route": "labelled"
+ },
+ {
+  "script": "Gurmukhi",
+  "family": "deepboldaa",
+  "uses": 20,
+  "codes": 20,
+  "table": "labelled",
+  "route": "labelled"
+ },
+ {
+  "script": "Kannada",
+  "family": "nudiakshar02",
+  "uses": 19,
+  "codes": 19,
+  "table": "published",
+  "route": "nudi"
+ },
+ {
+  "script": "Gujarati",
+  "family": "kautilya",
+  "uses": 18,
+  "codes": 18,
+  "table": "labelled",
+  "route": "labelled"
+ },
+ {
+  "script": "Arabic",
+  "family": "bsina",
+  "uses": 16,
+  "codes": 15,
+  "table": "ocr",
+  "route": "labelled"
+ },
+ {
+  "script": "Arabic",
+  "family": "btabassom",
+  "uses": 16,
+  "codes": 16,
+  "table": "unicode",
+  "route": null
+ },
+ {
+  "script": "Tamil",
+  "family": "ncthevan",
+  "uses": 15,
+  "codes": 15,
+  "table": "published",
+  "route": "padma"
+ },
+ {
+  "script": "Sinhala",
+  "family": "sinhasamadi2012",
+  "uses": 15,
+  "codes": 15,
+  "table": "published",
+  "route": "chain"
+ },
+ {
+  "script": "Arabic",
+  "family": "noorin05",
+  "uses": 15,
+  "codes": 13,
+  "table": "ocr",
+  "route": "labelled"
+ },
+ {
+  "script": "Tamil",
+  "family": "dlparas",
+  "uses": 14,
+  "codes": 14,
+  "table": "labelled",
+  "route": "labelled"
+ },
+ {
+  "script": "Arabic",
+  "family": "broya",
+  "uses": 14,
+  "codes": 10,
+  "table": "unicode",
+  "route": null
+ },
+ {
+  "script": "Cyrillic",
+  "family": "cirhelv",
+  "uses": 14,
+  "codes": 7,
+  "table": "ocr",
+  "route": "labelled"
+ },
+ {
+  "script": "Malayalam",
+  "family": "mlkvrimasssemi",
+  "uses": 13,
+  "codes": 13,
+  "table": "published",
+  "route": "padma"
+ },
+ {
+  "script": "Cyrillic",
+  "family": "timesnewroman",
+  "uses": 13,
+  "codes": 13,
+  "table": "labelled",
+  "route": "labelled"
+ },
+ {
+  "script": "Tibetan",
+  "family": "dfliheiw5winpbf",
+  "uses": 12,
+  "codes": 12,
+  "table": "unicode",
+  "route": null
+ },
+ {
+  "script": "Arabic",
+  "family": "noorin56",
+  "uses": 12,
+  "codes": 9,
+  "table": "ocr",
+  "route": "labelled"
+ },
+ {
+  "script": "Arabic",
+  "family": "noorin48",
+  "uses": 12,
+  "codes": 8,
+  "table": "ocr",
+  "route": "labelled"
+ },
+ {
+  "script": "Devanagari",
+  "family": "fontasyhimali",
+  "uses": 11,
+  "codes": 8,
+  "table": "published",
+  "route": "padma"
+ },
+ {
+  "script": "Arabic",
+  "family": "bbadr",
+  "uses": 11,
+  "codes": 11,
+  "table": "unicode",
+  "route": null
+ },
+ {
+  "script": "Arabic",
+  "family": "noorin16",
+  "uses": 10,
+  "codes": 7,
+  "table": "ocr",
+  "route": "labelled"
+ },
+ {
+  "script": "Cyrillic",
+  "family": "makalbertus",
+  "uses": 10,
+  "codes": 10,
+  "table": "published",
+  "route": "cp"
+ },
+ {
+  "script": "Arabic",
+  "family": "bmitra",
+  "uses": 9,
+  "codes": 9,
+  "table": "ocr",
+  "route": "labelled"
+ },
+ {
+  "script": "Arabic",
+  "family": "noorin10",
+  "uses": 9,
+  "codes": 7,
+  "table": "ocr",
+  "route": "labelled"
+ },
+ {
+  "script": "Greek",
+  "family": "cfloremtextroman",
+  "uses": 9,
+  "codes": 9,
+  "table": "ocr",
+  "route": "labelled"
+ },
+ {
+  "script": "Devanagari",
+  "family": "calibri",
+  "uses": 8,
+  "codes": 6,
+  "table": "unicode",
+  "route": null
+ },
+ {
+  "script": "Devanagari",
+  "family": "krutidev014",
+  "uses": 8,
+  "codes": 8,
+  "table": "published",
+  "route": "padma"
+ },
+ {
+  "script": "Gurmukhi",
+  "family": "deepnormalitalica",
+  "uses": 7,
+  "codes": 7,
+  "table": "ocr",
+  "route": "labelled"
+ },
+ {
+  "script": "Arabic",
+  "family": "noorin11",
+  "uses": 7,
+  "codes": 5,
+  "table": "ocr",
+  "route": "labelled"
+ },
+ {
+  "script": "Cyrillic",
+  "family": "minionpro",
+  "uses": 7,
+  "codes": 7,
+  "table": "labelled",
+  "route": "labelled"
+ },
+ {
+  "script": "Devanagari",
+  "family": "arap009",
+  "uses": 6,
+  "codes": 6,
+  "table": "ocr",
+  "route": "labelled"
+ },
+ {
+  "script": "Telugu",
+  "family": "suchithra",
+  "uses": 6,
+  "codes": 6,
+  "table": "ocr",
+  "route": "labelled"
+ },
+ {
+  "script": "Arabic",
+  "family": "noorin57",
+  "uses": 6,
+  "codes": 6,
+  "table": "ocr",
+  "route": "labelled"
+ },
+ {
+  "script": "Arabic",
+  "family": "noorin04",
+  "uses": 6,
+  "codes": 5,
+  "table": "ocr",
+  "route": "labelled"
+ },
+ {
+  "script": "Telugu",
+  "family": "helvetica",
+  "uses": 5,
+  "codes": 5,
+  "table": "labelled",
+  "route": "labelled"
+ },
+ {
+  "script": "Oriya",
+  "family": "montserrat",
+  "uses": 5,
+  "codes": 5,
+  "table": "unicode",
+  "route": null
+ },
+ {
+  "script": "Tibetan",
+  "family": "dflisongbdhkbf",
+  "uses": 5,
+  "codes": 5,
+  "table": "unicode",
+  "route": null
+ },
+ {
+  "script": "Arabic",
+  "family": "timesnewroman",
+  "uses": 5,
+  "codes": 5,
+  "table": "labelled",
+  "route": "labelled"
+ },
+ {
+  "script": "Arabic",
+  "family": "noorin12",
+  "uses": 5,
+  "codes": 5,
+  "table": "ocr",
+  "route": "labelled"
+ },
+ {
+  "script": "Arabic",
+  "family": "noorin83",
+  "uses": 5,
+  "codes": 5,
+  "table": "ocr",
+  "route": "labelled"
+ },
+ {
+  "script": "Arabic",
+  "family": "noorin07",
+  "uses": 5,
+  "codes": 5,
+  "table": "ocr",
+  "route": "labelled"
+ },
+ {
+  "script": "Devanagari",
+  "family": "nirmalaui",
+  "uses": 4,
+  "codes": 4,
+  "table": "unicode",
+  "route": null
+ },
+ {
+  "script": "Devanagari",
+  "family": "dvbttsurekh",
+  "uses": 4,
+  "codes": 4,
+  "table": "ocr",
+  "route": "labelled"
+ },
+ {
+  "script": "Tibetan",
+  "family": "fznbskgbk10",
+  "uses": 4,
+  "codes": 4,
+  "table": "unicode",
+  "route": null
+ },
+ {
+  "script": "Arabic",
+  "family": "noorin08",
+  "uses": 4,
+  "codes": 4,
+  "table": "ocr",
+  "route": "labelled"
+ },
+ {
+  "script": "Tibetan",
+  "family": "tibetanchogyalskt1",
+  "uses": 3,
+  "codes": 3,
+  "table": "published",
+  "route": "map"
+ },
+ {
+  "script": "Arabic",
+  "family": "times20new20roman",
+  "uses": 3,
+  "codes": 3,
+  "table": "labelled",
+  "route": "labelled"
+ },
+ {
+  "script": "Arabic",
+  "family": "bahijzar",
+  "uses": 3,
+  "codes": 3,
+  "table": "unicode",
+  "route": null
+ },
+ {
+  "script": "Devanagari",
+  "family": "dvbwttsurekhen",
+  "uses": 2,
+  "codes": 1,
+  "table": "labelled",
+  "route": "labelled"
+ },
+ {
+  "script": "Khmer",
+  "family": "khmeroskhauto",
+  "uses": 2,
+  "codes": 2,
+  "table": "ocr",
+  "route": "labelled"
+ },
+ {
+  "script": "Tibetan",
+  "family": "tibetanchogyalskt2",
+  "uses": 2,
+  "codes": 2,
+  "table": "published",
+  "route": "map"
+ },
+ {
+  "script": "Georgian",
+  "family": "calibri",
+  "uses": 2,
+  "codes": 2,
+  "table": "unicode",
+  "route": null
+ },
+ {
+  "script": "Arabic",
+  "family": "noorin24",
+  "uses": 2,
+  "codes": 2,
+  "table": "ocr",
+  "route": "labelled"
+ },
+ {
+  "script": "Arabic",
+  "family": "noorin52",
+  "uses": 2,
+  "codes": 1,
+  "table": "ocr",
+  "route": "labelled"
+ },
+ {
+  "script": "Arabic",
+  "family": "noorin61",
+  "uses": 2,
+  "codes": 2,
+  "table": "ocr",
+  "route": "labelled"
+ },
+ {
+  "script": "Arabic",
+  "family": "noorin68",
+  "uses": 2,
+  "codes": 2,
+  "table": "ocr",
+  "route": "labelled"
+ },
+ {
+  "script": "Arabic",
+  "family": "noorin50",
+  "uses": 2,
+  "codes": 2,
+  "table": "ocr",
+  "route": "labelled"
+ },
+ {
+  "script": "Arabic",
+  "family": "noorin19",
+  "uses": 2,
+  "codes": 2,
+  "table": "ocr",
+  "route": "labelled"
+ },
+ {
+  "script": "Arabic",
+  "family": "bahijlotus",
+  "uses": 2,
+  "codes": 2,
+  "table": "unicode",
+  "route": null
+ },
+ {
+  "script": "Devanagari",
+  "family": "timesnewroman",
+  "uses": 1,
+  "codes": 1,
+  "table": "labelled",
+  "route": "labelled"
+ },
+ {
+  "script": "Bengali",
+  "family": "nokshistandard",
+  "uses": 1,
+  "codes": 1,
+  "table": "ocr",
+  "route": "labelled"
+ },
+ {
+  "script": "Telugu",
+  "family": "ntr",
+  "uses": 1,
+  "codes": 1,
+  "table": "unicode",
+  "route": null
+ },
+ {
+  "script": "Kannada",
+  "family": "timesnewroman",
+  "uses": 1,
+  "codes": 1,
+  "table": "labelled",
+  "route": "labelled"
+ },
+ {
+  "script": "Oriya",
+  "family": "notosansbengali",
+  "uses": 1,
+  "codes": 1,
+  "table": "ocr",
+  "route": "labelled"
+ },
+ {
+  "script": "Tibetan",
+  "family": "tibetanchogyalskt3",
+  "uses": 1,
+  "codes": 1,
+  "table": "published",
+  "route": "map"
+ },
+ {
+  "script": "Georgian",
+  "family": "sylfaen",
+  "uses": 1,
+  "codes": 1,
+  "table": "unicode",
+  "route": null
+ },
+ {
+  "script": "Arabic",
+  "family": "simplifiedarabic",
+  "uses": 1,
+  "codes": 1,
+  "table": "ocr",
+  "route": "labelled"
+ },
+ {
+  "script": "Arabic",
+  "family": "yagut",
+  "uses": 1,
+  "codes": 1,
+  "table": "ocr",
+  "route": "labelled"
+ },
+ {
+  "script": "Arabic",
+  "family": "irannastaliq",
+  "uses": 1,
+  "codes": 1,
+  "table": "unicode",
+  "route": null
+ },
+ {
+  "script": "Arabic",
+  "family": "noorin20",
+  "uses": 1,
+  "codes": 1,
+  "table": "ocr",
+  "route": "labelled"
+ },
+ {
+  "script": "Arabic",
+  "family": "noorin44",
+  "uses": 1,
+  "codes": 1,
+  "table": "ocr",
+  "route": "labelled"
+ },
+ {
+  "script": "Arabic",
+  "family": "noorin51",
+  "uses": 1,
+  "codes": 1,
+  "table": "ocr",
+  "route": "labelled"
+ },
+ {
+  "script": "Arabic",
+  "family": "noorin49",
+  "uses": 1,
+  "codes": 1,
+  "table": "ocr",
+  "route": "labelled"
+ },
+ {
+  "script": "Arabic",
+  "family": "noorin69",
+  "uses": 1,
+  "codes": 1,
+  "table": "ocr",
+  "route": "labelled"
+ },
+ {
+  "script": "Arabic",
+  "family": "bahijroya",
+  "uses": 1,
+  "codes": 1,
+  "table": "unicode",
+  "route": null
+ },
+ {
+  "script": "Cyrillic",
+  "family": "chlazurski",
+  "uses": 1,
+  "codes": 1,
+  "table": "ocr",
+  "route": "labelled"
+ }
+]

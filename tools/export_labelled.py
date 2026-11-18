@@ -1,6 +1,6 @@
 """Export the glyph labels of tests/legacy_label as the decoding table used by dspages.layout.legacy_tables.decode:
-  Layouts/archive/info/legacy/tables/labelled.json         {font family key: {typed char: Unicode text}}
-  Layouts/archive/info/legacy/tables/labelled_source.json  {font family key: {typed char: "label" | "guess:<where from>"}}
+  Layouts/info/legacy/tables/labelled.json         {font family key: {typed char: Unicode text}}
+  Layouts/info/legacy/tables/labelled_source.json  {font family key: {typed char: "label" | "guess:<where from>"}}
 "label" = answered by hand (labels.jsonl, status ok, last answer); "guess" = a glyph nobody answered: the best candidate of the labelling page (checked words,
 phrase-OCR statistics, then the server's shape / line / statistics list, the first one that belongs to the table's script).
 The server list needs the labelling server (tests/legacy_label/server.py, port 8770); without it only the checked words and the OCR statistics are used.
@@ -21,7 +21,7 @@ from ready_filter import ready
 from dspages import paths as _P  # noqa: E402
 
 L = f"{_P.ROOT}/tests/legacy_label/"
-T = f"{_P.ROOT}/Layouts/archive/info/legacy/tables/"
+T = f"{_P.ROOT}/Layouts/info/legacy/tables/"
 key = lambda name: re.sub(r"[^a-z0-9]", "", name.split("+")[-1].lower())
 SCRIPT = {"Oriya": "Oriya"}
 lab = {}

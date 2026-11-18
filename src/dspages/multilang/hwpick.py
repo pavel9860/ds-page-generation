@@ -14,6 +14,7 @@ from . import realbank
 from .config import HWPICK as C
 from .config import LANGDS as D
 from .paths import LANGDS, UVTM
+from ..paths import corpus_folder
 
 _LANG = re.compile(r"_([a-z]{2,3})\.(pdf|png|jpe?g)$")
 
@@ -128,7 +129,7 @@ def select(out, n, excluded_pages=(), excluded_docs=()):
             meta[name] = dict(
                 lang=lang,
                 path=path,
-                folder=path.split("/")[0],
+                folder=corpus_folder(path),
                 page=page,
                 p=round(float(p[i]), 3),
                 doc_label=corpus.docs[d]["label"],

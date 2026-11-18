@@ -23,7 +23,7 @@ import pages_1m as P1
 import pandas as pd
 
 LAYOUTS, EMB = P1.LAYOUTS, P1.EMB
-WORK = LAYOUTS / "archive" / "info" / "pages_extra"
+WORK = LAYOUTS / "info" / "pages_extra"
 KEY = M.KEY
 HEX = re.compile(r"(?<![0-9a-f])[0-9a-f]{12}(?![0-9a-f])")
 SEEDS, FEAT_CHUNK = 2, 400
@@ -142,13 +142,13 @@ def thin_l2(V, q):
 
 def doc_table(topup=False):
     """Documents with an extra budget: doc, path, scan, actual, used (pages in the 1M), extra, the pages of the 1M, the free pages."""
-    I = LAYOUTS / "archive" / "info"
+    I = LAYOUTS / "info"
     D = pd.read_parquet(I / "emb_sync" / "docs.parquet", columns=["doc", "path", "actual"])
     D = D[D.path.notna() & (D.actual > 0) & D.path.str.lower().str.endswith(".pdf")].copy()
     if topup:  # the pages already in the embedding table
         ids = np.load(EMB / "ids.npy")
         sel = pd.DataFrame({"doc": ids[:, 0], "page": ids[:, 1]})
-        I = LAYOUTS / "archive" / "info"  # pages that are being embedded again (re-embedded) count as taken
+        I = LAYOUTS / "info"  # pages that are being embedded again (re-embedded) count as taken
         R = pd.read_parquet(I / "pages_extra" / "missing_diag.parquet")
         M = pd.concat([pd.read_parquet(I / d / "missing_render.parquet") for d in ("pages_extra", "pages_1m")])
         sel = pd.concat([sel, M[M.doc.isin(R.doc[R.reason != "no page rendered"])][["doc", "page"]]])
@@ -199,7 +199,7 @@ def cmd_features(a):
 
 def lost_languages():
     """{language: pages} of the selected pages that do not exist (page number past the end of the file): what a top-up replaces."""
-    I = LAYOUTS / "archive" / "info"
+    I = LAYOUTS / "info"
     R = pd.read_parquet(I / "pages_extra" / "missing_diag.parquet")
     M = pd.concat([pd.read_parquet(I / d / "missing_render.parquet") for d in ("pages_extra", "pages_1m")])
     M = M[M.doc.isin(R.doc[R.reason == "no page rendered"])]

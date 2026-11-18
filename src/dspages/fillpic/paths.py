@@ -8,9 +8,9 @@ from ..hand.config import PATHS
 
 LAYOUTS = Path(PATHS.layouts)
 UVTM = Path(PATHS.uvtm)
-INFO = LAYOUTS / "archive" / "info"
+INFO = LAYOUTS / "info"
 WORK = INFO / "scan_detector"
-MODEL = WORK / "model"
+MODEL = Path(__file__).with_name("model")
 PCT = INFO / "scan_pct"
 PARQUET = INFO / "scan_pct.parquet"
 MANIFEST_DB = LAYOUTS / "manifest.sqlite"

@@ -8,6 +8,6 @@ from ..paths import CORPUS
 CC_ROOT = CORPUS
 CC_INDEX = CC_ROOT / "cc_pdf_index"
 TOOLS = Path(__file__).resolve().parents[3] / "tools"
-WORK = LAYOUTS / "archive" / "info" / "acquire"
-STORE = LAYOUTS / "acquired"  # pdf/<sha12>.pdf
-DB = WORK / "acquire.sqlite"
+WORK = LAYOUTS / "info" / "acquire"
+STORE = LAYOUTS / "archive" / "acquired"  # pdf/<sha12>.pdf
+DB = MANIFEST_DB  # tables got, placed

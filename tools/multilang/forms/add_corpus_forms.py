@@ -15,7 +15,7 @@ from dspages.multilang.langpages import detect_type
 from dspages.multilang.paths import FILLING, LAYOUTS
 from dspages.multilang.realpages import parse_lang
 
-FOLDERS = ("forms", "forms_clean", "bureaucracy")
+FOLDERS = ("forms", "bureaucracy")
 
 
 def pages(lang, have):

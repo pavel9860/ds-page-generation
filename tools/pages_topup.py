@@ -3,7 +3,7 @@ tools/layouts_revise.py: one id per file, no repeated page): a document gives at
 inside a document the most different free pages first (farthest-first on the lite layout features, seeded with its embedded pages);
 languages by water filling (a small language gives all it has); inside a language the k-means clusters of the features trimmed to a
 common cap, the densest points first. Page counts from layouts_revise's scan. A document never embedded gets a new id (above the
-largest one). Data: Layouts/archive/info/pages_topup (WORK).
+largest one). Data: Layouts/info/pages_topup (WORK).
 
   python tools/pages_topup.py prior                   # pages of the earlier selections (pages_1m, pages_extra, more_pages, form_pages, ...) that are
                                                       # not embedded and still exist (file now: same path, else the manifest's file of
@@ -29,14 +29,14 @@ import pages_extra as X
 import pandas as pd
 
 LAYOUTS = P1.LAYOUTS
-WORK = LAYOUTS / "archive" / "info" / "pages_topup"
+WORK = LAYOUTS / "info" / "pages_topup"
 KEY, SEEDS, CHUNK, WORKERS = M.KEY, X.SEEDS, 400, 6
 SELECTIONS = ("pages_1m", "pages_extra", "more_pages", "form_pages", "pages_fixsh", "pages_top180", "emb_check")
 
 
 def lost_pages():
     """Files that lost pages after the manifest counted them (layouts_revise scan): their old page numbers no longer hold."""
-    d = pd.read_parquet(LAYOUTS / "archive" / "info" / "layouts_revise" / "diff.parquet")
+    d = pd.read_parquet(LAYOUTS / "info" / "layouts_revise" / "diff.parquet")
     return set(d.now[d.pages_now < d.pages].dropna())
 
 
@@ -49,7 +49,7 @@ def emb_dir():
 def cmd_prior(_):
     import re
 
-    info = LAYOUTS / "archive" / "info"
+    info = LAYOUTS / "info"
     hexn = re.compile(r"^([0-9a-f]{12})(?![0-9a-f])")
     npages = dict(
         pd.read_parquet(info / "layouts_revise" / "scan.parquet", columns=["path", "pages"]).itertuples(False, None)
@@ -97,7 +97,7 @@ def docs(all_docs=False):
     """Documents of the manifest with their file now: doc (embedding id; new ones above the largest), path, lang, actual pages,
     used (embedded + prior pages), extra (budget left), new_doc; only PDFs with budget left unless all_docs."""
     emb = emb_dir()
-    scan = pd.read_parquet(LAYOUTS / "archive" / "info" / "layouts_revise" / "scan.parquet", columns=["path", "pages"])
+    scan = pd.read_parquet(LAYOUTS / "info" / "layouts_revise" / "scan.parquet", columns=["path", "pages"])
     with sqlite3.connect(f"file:{LAYOUTS / 'manifest.sqlite'}?mode=ro", uri=True) as db:
         D = pd.read_sql("select doc as h, new_path as path, lang, cls from plan", db).merge(scan, on="path")
     D = D[D.pages > 0].rename(columns={"pages": "actual"})
@@ -127,7 +127,7 @@ def old_features(D):
         n = dict(zip(D.doc, D.actual))
         bad = lost_pages()
         keys, Vs = [], []
-        for g in sorted((LAYOUTS / "archive" / "info" / "pages_extra" / "lite_feats").glob("*.npz")):
+        for g in sorted((LAYOUTS / "info" / "pages_extra" / "lite_feats").glob("*.npz")):
             z = np.load(g)
             d = [now.get(p) if p not in bad else None for p in map(old.get, (z["key"] // KEY).tolist())]
             pg = z["key"] % KEY

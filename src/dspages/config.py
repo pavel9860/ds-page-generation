@@ -12,8 +12,8 @@ UVTM = str(ROOT)
 class Paths:
     layouts: str = f"{UVTM}/Layouts"
     manifest: str = f"{UVTM}/Layouts/manifest_pages.jsonl"
-    files: str = f"{UVTM}/Layouts/archive/info/manifest_files.jsonl"  # listing of the source files
-    jpeg_artifacts: str = f"{UVTM}/Layouts/archive/info/jpeg_grid_above3_at_1024x1440.jsonl"  # PDF images (path, xref) with strong JPEG artifacts
+    files: str = f"{UVTM}/Layouts/info/manifest_files.jsonl"  # listing of the source files
+    jpeg_artifacts: str = f"{UVTM}/Layouts/info/jpeg_grid_above3_at_1024x1440.jsonl"  # PDF images (path, xref) with strong JPEG artifacts
     out: str = f"{UVTM}/dspages"
     font_dirs: tuple = ("/usr/share/fonts", "/usr/local/share/fonts", "~/.fonts")
 
@@ -34,10 +34,10 @@ class SortCfg:
         ("d", "delete (trash)", "trash"),
         ("b", "bureaucracy", "bureaucracy"),
         ("c", "certificates", "bureaucracy"),
-        ("o", "books", "books_pdf"),
+        ("o", "books", "books"),
         ("l", "flyers", "flyers"),
         ("r", "receipts", "receipts"),
-        ("p", "maps and blueprints", "maps_blueprints"),
+        ("p", "maps", "maps"),
     )
 
 
@@ -424,7 +424,7 @@ class LayoutCfg:
         }
     )
     sources: tuple = (
-        "books_pdf",
+        "books",
         "bureaucracy",
         "exams",
         "other_docs",

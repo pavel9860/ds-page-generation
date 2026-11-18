@@ -19,7 +19,7 @@ class Config(GenCfg):
     layouts: Path = paths.LAYOUTS
     bg_folders: tuple = (
         "forms",
-        "books_pdf",
+        "books",
         "other_docs",
         "certificates",
         "exams",
@@ -29,7 +29,7 @@ class Config(GenCfg):
         "magazines",
         "flyers",
     )
-    real_folders: tuple = ("filled_forms", "handwritten", "forms", "books_pdf")
+    real_folders: tuple = ("filled_forms", "handwritten", "forms", "books")
     real_pages: int = 250
     real_seed: int = 11
     workers: int = 6
@@ -154,7 +154,7 @@ class Config(GenCfg):
 
     @property
     def text_pool(self):
-        return self.data / "text.pkl"
+        return paths.TABLES / "text.pkl"
 
     @property
     def bank(self):
@@ -210,7 +210,7 @@ class LangDs:
     dpi: int = 150
     folders: dict = field(
         default_factory=lambda: {
-            "text": ["books_pdf", "scientific_paper", "other_docs", "exams", "bureaucracy"],
+            "text": ["books", "scientific_paper", "other_docs", "exams", "bureaucracy"],
             "table": ["tables"],
             "form": ["forms"],
             "filled": ["filled_forms"],
@@ -222,11 +222,11 @@ class LangDs:
     # the search of other folders for a type: its own folders first (the *_tmp pools are the unreviewed ones), then every other folder
     search_folders: dict = field(
         default_factory=lambda: {
-            "text": ["books_pdf", "scientific_paper", "other_docs", "exams", "bureaucracy"],
+            "text": ["books", "scientific_paper", "other_docs", "exams", "bureaucracy"],
             "table": ["tables_tmp", "bureaucracy", "bureaucracy_tmp", "scientific_paper", "other_docs", "exams"],
             "form": ["forms_tmp", "bureaucracy_tmp", "bureaucracy", "exams", "other_docs"],
             "flyer": ["flyers_tmp", "other_docs", "certificates_tmp", "certificates", "bureaucracy"],
-            "magazine": ["magazines_tmp", "other_docs", "books_pdf"],
+            "magazine": ["magazines_tmp", "other_docs", "books"],
         }
     )
     search_excluded: frozenset = frozenset({"archive", "sheet_music", "maps_blueprints", "blueprints_tmp"})

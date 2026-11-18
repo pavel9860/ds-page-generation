@@ -3,7 +3,7 @@
   python tools/cleaned.py move   100k_warp_check   pages of the check list that were deleted from its folder (warped) -> archive/rejected_distorted
                                  (jpg back from the Trash; a document that is warped whole: moved; a partly warped one: its warped pages as
                                  <name>_part.pdf, the original stays in place so the page numbers of the embeddings stay valid)
-  python tools/cleaned.py trace                   all logs -> Layouts/archive/info/cleaned_trace.tsv (source, verdict, doc, page, path, when)
+  python tools/cleaned.py trace                   all logs -> Layouts/info/cleaned_trace.tsv (source, verdict, doc, page, path, when)
 Verdicts: warped (page / doc out), clean (checked and kept), moved (file moved by a cleaning step: flyers / tables clean, distorted).
 """
 

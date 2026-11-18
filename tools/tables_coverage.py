@@ -1,4 +1,4 @@
-"""Which legacy fonts of the whole corpus have a decoding table: every font family of Layouts/archive/info/legacy/families.json (script -> family -> code -> text counts, from the
+"""Which legacy fonts of the whole corpus have a decoding table: every font family of Layouts/info/legacy/families.json (script -> family -> code -> text counts, from the
 corpus pages) routed through dspages.layout.legacy_tables.route. Writes tables/COVERAGE.json and tables/COVERAGE.md, missing ones first by use.
 python tools/tables_coverage.py"""
 

@@ -48,6 +48,12 @@ dspages = "dspages.cli:main"
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+"dspages.layout" = ["fonts_ref/*.ttf", "fonts_ref/*.otf", "legacy_data/*", "legacy_data/tables/**/*"]
+"dspages.ingest" = ["classifier.joblib"]
+"dspages.fillpic" = ["model/*"]
+"dspages.multilang" = ["tables/*.json", "tables/*.pkl", "tables/*/*.json"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-n auto"

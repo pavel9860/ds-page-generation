@@ -9,6 +9,7 @@ from concurrent.futures import ProcessPoolExecutor
 import pymupdf
 
 from .config import Config
+from .paths import TABLES
 
 
 def lang_of(path):
@@ -54,7 +55,7 @@ def build(cfg: Config):
     hand = {s for s, kind in coverage().items() if kind == "hand"}
     by = {}
     for d in cfg.bg_folders:
-        for p in sorted((cfg.layouts / d).glob("*.pdf")):
+        for p in sorted((cfg.layouts / "pdf" / d).glob("*.pdf")):
             if (lang := lang_of(p)) and lang not in ("mul", "xx"):
                 by.setdefault(lang, []).append(p)
     with ProcessPoolExecutor(cfg.workers) as ex:
@@ -81,7 +82,7 @@ def build(cfg: Config):
             pool[f"script:{sc}"] = random.Random(sc).sample(lines, min(len(lines), cfg.text_max_lines))
     cfg.data.mkdir(parents=True, exist_ok=True)
     pickle.dump(pool, open(cfg.text_pool, "wb"))
-    (cfg.data / cfg.skip_langs).write_text(json.dumps(sorted(skip)))
+    (TABLES / cfg.skip_langs).write_text(json.dumps(sorted(skip)))
     return pool
 
 

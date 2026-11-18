@@ -15,7 +15,7 @@ import numpy as np
 import pymupdf
 from PIL import Image
 
-from .paths import CC_ROOT
+from .paths import CORPUS
 
 W, H, QUALITY = 768, 1024, 90
 WORKERS, DOC_SECONDS = 6, 120
@@ -89,7 +89,7 @@ def render_job(args):
         if not path.lower().endswith(".pdf"):
             out.append(image_job(path, items[0][0]))
         else:
-            sys.path.insert(0, str(CC_ROOT))
+            sys.path.insert(0, str(CORPUS))
             from pagetype import thumbs as T
 
             with pymupdf.open(path) as doc:

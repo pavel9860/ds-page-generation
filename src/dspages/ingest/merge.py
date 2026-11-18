@@ -107,7 +107,7 @@ def merge(run):
 def finish(run):
     """Language and origin of the embedded docs -> lang_res, src_urls; docs state `merged`. Run after lang.text_langs() / lang.embed_langs()."""
     c = db()
-    rows = c.execute("select key, lang, lang_src, lang_p, src, origin from docs where state = 'embedded'").fetchall()
+    rows = c.execute("select key, lang, lang_src, lang_p, src, origin from docs where state = 'embedded' and origin != 'corpus'").fetchall()
     with sqlite3.connect(MANIFEST_DB, timeout=600) as m:
         m.executemany("delete from lang_res where doc = ?", [(r[0],) for r in rows])
         m.executemany(

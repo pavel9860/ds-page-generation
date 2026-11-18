@@ -1,0 +1,1 @@
+OdiaWikimedia/Converter (https://github.com/OdiaWikimedia/Converter), GNU GPL v3 (LICENSE of the repository). Used: the replacement pairs and regex fix-ups of Akruti-Sarala, ORTT-Sarala, Aprant and Shreelipi pages -> chains.json (akruti_sarala, orttsarala, aprant, shreelipi_odia), exported by tools/export_odia_chains.py.

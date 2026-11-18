@@ -237,7 +237,7 @@ def _job_image(args):
 # target selection
 # ---------------------------------------------------------------------------
 
-BOOKS = "books_pdf"
+BOOKS = "books"
 
 
 def _water(total, sizes):

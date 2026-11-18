@@ -30,7 +30,7 @@ def fresh(monkeypatch, tmp_path):
 
 def test_defaults_sit_under_data(fresh):
     p = fresh()
-    assert p.ROOT == P.Path("data") and p.LAYOUTS == p.ROOT / "Layouts" and p.INFO == p.LAYOUTS / "archive" / "info"
+    assert p.ROOT == P.Path("data") and p.LAYOUTS == p.ROOT / "Layouts" and p.INFO == p.LAYOUTS / "info"
 
 
 def test_new_variable_wins_over_legacy(fresh, monkeypatch):

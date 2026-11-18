@@ -1,0 +1,3095 @@
+{
+ "kinds": {
+  "padma": "Padma (Mozilla Public License), encodings/*.js: Telugu, Devanagari, Tamil, Bengali, Malayalam, Gurmukhi newspaper and DTP fonts",
+  "preeti": "Preeti-family rules (Nepali / Hindi legacy fonts), tables/preeti.json",
+  "ml": "Malayalam ML-TT / ML-Revathi family maps, tables/ml/",
+  "nudi": "Nudi / Baraha Kannada, tables/nudi.json",
+  "bijoy": "Bijoy / SutonnyMJ Bangla, tables/bijoy.json",
+  "geet": "Geetanjali Bangla, tables/geetanjali.json",
+  "pun": "Punjabi converters (Anmol Lipi, Asees, Chatrik, Joy, Satluj ...), tables/punjabi/",
+  "chain": "ordered replace chains: Open-SL Sinhala, OdiaWikimedia/Converter (GPL-3), tables/chains.json",
+  "tbl": "UTFC Tibetan .tbl (GPL-3), tables/tibetan/",
+  "map": "plain key -> letter maps (Georgian Nusx, Tibetan Chogyal, Win Innwa Myanmar from python-myanmar), tables/charmaps.json",
+  "cp": "a Windows / Mac code page",
+  "priya": "Priyaanka Telugu, tables/priyaanka.json",
+  "labelled": "read glyph by glyph from the pictures (tests/legacy_label, tools/export_labelled.py), tables/labelled.json"
+ },
+ "fonts": {
+  "005arap": {
+   "preeti": "preeti"
+  },
+  "2surendra": {
+   "preeti": "preeti"
+  },
+  "4ckesarijag": {
+   "labelled": {
+    "codes": 12,
+    "by_hand": 12,
+    "guessed": 0
+   }
+  },
+  "4ckesarijagran": {
+   "labelled": {
+    "codes": 12,
+    "by_hand": 12,
+    "guessed": 0
+   }
+  },
+  "4ckesarijagranblack": {
+   "labelled": {
+    "codes": 12,
+    "by_hand": 12,
+    "guessed": 0
+   }
+  },
+  "aaadurga": {
+   "padma": "aaadurga"
+  },
+  "aaadurgax": {
+   "padma": "aaadurgax"
+  },
+  "aaadurgaxx": {
+   "padma": "aaadurgaxx"
+  },
+  "aabpbengali": {
+   "padma": "aabpbengali"
+  },
+  "aabpbengalix": {
+   "padma": "aabpbengalix"
+  },
+  "aabpbengalixx": {
+   "padma": "aabpbengalixx"
+  },
+  "aakriti": {
+   "preeti": "preeti"
+  },
+  "aaradhana": {
+   "labelled": {
+    "codes": 14,
+    "by_hand": 4,
+    "guessed": 10
+   }
+  },
+  "aarti": {
+   "padma": "aarti"
+  },
+  "acadnusx": {
+   "map": "georgian"
+  },
+  "adarshalipi": {
+   "labelled": {
+    "codes": 22,
+    "by_hand": 22,
+    "guessed": 0
+   }
+  },
+  "agbengaly": {
+   "labelled": {
+    "codes": 7,
+    "by_hand": 0,
+    "guessed": 7
+   }
+  },
+  "agbenguiatcyr": {
+   "cp": "cp1251"
+  },
+  "agcenturion": {
+   "cp": "cp1251"
+  },
+  "aghelveticacyr": {
+   "cp": "cp1251"
+  },
+  "aghelveticacyrroman": {
+   "cp": "cp1251"
+  },
+  "aghlvcyrillic": {
+   "cp": "cp1251"
+  },
+  "aglettericacondensed": {
+   "cp": "cp1251"
+  },
+  "akarathiplain": {
+   "padma": "amudham"
+  },
+  "akporilingaraj": {
+   "chain": "akruti_sarala",
+   "labelled": {
+    "codes": 8,
+    "by_hand": 7,
+    "guessed": 1
+   }
+  },
+  "akporisarala": {
+   "chain": "akruti_sarala",
+   "labelled": {
+    "codes": 8,
+    "by_hand": 7,
+    "guessed": 1
+   }
+  },
+  "akporisaralabold": {
+   "labelled": {
+    "codes": 8,
+    "by_hand": 7,
+    "guessed": 1
+   }
+  },
+  "akrutibngsharat": {
+   "labelled": {
+    "codes": 6,
+    "by_hand": 0,
+    "guessed": 6
+   }
+  },
+  "akrutisarala": {
+   "chain": "akruti_sarala"
+  },
+  "alice5lao": {
+   "labelled": {
+    "codes": 30,
+    "by_hand": 0,
+    "guessed": 30
+   }
+  },
+  "alsdirectmos": {
+   "labelled": {
+    "codes": 10,
+    "by_hand": 10,
+    "guessed": 0
+   }
+  },
+  "amalee": {
+   "chain": "amalee"
+  },
+  "amritlipi": {
+   "padma": "drchatr0"
+  },
+  "amruta": {
+   "padma": "amruta"
+  },
+  "amudham": {
+   "padma": "amudham"
+  },
+  "ancientsanskrit99": {
+   "labelled": {
+    "codes": 56,
+    "by_hand": 49,
+    "guessed": 7
+   }
+  },
+  "anmol": {
+   "pun": "anmol"
+  },
+  "anmollipi": {
+   "pun": "anmol"
+  },
+  "anupama": {
+   "labelled": {
+    "codes": 20,
+    "by_hand": 19,
+    "guessed": 1
+   }
+  },
+  "anupamabold": {
+   "labelled": {
+    "codes": 20,
+    "by_hand": 19,
+    "guessed": 1
+   }
+  },
+  "anupamamedium": {
+   "labelled": {
+    "codes": 20,
+    "by_hand": 19,
+    "guessed": 1
+   }
+  },
+  "anusha": {
+   "labelled": {
+    "codes": 31,
+    "by_hand": 28,
+    "guessed": 3
+   }
+  },
+  "applecardsameer2": {
+   "ml": "mlttdevika"
+  },
+  "applecardsameer4": {
+   "padma": "mlttkarthika"
+  },
+  "aprant": {
+   "chain": "aprant"
+  },
+  "apscdvprakash": {
+   "labelled": {
+    "codes": 35,
+    "by_hand": 0,
+    "guessed": 35
+   }
+  },
+  "apsdvprakashbold": {
+   "padma": "millenniumvarun"
+  },
+  "apsdvprakashnormal": {
+   "padma": "millenniumvarun"
+  },
+  "arap002": {
+   "preeti": "preeti"
+  },
+  "arap009": {
+   "labelled": {
+    "codes": 3,
+    "by_hand": 0,
+    "guessed": 3
+   }
+  },
+  "arap100bold": {
+   "preeti": "preeti"
+  },
+  "arialam": {
+   "labelled": {
+    "codes": 13,
+    "by_hand": 0,
+    "guessed": 13
+   }
+  },
+  "arialarmenian": {
+   "labelled": {
+    "codes": 22,
+    "by_hand": 0,
+    "guessed": 22
+   }
+  },
+  "arialarmenianls": {
+   "labelled": {
+    "codes": 15,
+    "by_hand": 0,
+    "guessed": 15
+   }
+  },
+  "arialcyr": {
+   "cp": "cp1251"
+  },
+  "ariallatarm": {
+   "labelled": {
+    "codes": 31,
+    "by_hand": 0,
+    "guessed": 31
+   }
+  },
+  "ariallatrus": {
+   "labelled": {
+    "codes": 10,
+    "by_hand": 0,
+    "guessed": 10
+   }
+  },
+  "arjun": {
+   "padma": "krutidev010"
+  },
+  "arjuntwo": {
+   "padma": "gopika"
+  },
+  "arjunwide": {
+   "padma": "krutidev010"
+  },
+  "artfuturh": {
+   "labelled": {
+    "codes": 54,
+    "by_hand": 0,
+    "guessed": 54
+   }
+  },
+  "artfuturhextra": {
+   "labelled": {
+    "codes": 45,
+    "by_hand": 0,
+    "guessed": 45
+   }
+  },
+  "aryan2": {
+   "labelled": {
+    "codes": 28,
+    "by_hand": 24,
+    "guessed": 4
+   }
+  },
+  "aryan2bold": {
+   "labelled": {
+    "codes": 28,
+    "by_hand": 24,
+    "guessed": 4
+   }
+  },
+  "asees": {
+   "pun": "asees"
+  },
+  "ashiris": {
+   "cp": "cp1255"
+  },
+  "asttbidisha": {
+   "padma": "dvttganesh"
+  },
+  "atampargas": {
+   "labelled": {
+    "codes": 12,
+    "by_hand": 12,
+    "guessed": 0
+   }
+  },
+  "atampargasextra": {
+   "pun": "anmol",
+   "labelled": {
+    "codes": 1,
+    "by_hand": 1,
+    "guessed": 0
+   }
+  },
+  "atampargasextrablack": {
+   "labelled": {
+    "codes": 1,
+    "by_hand": 1,
+    "guessed": 0
+   }
+  },
+  "au": {
+   "padma": "au"
+  },
+  "austincyrroman": {
+   "cp": "cp1251"
+  },
+  "avaza": {
+   "labelled": {
+    "codes": 6,
+    "by_hand": 6,
+    "guessed": 0
+   }
+  },
+  "avazamtavruli": {
+   "labelled": {
+    "codes": 6,
+    "by_hand": 6,
+    "guessed": 0
+   }
+  },
+  "awaze": {
+   "pun": "awaze"
+  },
+  "baamini": {
+   "padma": "amudham"
+  },
+  "bahunbad": {
+   "preeti": "preeti"
+  },
+  "balticacyrillic": {
+   "cp": "cp1251"
+  },
+  "bamini": {
+   "padma": "amudham"
+  },
+  "banderapro": {
+   "cp": "cp1251"
+  },
+  "banglaakademi": {
+   "labelled": {
+    "codes": 2,
+    "by_hand": 0,
+    "guessed": 2
+   }
+  },
+  "bbharatigopikatwo": {
+   "labelled": {
+    "codes": 41,
+    "by_hand": 0,
+    "guessed": 41
+   }
+  },
+  "bbharatititletwo": {
+   "labelled": {
+    "codes": 49,
+    "by_hand": 0,
+    "guessed": 49
+   }
+  },
+  "bhaskar": {
+   "padma": "bhaskar"
+  },
+  "bhaskar5": {
+   "padma": "bhaskar"
+  },
+  "bhaskar6": {
+   "padma": "bhaskar"
+  },
+  "bitmap3002": {
+   "labelled": {
+    "codes": 1,
+    "by_hand": 0,
+    "guessed": 1
+   }
+  },
+  "bmitra": {
+   "labelled": {
+    "codes": 24,
+    "by_hand": 0,
+    "guessed": 24
+   }
+  },
+  "bnazi": {
+   "labelled": {
+    "codes": 11,
+    "by_hand": 9,
+    "guessed": 2
+   }
+  },
+  "bnttdurga": {
+   "labelled": {
+    "codes": 22,
+    "by_hand": 0,
+    "guessed": 22
+   }
+  },
+  "boyarskybolditalic00": {
+   "cp": "cp1251"
+  },
+  "brahma": {
+   "labelled": {
+    "codes": 24,
+    "by_hand": 5,
+    "guessed": 19
+   }
+  },
+  "brhkannada": {
+   "labelled": {
+    "codes": 42,
+    "by_hand": 0,
+    "guessed": 42
+   }
+  },
+  "brhkannadarn": {
+   "labelled": {
+    "codes": 13,
+    "by_hand": 0,
+    "guessed": 13
+   }
+  },
+  "bsina": {
+   "labelled": {
+    "codes": 14,
+    "by_hand": 0,
+    "guessed": 14
+   }
+  },
+  "btitr": {
+   "labelled": {
+    "codes": 25,
+    "by_hand": 0,
+    "guessed": 25
+   }
+  },
+  "btraffic": {
+   "labelled": {
+    "codes": 15,
+    "by_hand": 0,
+    "guessed": 15
+   }
+  },
+  "cfdinbook": {
+   "labelled": {
+    "codes": 7,
+    "by_hand": 0,
+    "guessed": 7
+   }
+  },
+  "cflampoon": {
+   "labelled": {
+    "codes": 44,
+    "by_hand": 0,
+    "guessed": 44
+   }
+  },
+  "cflampoondemi": {
+   "labelled": {
+    "codes": 40,
+    "by_hand": 0,
+    "guessed": 40
+   }
+  },
+  "cfloremtextroman": {
+   "labelled": {
+    "codes": 9,
+    "by_hand": 0,
+    "guessed": 9
+   }
+  },
+  "chanakya": {
+   "padma": "chanakya"
+  },
+  "chandrascript": {
+   "labelled": {
+    "codes": 31,
+    "by_hand": 28,
+    "guessed": 3
+   }
+  },
+  "chatrik": {
+   "pun": "chatrik",
+   "labelled": {
+    "codes": 12,
+    "by_hand": 12,
+    "guessed": 0
+   }
+  },
+  "chatrikbold": {
+   "labelled": {
+    "codes": 12,
+    "by_hand": 12,
+    "guessed": 0
+   }
+  },
+  "chatrikthick": {
+   "pun": "chatrik",
+   "labelled": {
+    "codes": 12,
+    "by_hand": 12,
+    "guessed": 0
+   }
+  },
+  "chelv": {
+   "labelled": {
+    "codes": 46,
+    "by_hand": 0,
+    "guessed": 46
+   }
+  },
+  "chforeigner": {
+   "cp": "cp1251"
+  },
+  "chfreeset": {
+   "cp": "cp1251"
+  },
+  "chlazurski": {
+   "labelled": {
+    "codes": 14,
+    "by_hand": 0,
+    "guessed": 14
+   }
+  },
+  "chmysl": {
+   "cp": "cp1251"
+  },
+  "chopus": {
+   "cp": "cp1251"
+  },
+  "chtimestype": {
+   "cp": "cp1251"
+  },
+  "cirarial": {
+   "labelled": {
+    "codes": 13,
+    "by_hand": 0,
+    "guessed": 13
+   }
+  },
+  "cirfuturisx": {
+   "labelled": {
+    "codes": 78,
+    "by_hand": 78,
+    "guessed": 0
+   }
+  },
+  "cirfuturisxbold": {
+   "labelled": {
+    "codes": 78,
+    "by_hand": 78,
+    "guessed": 0
+   }
+  },
+  "cirfuturisxcond": {
+   "labelled": {
+    "codes": 78,
+    "by_hand": 78,
+    "guessed": 0
+   }
+  },
+  "cirhelv": {
+   "labelled": {
+    "codes": 3,
+    "by_hand": 0,
+    "guessed": 3
+   }
+  },
+  "cirnewtonx": {
+   "labelled": {
+    "codes": 10,
+    "by_hand": 0,
+    "guessed": 10
+   }
+  },
+  "cirtimes": {
+   "labelled": {
+    "codes": 24,
+    "by_hand": 0,
+    "guessed": 24
+   }
+  },
+  "cvaakriti": {
+   "preeti": "preeti"
+  },
+  "cvganesh": {
+   "preeti": "preeti"
+  },
+  "cvtemeghna": {
+   "labelled": {
+    "codes": 33,
+    "by_hand": 0,
+    "guessed": 33
+   }
+  },
+  "dallaktimenew": {
+   "labelled": {
+    "codes": 8,
+    "by_hand": 0,
+    "guessed": 8
+   }
+  },
+  "dbbhaskar": {
+   "padma": "bhaskar"
+  },
+  "dbbhaskar6": {
+   "padma": "bhaskar"
+  },
+  "deepboldaa": {
+   "labelled": {
+    "codes": 33,
+    "by_hand": 20,
+    "guessed": 13
+   }
+  },
+  "deepnormalaa": {
+   "labelled": {
+    "codes": 24,
+    "by_hand": 12,
+    "guessed": 12
+   }
+  },
+  "deepnormalitalica": {
+   "labelled": {
+    "codes": 20,
+    "by_hand": 0,
+    "guessed": 20
+   }
+  },
+  "devlys010": {
+   "padma": "krutidev010"
+  },
+  "devnagarichanakyabolda": {
+   "labelled": {
+    "codes": 4,
+    "by_hand": 0,
+    "guessed": 4
+   }
+  },
+  "dflisongltwinbf": {
+   "labelled": {
+    "codes": 11,
+    "by_hand": 11,
+    "guessed": 0
+   }
+  },
+  "dflisongmdwinbf": {
+   "labelled": {
+    "codes": 14,
+    "by_hand": 14,
+    "guessed": 0
+   }
+  },
+  "dlmanel": {
+   "chain": "dl_manel"
+  },
+  "dlparas": {
+   "labelled": {
+    "codes": 14,
+    "by_hand": 1,
+    "guessed": 13
+   }
+  },
+  "drchatr0": {
+   "padma": "drchatr0"
+  },
+  "dvbttsurekh": {
+   "labelled": {
+    "codes": 13,
+    "by_hand": 0,
+    "guessed": 13
+   }
+  },
+  "dvbwttsurekh": {
+   "labelled": {
+    "codes": 58,
+    "by_hand": 19,
+    "guessed": 39
+   }
+  },
+  "dvbwttsurekhbold": {
+   "labelled": {
+    "codes": 23,
+    "by_hand": 19,
+    "guessed": 4
+   }
+  },
+  "dvbwttsurekhen": {
+   "labelled": {
+    "codes": 40,
+    "by_hand": 15,
+    "guessed": 25
+   }
+  },
+  "dvbwttyogesh": {
+   "labelled": {
+    "codes": 37,
+    "by_hand": 0,
+    "guessed": 37
+   }
+  },
+  "dvbwttyogeshen": {
+   "labelled": {
+    "codes": 27,
+    "by_hand": 0,
+    "guessed": 27
+   }
+  },
+  "dvdivya": {
+   "labelled": {
+    "codes": 23,
+    "by_hand": 0,
+    "guessed": 23
+   }
+  },
+  "dvdivyae": {
+   "labelled": {
+    "codes": 36,
+    "by_hand": 0,
+    "guessed": 36
+   }
+  },
+  "dvranjita": {
+   "labelled": {
+    "codes": 17,
+    "by_hand": 17,
+    "guessed": 0
+   }
+  },
+  "dvranjitanormal": {
+   "labelled": {
+    "codes": 17,
+    "by_hand": 17,
+    "guessed": 0
+   }
+  },
+  "dvttganesh": {
+   "padma": "dvttganesh"
+  },
+  "dvttganeshen": {
+   "padma": "dvttganeshen"
+  },
+  "dvttsurekh": {
+   "padma": "dvttsurekh"
+  },
+  "dvttsurekhen": {
+   "padma": "dvttsurekhen"
+  },
+  "dvttyogesh": {
+   "padma": "dvttyogesh"
+  },
+  "dvttyogeshen": {
+   "padma": "dvttyogeshen"
+  },
+  "dvwttganesh": {
+   "padma": "dvwttganesh"
+  },
+  "dvwttganeshen": {
+   "padma": "dvwttganeshen"
+  },
+  "dvwttsurekh": {
+   "padma": "dvwttsurekh"
+  },
+  "dvwttsurekhen": {
+   "padma": "dvwttsurekhen"
+  },
+  "dvwttyogesh": {
+   "padma": "dvwttyogesh"
+  },
+  "dvwttyogeshen": {
+   "padma": "dvwttyogeshen"
+  },
+  "eenadu": {
+   "padma": "eenadu"
+  },
+  "elangotmlpanchalinormal": {
+   "padma": "elangotmlpanchalinormal"
+  },
+  "ellenicmeta": {
+   "labelled": {
+    "codes": 50,
+    "by_hand": 0,
+    "guessed": 50
+   }
+  },
+  "epatrika": {
+   "padma": "epatrika"
+  },
+  "europe": {
+   "cp": "cp1251"
+  },
+  "europeext": {
+   "cp": "cp1251"
+  },
+  "fagoprocond": {
+   "labelled": {
+    "codes": 1,
+    "by_hand": 0,
+    "guessed": 1
+   }
+  },
+  "fk2mediuma": {
+   "labelled": {
+    "codes": 23,
+    "by_hand": 0,
+    "guessed": 23
+   }
+  },
+  "fmababld": {
+   "chain": "dl_manel"
+  },
+  "fmabaya": {
+   "chain": "fm_abaya"
+  },
+  "fmabhaya": {
+   "chain": "fm_abaya"
+  },
+  "fmabhayax": {
+   "chain": "fm_abaya"
+  },
+  "fmbindumathi": {
+   "chain": "fm_abaya",
+   "labelled": {
+    "codes": 1,
+    "by_hand": 1,
+    "guessed": 0
+   }
+  },
+  "fmbindumathix": {
+   "chain": "fm_abaya",
+   "labelled": {
+    "codes": 1,
+    "by_hand": 1,
+    "guessed": 0
+   }
+  },
+  "fmemanee": {
+   "chain": "fm_abaya",
+   "labelled": {
+    "codes": 1,
+    "by_hand": 1,
+    "guessed": 0
+   }
+  },
+  "fmemaneex": {
+   "chain": "fm_abaya",
+   "labelled": {
+    "codes": 1,
+    "by_hand": 1,
+    "guessed": 0
+   }
+  },
+  "fmganganee": {
+   "chain": "fm_abaya",
+   "labelled": {
+    "codes": 1,
+    "by_hand": 1,
+    "guessed": 0
+   }
+  },
+  "fmganganeex": {
+   "chain": "dl_manel"
+  },
+  "fmlindulekha": {
+   "ml": "15.json"
+  },
+  "fmlindulekhabold": {
+   "ml": "15.json"
+  },
+  "fmlrevathi": {
+   "ml": "15.json"
+  },
+  "fmlrevathibold": {
+   "ml": "15.json"
+  },
+  "fmlttindulekha": {
+   "labelled": {
+    "codes": 8,
+    "by_hand": 0,
+    "guessed": 8
+   }
+  },
+  "fmmalithi": {
+   "chain": "fm_abaya",
+   "labelled": {
+    "codes": 1,
+    "by_hand": 1,
+    "guessed": 0
+   }
+  },
+  "fmsamantha": {
+   "chain": "fm_abaya"
+  },
+  "fontasyhimali": {
+   "padma": "subak1"
+  },
+  "fontasyhimalitt": {
+   "preeti": "preeti"
+  },
+  "fontasyhimalittnormal": {
+   "preeti": "pcsnepali"
+  },
+  "franklingothicheavyc": {
+   "cp": "cp1251"
+  },
+  "freesetboldcyrillic": {
+   "labelled": {
+    "codes": 13,
+    "by_hand": 13,
+    "guessed": 0
+   }
+  },
+  "fzltskgbk10": {
+   "labelled": {
+    "codes": 11,
+    "by_hand": 11,
+    "guessed": 0
+   }
+  },
+  "fzxh1kgbk10": {
+   "labelled": {
+    "codes": 1,
+    "by_hand": 0,
+    "guessed": 1
+   }
+  },
+  "ganesh": {
+   "preeti": "preeti",
+   "labelled": {
+    "codes": 30,
+    "by_hand": 11,
+    "guessed": 19
+   }
+  },
+  "ganeshp": {
+   "padma": "aabpbengalix"
+  },
+  "ganess": {
+   "preeti": "preeti"
+  },
+  "garamondctt": {
+   "cp": "cp1251"
+  },
+  "garamondnarrowctt": {
+   "cp": "cp1251"
+  },
+  "gazetasansserifa": {
+   "cp": "cp1251"
+  },
+  "geetanjali": {
+   "geet": "",
+   "labelled": {
+    "codes": 30,
+    "by_hand": 26,
+    "guessed": 4
+   }
+  },
+  "geetanjalibold": {
+   "labelled": {
+    "codes": 30,
+    "by_hand": 26,
+    "guessed": 4
+   }
+  },
+  "geetanjalilight": {
+   "geet": "",
+   "labelled": {
+    "codes": 30,
+    "by_hand": 26,
+    "guessed": 4
+   }
+  },
+  "geetanjalilightitalic": {
+   "labelled": {
+    "codes": 30,
+    "by_hand": 26,
+    "guessed": 4
+   }
+  },
+  "geetanjalip": {
+   "padma": "aabpbengali"
+  },
+  "geez1": {
+   "labelled": {
+    "codes": 55,
+    "by_hand": 0,
+    "guessed": 55
+   }
+  },
+  "geokolkheti": {
+   "labelled": {
+    "codes": 15,
+    "by_hand": 0,
+    "guessed": 15
+   }
+  },
+  "gesstwo": {
+   "labelled": {
+    "codes": 21,
+    "by_hand": 0,
+    "guessed": 21
+   }
+  },
+  "gillsansell": {
+   "labelled": {
+    "codes": 34,
+    "by_hand": 0,
+    "guessed": 34
+   }
+  },
+  "gistmlttashtamudi": {
+   "ml": "14.json"
+  },
+  "gistmlttaswathi": {
+   "ml": "14.json"
+  },
+  "gistmlttkarthika": {
+   "ml": "7.json"
+  },
+  "gistmlttmalavika": {
+   "ml": "4.json"
+  },
+  "gistmlttrevathi": {
+   "ml": "7.json"
+  },
+  "gjbttkrishna": {
+   "labelled": {
+    "codes": 37,
+    "by_hand": 0,
+    "guessed": 37
+   }
+  },
+  "gopika": {
+   "padma": "gopika"
+  },
+  "gopikatwo": {
+   "padma": "gopika"
+  },
+  "grigolia": {
+   "map": "georgian",
+   "labelled": {
+    "codes": 6,
+    "by_hand": 6,
+    "guessed": 0
+   }
+  },
+  "groteskitv": {
+   "labelled": {
+    "codes": 24,
+    "by_hand": 0,
+    "guessed": 24
+   }
+  },
+  "gurbanilipi": {
+   "pun": "gurbani_lipi"
+  },
+  "habbakhatoon": {
+   "labelled": {
+    "codes": 12,
+    "by_hand": 0,
+    "guessed": 12
+   }
+  },
+  "haha": {
+   "labelled": {
+    "codes": 9,
+    "by_hand": 0,
+    "guessed": 9
+   }
+  },
+  "helen": {
+   "cp": "cp1251"
+  },
+  "helios": {
+   "cp": "cp1251"
+  },
+  "hellastimes": {
+   "cp": "cp1253"
+  },
+  "helveticaag": {
+   "cp": "cp1251"
+  },
+  "helveticacyrillic": {
+   "labelled": {
+    "codes": 60,
+    "by_hand": 0,
+    "guessed": 60
+   }
+  },
+  "hemawathy": {
+   "labelled": {
+    "codes": 35,
+    "by_hand": 0,
+    "guessed": 35
+   }
+  },
+  "heungkukseedl": {
+   "labelled": {
+    "codes": 10,
+    "by_hand": 10,
+    "guessed": 0
+   }
+  },
+  "himal": {
+   "preeti": "preeti"
+  },
+  "himalaya": {
+   "preeti": "preeti"
+  },
+  "himalayabold": {
+   "preeti": "preeti"
+  },
+  "himalb": {
+   "preeti": "sagarmatha"
+  },
+  "himalbold": {
+   "preeti": "preeti"
+  },
+  "himall": {
+   "preeti": "sagarmatha"
+  },
+  "himallbold": {
+   "preeti": "preeti"
+  },
+  "himalli": {
+   "preeti": "preeti"
+  },
+  "himchuli": {
+   "preeti": "preeti"
+  },
+  "htchanakya": {
+   "padma": "htchanakya"
+  },
+  "informctt": {
+   "cp": "cp1251"
+  },
+  "jagran": {
+   "padma": "jagran"
+  },
+  "journrb": {
+   "labelled": {
+    "codes": 58,
+    "by_hand": 0,
+    "guessed": 58
+   }
+  },
+  "joy": {
+   "pun": "joy"
+  },
+  "jyothi": {
+   "labelled": {
+    "codes": 31,
+    "by_hand": 28,
+    "guessed": 3
+   }
+  },
+  "kabelctt": {
+   "labelled": {
+    "codes": 24,
+    "by_hand": 0,
+    "guessed": 24
+   }
+  },
+  "kabelcttbook": {
+   "cp": "cp1251"
+  },
+  "kalakaumudi": {
+   "padma": "kalakaumudi"
+  },
+  "kambar": {
+   "labelled": {
+    "codes": 12,
+    "by_hand": 0,
+    "guessed": 12
+   }
+  },
+  "kantipur": {
+   "preeti": "preeti"
+  },
+  "kautilya": {
+   "labelled": {
+    "codes": 23,
+    "by_hand": 15,
+    "guessed": 8
+   }
+  },
+  "kautilyabold": {
+   "labelled": {
+    "codes": 15,
+    "by_hand": 15,
+    "guessed": 0
+   }
+  },
+  "khaki": {
+   "preeti": "preeti"
+  },
+  "khmeroskhauto": {
+   "labelled": {
+    "codes": 1,
+    "by_hand": 0,
+    "guessed": 1
+   }
+  },
+  "kinnari": {
+   "labelled": {
+    "codes": 81,
+    "by_hand": 77,
+    "guessed": 4
+   }
+  },
+  "kiran": {
+   "padma": "kiran"
+  },
+  "kk": {
+   "preeti": "preeti"
+  },
+  "knwttnandi": {
+   "padma": "knwttnandi"
+  },
+  "kpfuriososans": {
+   "labelled": {
+    "codes": 33,
+    "by_hand": 33,
+    "guessed": 0
+   }
+  },
+  "kpfuriososansregular": {
+   "labelled": {
+    "codes": 33,
+    "by_hand": 33,
+    "guessed": 0
+   }
+  },
+  "kranthi": {
+   "labelled": {
+    "codes": 31,
+    "by_hand": 28,
+    "guessed": 3
+   }
+  },
+  "krutidev010": {
+   "padma": "krutidev010"
+  },
+  "krutidev012": {
+   "padma": "krutidev010"
+  },
+  "krutidev012italic": {
+   "padma": "krutidev010"
+  },
+  "krutidev014": {
+   "padma": "krutidev010"
+  },
+  "krutidev016": {
+   "padma": "krutidev010"
+  },
+  "krutidev050": {
+   "padma": "krutidev010"
+  },
+  "krutidev055": {
+   "padma": "krutidev010"
+  },
+  "kudriashov": {
+   "cp": "cp1251"
+  },
+  "kumudam": {
+   "padma": "kumudam"
+  },
+  "kyrghyztimes": {
+   "labelled": {
+    "codes": 64,
+    "by_hand": 0,
+    "guessed": 64
+   }
+  },
+  "limonr1": {
+   "labelled": {
+    "codes": 29,
+    "by_hand": 0,
+    "guessed": 29
+   }
+  },
+  "limonr2": {
+   "labelled": {
+    "codes": 23,
+    "by_hand": 0,
+    "guessed": 23
+   }
+  },
+  "limons1": {
+   "labelled": {
+    "codes": 34,
+    "by_hand": 0,
+    "guessed": 34
+   }
+  },
+  "litmtavr": {
+   "labelled": {
+    "codes": 5,
+    "by_hand": 0,
+    "guessed": 5
+   }
+  },
+  "litmtavrps": {
+   "labelled": {
+    "codes": 6,
+    "by_hand": 6,
+    "guessed": 0
+   }
+  },
+  "litnusx": {
+   "map": "georgian",
+   "labelled": {
+    "codes": 6,
+    "by_hand": 6,
+    "guessed": 0
+   }
+  },
+  "lmgarun": {
+   "labelled": {
+    "codes": 83,
+    "by_hand": 77,
+    "guessed": 6
+   }
+  },
+  "lmgarunbold": {
+   "labelled": {
+    "codes": 80,
+    "by_hand": 77,
+    "guessed": 3
+   }
+  },
+  "lmgrupen": {
+   "labelled": {
+    "codes": 85,
+    "by_hand": 77,
+    "guessed": 8
+   }
+  },
+  "lmgrupenbold": {
+   "labelled": {
+    "codes": 80,
+    "by_hand": 77,
+    "guessed": 3
+   }
+  },
+  "maccswiss": {
+   "labelled": {
+    "codes": 78,
+    "by_hand": 78,
+    "guessed": 0
+   }
+  },
+  "macedonianhelv": {
+   "labelled": {
+    "codes": 78,
+    "by_hand": 78,
+    "guessed": 0
+   }
+  },
+  "makalbertus": {
+   "cp": "cp1251"
+  },
+  "makforeigner": {
+   "cp": "cp1251"
+  },
+  "makfuturis": {
+   "cp": "cp1251"
+  },
+  "maktahoma": {
+   "labelled": {
+    "codes": 37,
+    "by_hand": 0,
+    "guessed": 37
+   }
+  },
+  "manjushabold": {
+   "padma": "manjushabold"
+  },
+  "manjushamedium": {
+   "padma": "manjushamedium"
+  },
+  "manorama": {
+   "padma": "manorama"
+  },
+  "mantova": {
+   "labelled": {
+    "codes": 9,
+    "by_hand": 0,
+    "guessed": 9
+   }
+  },
+  "marmith0": {
+   "padma": "marmith0"
+  },
+  "matweb": {
+   "padma": "matweb"
+  },
+  "metrix1": {
+   "map": "wininnwa",
+   "labelled": {
+    "codes": 9,
+    "by_hand": 8,
+    "guessed": 1
+   }
+  },
+  "mgcartoon": {
+   "cp": "cp1253"
+  },
+  "mhelv": {
+   "labelled": {
+    "codes": 44,
+    "by_hand": 0,
+    "guessed": 44
+   }
+  },
+  "millenniumvarun": {
+   "padma": "millenniumvarun"
+  },
+  "millenniumvarunfx": {
+   "padma": "millenniumvarunfx"
+  },
+  "millenniumvarunweb": {
+   "padma": "millenniumvarunweb"
+  },
+  "miniongreekng": {
+   "labelled": {
+    "codes": 45,
+    "by_hand": 0,
+    "guessed": 45
+   }
+  },
+  "misupun2000": {
+   "labelled": {
+    "codes": 14,
+    "by_hand": 0,
+    "guessed": 14
+   }
+  },
+  "mkhelvarmenian": {
+   "labelled": {
+    "codes": 15,
+    "by_hand": 0,
+    "guessed": 15
+   }
+  },
+  "mlaathira": {
+   "ml": "2.json"
+  },
+  "mlambili": {
+   "ml": "2.json"
+  },
+  "mlanakha": {
+   "ml": "2.json"
+  },
+  "mlanjali": {
+   "ml": "2.json"
+  },
+  "mlaparna": {
+   "ml": "2.json"
+  },
+  "mlashtamudi": {
+   "ml": "2.json"
+  },
+  "mlaswathi": {
+   "ml": "3.json"
+  },
+  "mlatchu": {
+   "ml": "2.json"
+  },
+  "mlayilyam": {
+   "ml": "2.json"
+  },
+  "mlbambilibold": {
+   "ml": "5.json"
+  },
+  "mlbambilibolditalic": {
+   "ml": "0.json"
+  },
+  "mlbambiliitalic": {
+   "ml": "0.json"
+  },
+  "mlbambilinormal": {
+   "ml": "0.json"
+  },
+  "mlbaswathi": {
+   "ml": "0.json"
+  },
+  "mlbeckal": {
+   "ml": "2.json"
+  },
+  "mlbhavana": {
+   "ml": "2.json"
+  },
+  "mlbindulekhabold": {
+   "ml": "6.json"
+  },
+  "mlbindulekhabolditalic": {
+   "ml": "6.json"
+  },
+  "mlbindulekhaitalic": {
+   "ml": "0.json"
+  },
+  "mlbindulekhanormal": {
+   "ml": "0.json"
+  },
+  "mlbkarthika": {
+   "ml": "0.json"
+  },
+  "mlbrevathi": {
+   "ml": "0.json"
+  },
+  "mlbttambilibolditalic": {
+   "ml": "18.json"
+  },
+  "mlbttambiliitalic": {
+   "ml": "5.json"
+  },
+  "mlbttambilinormal": {
+   "ml": "5.json"
+  },
+  "mlbttaswathi": {
+   "ml": "5.json"
+  },
+  "mlbttindulekha": {
+   "ml": "5.json"
+  },
+  "mlbttkarthika": {
+   "ml": "5.json"
+  },
+  "mlbttrevathibold": {
+   "ml": "5.json"
+  },
+  "mlbttrevathibolditalic": {
+   "ml": "9.json"
+  },
+  "mlbttrevathiitalic": {
+   "ml": "5.json"
+  },
+  "mlbttrevathinormal": {
+   "ml": "5.json"
+  },
+  "mlbwttrevathi": {
+   "padma": "mlbwttrevathi"
+  },
+  "mlchandrika": {
+   "ml": "2.json"
+  },
+  "mlchithira": {
+   "ml": "2.json"
+  },
+  "mldevika": {
+   "ml": "2.json"
+  },
+  "mlgauri": {
+   "ml": "2.json"
+  },
+  "mlgauriheavy": {
+   "ml": "2.json"
+  },
+  "mlgeethika": {
+   "ml": "2.json"
+  },
+  "mlgopika": {
+   "ml": "2.json"
+  },
+  "mlguruvayur": {
+   "ml": "2.json"
+  },
+  "mlindulekha": {
+   "ml": "2.json"
+  },
+  "mljaya": {
+   "ml": "3.json"
+  },
+  "mljyothy": {
+   "ml": "2.json"
+  },
+  "mljyotsna": {
+   "ml": "2.json"
+  },
+  "mlkala": {
+   "ml": "2.json"
+  },
+  "mlkamini": {
+   "ml": "2.json"
+  },
+  "mlkanika": {
+   "ml": "2.json"
+  },
+  "mlkarthika": {
+   "ml": "2.json"
+  },
+  "mlkaumudi": {
+   "ml": "2.json"
+  },
+  "mlkeerthi": {
+   "ml": "2.json"
+  },
+  "mlkvrimasssemi": {
+   "padma": "mlwttrevathi"
+  },
+  "mlleela": {
+   "ml": "2.json"
+  },
+  "mlleelaheavy": {
+   "ml": "2.json"
+  },
+  "mlmadhavi": {
+   "ml": "2.json"
+  },
+  "mlmalavika": {
+   "ml": "2.json"
+  },
+  "mlmangala": {
+   "ml": "2.json"
+  },
+  "mlmayoori": {
+   "ml": "15.json"
+  },
+  "mlnalini": {
+   "ml": "2.json"
+  },
+  "mlnandini": {
+   "ml": "2.json"
+  },
+  "mlnanditha": {
+   "ml": "2.json"
+  },
+  "mlnarmada": {
+   "ml": "2.json"
+  },
+  "mlnila": {
+   "ml": "2.json"
+  },
+  "mlonam": {
+   "ml": "2.json"
+  },
+  "mlperiyar": {
+   "ml": "2.json"
+  },
+  "mlpooram": {
+   "ml": "2.json"
+  },
+  "mlpoornima": {
+   "ml": "2.json"
+  },
+  "mlravivarmabold": {
+   "ml": "2.json"
+  },
+  "mlravivarmabolditalic": {
+   "ml": "2.json"
+  },
+  "mlravivarmaitalic": {
+   "ml": "2.json"
+  },
+  "mlravivarmanormal": {
+   "ml": "17.json"
+  },
+  "mlrevathi": {
+   "ml": "2.json"
+  },
+  "mlrohini": {
+   "ml": "2.json"
+  },
+  "mlsabari": {
+   "ml": "2.json"
+  },
+  "mlsankara": {
+   "ml": "2.json"
+  },
+  "mlsarada": {
+   "ml": "2.json"
+  },
+  "mlsruthy": {
+   "ml": "2.json"
+  },
+  "mlsugatha": {
+   "ml": "2.json"
+  },
+  "mlsuparna": {
+   "ml": "2.json"
+  },
+  "mlsuryabold": {
+   "ml": "2.json"
+  },
+  "mlsuryanormal": {
+   "ml": "13.json"
+  },
+  "mlswathy": {
+   "ml": "2.json"
+  },
+  "mlthakazhi": {
+   "ml": "2.json"
+  },
+  "mltheyyam": {
+   "ml": "2.json"
+  },
+  "mlthiruvathira": {
+   "ml": "2.json"
+  },
+  "mlthunchan": {
+   "ml": "2.json"
+  },
+  "mlttaathira": {
+   "ml": "1.json"
+  },
+  "mlttambili": {
+   "ml": "1.json"
+  },
+  "mlttanakha": {
+   "ml": "1.json"
+  },
+  "mlttanjali": {
+   "ml": "1.json"
+  },
+  "mlttaparna": {
+   "ml": "1.json"
+  },
+  "mlttashtamudi": {
+   "ml": "1.json"
+  },
+  "mlttaswathi": {
+   "ml": "11.json"
+  },
+  "mlttatchu": {
+   "ml": "1.json"
+  },
+  "mlttayilyam": {
+   "ml": "1.json"
+  },
+  "mlttbeckal": {
+   "ml": "1.json"
+  },
+  "mlttbhavana": {
+   "ml": "1.json"
+  },
+  "mlttchandrika": {
+   "ml": "1.json"
+  },
+  "mlttchithira": {
+   "ml": "1.json"
+  },
+  "mlttdevika": {
+   "ml": "1.json"
+  },
+  "mlttgauri": {
+   "ml": "1.json"
+  },
+  "mlttgauriheavy": {
+   "ml": "1.json"
+  },
+  "mlttgeethika": {
+   "ml": "1.json"
+  },
+  "mlttgopika": {
+   "ml": "1.json"
+  },
+  "mlttguruvayur": {
+   "ml": "1.json"
+  },
+  "mlttindulekha": {
+   "ml": "1.json"
+  },
+  "mlttjaya": {
+   "ml": "11.json"
+  },
+  "mlttjyothy": {
+   "ml": "1.json"
+  },
+  "mlttjyotsnabold": {
+   "ml": "1.json"
+  },
+  "mlttjyotsnabolditalic": {
+   "ml": "12.json"
+  },
+  "mlttkala": {
+   "ml": "1.json"
+  },
+  "mlttkamini": {
+   "ml": "1.json"
+  },
+  "mlttkanika": {
+   "ml": "1.json"
+  },
+  "mlttkarthika": {
+   "padma": "mlttkarthika",
+   "ml": "1.json"
+  },
+  "mlttkaumudi": {
+   "ml": "1.json"
+  },
+  "mlttkeerthi": {
+   "ml": "1.json"
+  },
+  "mlttleela": {
+   "ml": "1.json"
+  },
+  "mlttleelaheavy": {
+   "ml": "1.json"
+  },
+  "mlttmadhavi": {
+   "ml": "1.json"
+  },
+  "mlttmalavika": {
+   "ml": "1.json"
+  },
+  "mlttmangala": {
+   "ml": "1.json"
+  },
+  "mlttmayoori": {
+   "ml": "16.json"
+  },
+  "mlttnalini": {
+   "ml": "1.json"
+  },
+  "mlttnandini": {
+   "ml": "1.json"
+  },
+  "mlttnanditha": {
+   "ml": "1.json"
+  },
+  "mlttnarmada": {
+   "ml": "1.json"
+  },
+  "mlttnila": {
+   "ml": "1.json"
+  },
+  "mlttonam": {
+   "ml": "1.json"
+  },
+  "mlttperiyar": {
+   "ml": "1.json"
+  },
+  "mlttpooram": {
+   "ml": "1.json"
+  },
+  "mlttpoornima": {
+   "ml": "1.json"
+  },
+  "mlttravivarmabold": {
+   "ml": "1.json"
+  },
+  "mlttravivarmabolditalic": {
+   "ml": "1.json"
+  },
+  "mlttravivarmaitalic": {
+   "ml": "12.json"
+  },
+  "mlttravivarmanormal": {
+   "ml": "8.json"
+  },
+  "mlttrevathi": {
+   "ml": "1.json"
+  },
+  "mlttrohini": {
+   "ml": "1.json"
+  },
+  "mlttsabari": {
+   "ml": "1.json"
+  },
+  "mlttsankara": {
+   "ml": "1.json"
+  },
+  "mlttsaradabold": {
+   "ml": "1.json"
+  },
+  "mlttsaradanormal": {
+   "ml": "10.json"
+  },
+  "mlttsruthy": {
+   "ml": "1.json"
+  },
+  "mlttsugatha": {
+   "ml": "1.json"
+  },
+  "mlttsuparna": {
+   "ml": "1.json"
+  },
+  "mlttsuryabold": {
+   "ml": "1.json"
+  },
+  "mlttsuryanormal": {
+   "ml": "12.json"
+  },
+  "mlttswathy": {
+   "ml": "1.json"
+  },
+  "mlttthakazhi": {
+   "ml": "1.json"
+  },
+  "mltttheyyam": {
+   "ml": "1.json"
+  },
+  "mlttthiruvathira": {
+   "ml": "1.json"
+  },
+  "mlttthunchan": {
+   "ml": "1.json"
+  },
+  "mlttvaisali": {
+   "ml": "1.json"
+  },
+  "mlttvarsha": {
+   "ml": "1.json"
+  },
+  "mlttveena": {
+   "ml": "1.json"
+  },
+  "mlttveenaheavy": {
+   "ml": "1.json"
+  },
+  "mlttvinay": {
+   "ml": "1.json"
+  },
+  "mlttvisakham": {
+   "ml": "1.json"
+  },
+  "mlttvishu": {
+   "ml": "1.json"
+  },
+  "mlttyashasri": {
+   "ml": "1.json"
+  },
+  "mlvaisali": {
+   "ml": "2.json"
+  },
+  "mlvarsha": {
+   "ml": "2.json"
+  },
+  "mlveena": {
+   "ml": "2.json"
+  },
+  "mlveenaheavy": {
+   "ml": "2.json"
+  },
+  "mlvinay": {
+   "ml": "2.json"
+  },
+  "mlvisakham": {
+   "ml": "2.json"
+  },
+  "mlvishu": {
+   "ml": "2.json"
+  },
+  "mlwttrevathi": {
+   "padma": "mlwttrevathi"
+  },
+  "mlyashasri": {
+   "ml": "2.json"
+  },
+  "mogujournal": {
+   "cp": "cp1251"
+  },
+  "moguljournal": {
+   "cp": "cp1251",
+   "labelled": {
+    "codes": 2,
+    "by_hand": 2,
+    "guessed": 0
+   }
+  },
+  "monfnt28": {
+   "cp": "cp1251"
+  },
+  "monocondensedc": {
+   "cp": "cp1251"
+  },
+  "mtsymbol": {
+   "labelled": {
+    "codes": 14,
+    "by_hand": 0,
+    "guessed": 14
+   }
+  },
+  "nagarik": {
+   "preeti": "preeti"
+  },
+  "nagarikbold": {
+   "preeti": "preeti"
+  },
+  "nanummyeongjootf": {
+   "labelled": {
+    "codes": 48,
+    "by_hand": 48,
+    "guessed": 0
+   }
+  },
+  "narkistam": {
+   "labelled": {
+    "codes": 32,
+    "by_hand": 0,
+    "guessed": 32
+   }
+  },
+  "nayanepal": {
+   "preeti": "preeti"
+  },
+  "ncmani": {
+   "padma": "amudham"
+  },
+  "ncpapa": {
+   "padma": "amudham"
+  },
+  "ncthevan": {
+   "padma": "amudham"
+  },
+  "nctsunami10": {
+   "padma": "amudham"
+  },
+  "newtonctt": {
+   "cp": "cp1251"
+  },
+  "newtonxctt": {
+   "cp": "cp1251"
+  },
+  "nhigh": {
+   "preeti": "preeti"
+  },
+  "nkayvanfont": {
+   "labelled": {
+    "codes": 14,
+    "by_hand": 0,
+    "guessed": 14
+   }
+  },
+  "nokshistandard": {
+   "labelled": {
+    "codes": 39,
+    "by_hand": 0,
+    "guessed": 39
+   }
+  },
+  "noorbolda": {
+   "pun": "anmol",
+   "labelled": {
+    "codes": 12,
+    "by_hand": 12,
+    "guessed": 0
+   }
+  },
+  "nooric": {
+   "labelled": {
+    "codes": 17,
+    "by_hand": 2,
+    "guessed": 15
+   }
+  },
+  "nooricbold": {
+   "labelled": {
+    "codes": 17,
+    "by_hand": 2,
+    "guessed": 15
+   }
+  },
+  "noorin01": {
+   "labelled": {
+    "codes": 18,
+    "by_hand": 0,
+    "guessed": 18
+   }
+  },
+  "noorin04": {
+   "labelled": {
+    "codes": 2,
+    "by_hand": 0,
+    "guessed": 2
+   }
+  },
+  "noorin05": {
+   "labelled": {
+    "codes": 10,
+    "by_hand": 0,
+    "guessed": 10
+   }
+  },
+  "noorin07": {
+   "labelled": {
+    "codes": 4,
+    "by_hand": 0,
+    "guessed": 4
+   }
+  },
+  "noorin08": {
+   "labelled": {
+    "codes": 2,
+    "by_hand": 0,
+    "guessed": 2
+   }
+  },
+  "noorin10": {
+   "labelled": {
+    "codes": 2,
+    "by_hand": 0,
+    "guessed": 2
+   }
+  },
+  "noorin11": {
+   "labelled": {
+    "codes": 2,
+    "by_hand": 0,
+    "guessed": 2
+   }
+  },
+  "noorin12": {
+   "labelled": {
+    "codes": 1,
+    "by_hand": 0,
+    "guessed": 1
+   }
+  },
+  "noorin16": {
+   "labelled": {
+    "codes": 3,
+    "by_hand": 0,
+    "guessed": 3
+   }
+  },
+  "noorin19": {
+   "labelled": {
+    "codes": 2,
+    "by_hand": 0,
+    "guessed": 2
+   }
+  },
+  "noorin20": {
+   "labelled": {
+    "codes": 1,
+    "by_hand": 0,
+    "guessed": 1
+   }
+  },
+  "noorin24": {
+   "labelled": {
+    "codes": 1,
+    "by_hand": 0,
+    "guessed": 1
+   }
+  },
+  "noorin44": {
+   "labelled": {
+    "codes": 1,
+    "by_hand": 0,
+    "guessed": 1
+   }
+  },
+  "noorin48": {
+   "labelled": {
+    "codes": 4,
+    "by_hand": 0,
+    "guessed": 4
+   }
+  },
+  "noorin49": {
+   "labelled": {
+    "codes": 1,
+    "by_hand": 0,
+    "guessed": 1
+   }
+  },
+  "noorin50": {
+   "labelled": {
+    "codes": 3,
+    "by_hand": 0,
+    "guessed": 3
+   }
+  },
+  "noorin51": {
+   "labelled": {
+    "codes": 2,
+    "by_hand": 0,
+    "guessed": 2
+   }
+  },
+  "noorin52": {
+   "labelled": {
+    "codes": 2,
+    "by_hand": 0,
+    "guessed": 2
+   }
+  },
+  "noorin56": {
+   "labelled": {
+    "codes": 1,
+    "by_hand": 0,
+    "guessed": 1
+   }
+  },
+  "noorin57": {
+   "labelled": {
+    "codes": 2,
+    "by_hand": 0,
+    "guessed": 2
+   }
+  },
+  "noorin61": {
+   "labelled": {
+    "codes": 2,
+    "by_hand": 0,
+    "guessed": 2
+   }
+  },
+  "noorin63": {
+   "labelled": {
+    "codes": 19,
+    "by_hand": 0,
+    "guessed": 19
+   }
+  },
+  "noorin68": {
+   "labelled": {
+    "codes": 2,
+    "by_hand": 0,
+    "guessed": 2
+   }
+  },
+  "noorin69": {
+   "labelled": {
+    "codes": 2,
+    "by_hand": 0,
+    "guessed": 2
+   }
+  },
+  "noorin83": {
+   "labelled": {
+    "codes": 3,
+    "by_hand": 0,
+    "guessed": 3
+   }
+  },
+  "noornormala": {
+   "pun": "anmol",
+   "labelled": {
+    "codes": 12,
+    "by_hand": 12,
+    "guessed": 0
+   }
+  },
+  "noornormalitalicaa": {
+   "pun": "anmol"
+  },
+  "notosansbengali": {
+   "labelled": {
+    "codes": 1,
+    "by_hand": 0,
+    "guessed": 1
+   }
+  },
+  "nsarafont": {
+   "labelled": {
+    "codes": 21,
+    "by_hand": 0,
+    "guessed": 21
+   }
+  },
+  "nshree": {
+   "preeti": "preeti"
+  },
+  "orient": {
+   "cp": "cp1251"
+  },
+  "orttsarala": {
+   "chain": "orttsarala"
+  },
+  "pallavi": {
+   "priya": "",
+   "labelled": {
+    "codes": 31,
+    "by_hand": 28,
+    "guessed": 3
+   }
+  },
+  "pallavibold": {
+   "labelled": {
+    "codes": 31,
+    "by_hand": 28,
+    "guessed": 3
+   }
+  },
+  "pallaviboldwebfont": {
+   "padma": "pallaviboldwebfont"
+  },
+  "panchami": {
+   "padma": "panchami"
+  },
+  "parsekcyrillic": {
+   "cp": "cp1251"
+  },
+  "pcsnepali": {
+   "preeti": "preeti"
+  },
+  "peterburg": {
+   "labelled": {
+    "codes": 10,
+    "by_hand": 0,
+    "guessed": 10
+   }
+  },
+  "pingfangtc": {
+   "labelled": {
+    "codes": 31,
+    "by_hand": 31,
+    "guessed": 0
+   }
+  },
+  "pingfangtcregular": {
+   "labelled": {
+    "codes": 31,
+    "by_hand": 31,
+    "guessed": 0
+   }
+  },
+  "pinny02": {
+   "map": "wininnwa",
+   "labelled": {
+    "codes": 9,
+    "by_hand": 8,
+    "guessed": 1
+   }
+  },
+  "pmltkairali": {
+   "padma": "pmltkairali"
+  },
+  "posterizerkg": {
+   "cp": "cp1251"
+  },
+  "prabhava": {
+   "labelled": {
+    "codes": 78,
+    "by_hand": 24,
+    "guessed": 54
+   }
+  },
+  "pragathi": {
+   "labelled": {
+    "codes": 19,
+    "by_hand": 18,
+    "guessed": 1
+   }
+  },
+  "pragmaticakmm": {
+   "cp": "cp1251"
+  },
+  "prajasakthininteen": {
+   "priya": "",
+   "labelled": {
+    "codes": 31,
+    "by_hand": 28,
+    "guessed": 3
+   }
+  },
+  "preeti": {
+   "preeti": "preeti"
+  },
+  "priyaanka": {
+   "priya": "",
+   "labelled": {
+    "codes": 31,
+    "by_hand": 28,
+    "guessed": 3
+   }
+  },
+  "priyaankabold": {
+   "labelled": {
+    "codes": 31,
+    "by_hand": 28,
+    "guessed": 3
+   }
+  },
+  "priyaankaboldwebfont": {
+   "padma": "priyaankaboldwebfont"
+  },
+  "pslmethinee": {
+   "labelled": {
+    "codes": 43,
+    "by_hand": 0,
+    "guessed": 43
+   }
+  },
+  "ptnarunima": {
+   "labelled": {
+    "codes": 30,
+    "by_hand": 0,
+    "guessed": 30
+   }
+  },
+  "raj10": {
+   "labelled": {
+    "codes": 49,
+    "by_hand": 0,
+    "guessed": 49
+   }
+  },
+  "rajexpress": {
+   "padma": "bhaskar"
+  },
+  "rajexpress2": {
+   "labelled": {
+    "codes": 4,
+    "by_hand": 0,
+    "guessed": 4
+   }
+  },
+  "ramanabrush": {
+   "labelled": {
+    "codes": 34,
+    "by_hand": 28,
+    "guessed": 6
+   }
+  },
+  "ramataviv": {
+   "cp": "cp1255",
+   "labelled": {
+    "codes": 12,
+    "by_hand": 12,
+    "guessed": 0
+   }
+  },
+  "ramatgan": {
+   "cp": "cp1255",
+   "labelled": {
+    "codes": 12,
+    "by_hand": 12,
+    "guessed": 0
+   }
+  },
+  "rodchenkoc": {
+   "cp": "cp1251"
+  },
+  "rohini": {
+   "priya": "",
+   "labelled": {
+    "codes": 31,
+    "by_hand": 28,
+    "guessed": 3
+   }
+  },
+  "sagarmatha": {
+   "preeti": "preeti"
+  },
+  "sarover": {
+   "labelled": {
+    "codes": 36,
+    "by_hand": 33,
+    "guessed": 3
+   }
+  },
+  "satluj": {
+   "pun": "satluj",
+   "labelled": {
+    "codes": 12,
+    "by_hand": 12,
+    "guessed": 0
+   }
+  },
+  "satlujbold": {
+   "labelled": {
+    "codes": 12,
+    "by_hand": 12,
+    "guessed": 0
+   }
+  },
+  "satyajitnormal0": {
+   "labelled": {
+    "codes": 36,
+    "by_hand": 0,
+    "guessed": 36
+   }
+  },
+  "saysettha2000": {
+   "labelled": {
+    "codes": 36,
+    "by_hand": 0,
+    "guessed": 36
+   }
+  },
+  "schoolbookalx": {
+   "cp": "cp1251"
+  },
+  "sdgyeokdongg2ttf05bd": {
+   "labelled": {
+    "codes": 13,
+    "by_hand": 13,
+    "guessed": 0
+   }
+  },
+  "sftt0900": {
+   "labelled": {
+    "codes": 7,
+    "by_hand": 0,
+    "guessed": 7
+   }
+  },
+  "shantipur": {
+   "preeti": "preeti"
+  },
+  "shivaji01": {
+   "padma": "shivaji01"
+  },
+  "shivaji02": {
+   "padma": "shivaji02"
+  },
+  "shivaji05": {
+   "padma": "shivaji05"
+  },
+  "shree0908w": {
+   "padma": "shree0908w"
+  },
+  "shreedev0714": {
+   "padma": "shreedev0714"
+  },
+  "shreekan0850": {
+   "padma": "shreekan0850"
+  },
+  "shreekan0850w": {
+   "padma": "shreekan0850w"
+  },
+  "shreekan70853": {
+   "padma": "shreekan0850"
+  },
+  "shreelipiodia": {
+   "chain": "shreelipi_odia"
+  },
+  "shreepud77bl": {
+   "padma": "shreepud77bl"
+  },
+  "shreepud77nl": {
+   "padma": "shreepud77nl"
+  },
+  "shreepud77nw": {
+   "padma": "shreepud77nw"
+  },
+  "shreepudhari": {
+   "padma": "shreepudhari"
+  },
+  "shreetam0802": {
+   "padma": "shreetam0802"
+  },
+  "shreetel0900": {
+   "padma": "shreetel0900"
+  },
+  "shreetel0902": {
+   "padma": "shreetel0902"
+  },
+  "shreetelasmitha1642": {
+   "labelled": {
+    "codes": 30,
+    "by_hand": 20,
+    "guessed": 10
+   }
+  },
+  "shruti": {
+   "labelled": {
+    "codes": 19,
+    "by_hand": 16,
+    "guessed": 3
+   }
+  },
+  "shrutibold": {
+   "labelled": {
+    "codes": 19,
+    "by_hand": 16,
+    "guessed": 3
+   }
+  },
+  "shusha": {
+   "padma": "shusha"
+  },
+  "shusha02": {
+   "padma": "shusha02"
+  },
+  "shusha05": {
+   "padma": "shusha05"
+  },
+  "simplex": {
+   "labelled": {
+    "codes": 10,
+    "by_hand": 9,
+    "guessed": 1
+   }
+  },
+  "simplifiedarabic": {
+   "labelled": {
+    "codes": 8,
+    "by_hand": 0,
+    "guessed": 8
+   }
+  },
+  "sinhasamadi2012": {
+   "chain": "fm_abaya",
+   "labelled": {
+    "codes": 1,
+    "by_hand": 1,
+    "guessed": 0
+   }
+  },
+  "smgopikatwo": {
+   "padma": "gopika"
+  },
+  "smgopikatwobold": {
+   "padma": "gopika"
+  },
+  "softtruetype003": {
+   "labelled": {
+    "codes": 16,
+    "by_hand": 0,
+    "guessed": 16
+   }
+  },
+  "stmbatarjun": {
+   "labelled": {
+    "codes": 33,
+    "by_hand": 0,
+    "guessed": 33
+   }
+  },
+  "stmbnparjun": {
+   "labelled": {
+    "codes": 57,
+    "by_hand": 0,
+    "guessed": 57
+   }
+  },
+  "subak1": {
+   "padma": "subak1"
+  },
+  "suchithra": {
+   "labelled": {
+    "codes": 2,
+    "by_hand": 0,
+    "guessed": 2
+   }
+  },
+  "sujatha": {
+   "labelled": {
+    "codes": 9,
+    "by_hand": 0,
+    "guessed": 9
+   }
+  },
+  "sumodacharya": {
+   "preeti": "preeti"
+  },
+  "supriya": {
+   "labelled": {
+    "codes": 15,
+    "by_hand": 8,
+    "guessed": 7
+   }
+  },
+  "suritln": {
+   "padma": "suritln"
+  },
+  "tahomacr": {
+   "labelled": {
+    "codes": 57,
+    "by_hand": 0,
+    "guessed": 57
+   }
+  },
+  "tamlfskamban": {
+   "padma": "tamlfskamban"
+  },
+  "tamtamil197": {
+   "labelled": {
+    "codes": 15,
+    "by_hand": 0,
+    "guessed": 15
+   }
+  },
+  "tauelangoabirami": {
+   "labelled": {
+    "codes": 55,
+    "by_hand": 55,
+    "guessed": 0
+   }
+  },
+  "taurusheavy": {
+   "labelled": {
+    "codes": 4,
+    "by_hand": 0,
+    "guessed": 4
+   }
+  },
+  "tcrcyoutso": {
+   "tbl": "TCRCBodYig2Uni.tbl"
+  },
+  "telugufont": {
+   "padma": "telugufont"
+  },
+  "telugulipi": {
+   "padma": "telugulipi"
+  },
+  "texdvng10": {
+   "labelled": {
+    "codes": 43,
+    "by_hand": 0,
+    "guessed": 43
+   }
+  },
+  "tharmini": {
+   "padma": "amudham"
+  },
+  "thibus02s": {
+   "labelled": {
+    "codes": 38,
+    "by_hand": 0,
+    "guessed": 38
+   }
+  },
+  "thibus02stru": {
+   "labelled": {
+    "codes": 45,
+    "by_hand": 0,
+    "guessed": 45
+   }
+  },
+  "thoolika": {
+   "padma": "thoolika"
+  },
+  "tibetanchogyal": {
+   "map": "tibetan_chogyal"
+  },
+  "tikkana": {
+   "padma": "tikkana"
+  },
+  "timesarmenian": {
+   "labelled": {
+    "codes": 28,
+    "by_hand": 0,
+    "guessed": 28
+   }
+  },
+  "titletwo": {
+   "padma": "gopika"
+  },
+  "tlgmith0": {
+   "padma": "tlgmith0"
+  },
+  "tltthemalatha": {
+   "padma": "tltthemalatha"
+  },
+  "tlwtthemalatha": {
+   "padma": "tlwtthemalatha"
+  },
+  "trincoplain": {
+   "padma": "amudham"
+  },
+  "tscaandaal": {
+   "padma": "tscaandaal"
+  },
+  "tscaparanarpdf": {
+   "padma": "tscaparanarpdf"
+  },
+  "tscavarangal": {
+   "padma": "tscavarangal"
+  },
+  "tscavarangalfxd": {
+   "padma": "tscavarangalfxd"
+  },
+  "tsccomic": {
+   "padma": "tsccomic"
+  },
+  "tscjanani": {
+   "padma": "tscjanani"
+  },
+  "tsckannadaasan": {
+   "padma": "tsckannadaasan"
+  },
+  "tsckomathi": {
+   "padma": "tsckomathi"
+  },
+  "tscmylai": {
+   "padma": "tscmylai"
+  },
+  "tscnattai": {
+   "padma": "tscnattai"
+  },
+  "tscparanar": {
+   "padma": "tscparanar"
+  },
+  "tscparanarpdf": {
+   "padma": "tscparanarpdf"
+  },
+  "tscparanbold": {
+   "padma": "tscparanbold"
+  },
+  "tscsri": {
+   "padma": "tscsri"
+  },
+  "tscthunaivan": {
+   "padma": "tscthunaivan"
+  },
+  "tsctimes": {
+   "padma": "tsctimes"
+  },
+  "tt1215o00": {
+   "labelled": {
+    "codes": 78,
+    "by_hand": 78,
+    "guessed": 0
+   }
+  },
+  "tt130o00": {
+   "labelled": {
+    "codes": 28,
+    "by_hand": 0,
+    "guessed": 28
+   }
+  },
+  "tt139do00": {
+   "pun": "satluj"
+  },
+  "tt13a0o00": {
+   "labelled": {
+    "codes": 12,
+    "by_hand": 0,
+    "guessed": 12
+   }
+  },
+  "tt1699o00": {
+   "cp": "cp1251"
+  },
+  "tt169fo00": {
+   "cp": "cp1251"
+  },
+  "tt16a5o00": {
+   "cp": "cp1251"
+  },
+  "tt2ee9o00": {
+   "labelled": {
+    "codes": 78,
+    "by_hand": 78,
+    "guessed": 0
+   }
+  },
+  "tt3b9o00": {
+   "cp": "cp1251"
+  },
+  "tt3bdo00": {
+   "cp": "cp1251"
+  },
+  "tt3e1o00": {
+   "labelled": {
+    "codes": 78,
+    "by_hand": 78,
+    "guessed": 0
+   }
+  },
+  "tt67eo00": {
+   "labelled": {
+    "codes": 78,
+    "by_hand": 78,
+    "guessed": 0
+   }
+  },
+  "tt9ao00": {
+   "labelled": {
+    "codes": 14,
+    "by_hand": 0,
+    "guessed": 14
+   }
+  },
+  "ttad3o00": {
+   "padma": "shreedev0714"
+  },
+  "ttaeaoi00": {
+   "padma": "subak1"
+  },
+  "ttbc4ec9a8t00": {
+   "labelled": {
+    "codes": 8,
+    "by_hand": 0,
+    "guessed": 8
+   }
+  },
+  "ttcbeo00": {
+   "labelled": {
+    "codes": 78,
+    "by_hand": 78,
+    "guessed": 0
+   }
+  },
+  "ttcceo00": {
+   "labelled": {
+    "codes": 78,
+    "by_hand": 78,
+    "guessed": 0
+   }
+  },
+  "ttcdbo00": {
+   "labelled": {
+    "codes": 18,
+    "by_hand": 0,
+    "guessed": 18
+   }
+  },
+  "tte29520e8t00": {
+   "padma": "millenniumvarunweb"
+  },
+  "tte2969a88t00": {
+   "labelled": {
+    "codes": 34,
+    "by_hand": 0,
+    "guessed": 34
+   }
+  },
+  "tte81e74f8o00": {
+   "padma": "subak1"
+  },
+  "tte81f64c8o00": {
+   "padma": "subak1"
+  },
+  "ubbaskerville": {
+   "labelled": {
+    "codes": 15,
+    "by_hand": 15,
+    "guessed": 0
+   }
+  },
+  "ubbaskervillebold": {
+   "labelled": {
+    "codes": 15,
+    "by_hand": 15,
+    "guessed": 0
+   }
+  },
+  "ukrainianlazurski": {
+   "labelled": {
+    "codes": 23,
+    "by_hand": 0,
+    "guessed": 23
+   }
+  },
+  "vaartha": {
+   "padma": "vaartha"
+  },
+  "vaarthatext": {
+   "padma": "vaarthatext"
+  },
+  "vakil01": {
+   "padma": "vakil01"
+  },
+  "vakil02": {
+   "padma": "vakil02"
+  },
+  "vakil05": {
+   "padma": "vakil05"
+  },
+  "vanavilavvaiyar": {
+   "padma": "amudham"
+  },
+  "vasantha": {
+   "labelled": {
+    "codes": 10,
+    "by_hand": 0,
+    "guessed": 10
+   }
+  },
+  "vbadr": {
+   "labelled": {
+    "codes": 22,
+    "by_hand": 0,
+    "guessed": 22
+   }
+  },
+  "vg2000main": {
+   "labelled": {
+    "codes": 82,
+    "by_hand": 57,
+    "guessed": 25
+   }
+  },
+  "vg2000title": {
+   "labelled": {
+    "codes": 62,
+    "by_hand": 57,
+    "guessed": 5
+   }
+  },
+  "vg2000titlenormal": {
+   "labelled": {
+    "codes": 62,
+    "by_hand": 57,
+    "guessed": 5
+   }
+  },
+  "vikaas": {
+   "priya": "",
+   "labelled": {
+    "codes": 31,
+    "by_hand": 28,
+    "guessed": 3
+   }
+  },
+  "vikaaswebfont": {
+   "padma": "vikaaswebfont"
+  },
+  "vikatantam": {
+   "padma": "vikatantam"
+  },
+  "vilna": {
+   "cp": "cp1255"
+  },
+  "vyaghout": {
+   "labelled": {
+    "codes": 22,
+    "by_hand": 0,
+    "guessed": 22
+   }
+  },
+  "walkmanchanakya902": {
+   "padma": "krutidev010"
+  },
+  "winkalaw": {
+   "map": "wininnwa",
+   "labelled": {
+    "codes": 9,
+    "by_hand": 8,
+    "guessed": 1
+   }
+  },
+  "winresearcher": {
+   "map": "wininnwa"
+  },
+  "x6cc69014": {
+   "padma": "mlttkarthika"
+  },
+  "yagut": {
+   "labelled": {
+    "codes": 17,
+    "by_hand": 0,
+    "guessed": 17
+   }
+  },
+  "zr71tmp": {
+   "labelled": {
+    "codes": 19,
+    "by_hand": 0,
+    "guessed": 19
+   }
+  }
+ }
+}

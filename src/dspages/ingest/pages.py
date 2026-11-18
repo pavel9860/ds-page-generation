@@ -9,7 +9,7 @@ import numpy as np
 import pymupdf
 
 from . import render
-from .config import SHARD_PAGES  # noqa: F401
+from .config import SHARD_PAGES
 from .litefeat import pick as pick_pages
 from .paths import LAYOUTS, WORK
 from .registry import db
@@ -70,6 +70,8 @@ def build(run, pages_per_shard=SHARD_PAGES, workers=render.WORKERS):
     for s, part in enumerate(shards, first):
         t = time.time()
         got = render.run_jobs([(str(LAYOUTS / path), [(d, p) for p in docs[(d, path)]]) for d, path in part], workers)
+        if not got:  # nothing rendered: no empty shard
+            continue
         got.sort(key=lambda x: (x[0], x[1]))
         name = f"pages_{run}_{s:02d}"
         off = np.cumsum([0] + [len(b) for _, _, b in got]).astype(np.int64)

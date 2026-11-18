@@ -1,0 +1,1 @@
+ConvertGeet2Uni (github.com/Dibyadutta/ConvertGeet2Uni): rule list of Geetanjali -> Unicode; the repository states no license.

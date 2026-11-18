@@ -12,8 +12,8 @@ import pymupdf
 
 from ..hand.langs import script_ok
 from . import embstore
-from .config import COMPARABLE  # noqa: F401
-from .paths import CC_ROOT, EMB, LANG_MODELS, LAYOUTS, MANIFEST_DB
+from .config import COMPARABLE
+from .paths import CORPUS, EMB, LANG_MODELS, LAYOUTS, MANIFEST_DB
 from .registry import db
 
 MIN_P, TEXT_PAGES, TEXT_CHARS, MIN_CHARS = 0.8, 3, 4000, 200
@@ -57,7 +57,7 @@ def page_text(rel, pages):
 
 def text_langs():
     """Docs of kind pdf without a language: lid.176 + GlotLID on the text layer. -> {state: count}."""
-    sys.path.insert(0, str(CC_ROOT))
+    sys.path.insert(0, str(CORPUS))
     from corpus import ftnp
     from corpus.langstack import iso
 

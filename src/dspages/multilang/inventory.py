@@ -13,6 +13,8 @@ from .config import LANGDS as C
 from .langds import plan
 from .realpages import parse_lang
 from .synthpages import load_pools
+from ..paths import type_dirs
+from .paths import TABLES
 
 
 def source_files(layouts):
@@ -20,7 +22,7 @@ def source_files(layouts):
     n = defaultdict(lambda: [0, 0])
     for typ, folders in C.folders.items():
         for d in folders:
-            for f in os.listdir(Path(layouts) / d):
+            for f in (f for t in type_dirs(d, layouts) for f in os.listdir(t)):
                 lang = parse_lang(f)
                 if lang:
                     n[(lang, typ)][0 if f.lower().endswith(".pdf") else 1] += 1
@@ -38,7 +40,7 @@ def inventory(layouts, out, work):
     quota, _ = plan([])
     rows = []
     for lang in languages():
-        real = Path(out) / "paras" / f"{lang}.json"
+        real = TABLES / "paras" / f"{lang}.json"
         pool = load_pools(lang, out, work, None)
         rows.append(
             dict(

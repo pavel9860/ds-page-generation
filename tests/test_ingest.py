@@ -1,0 +1,49 @@
+import numpy as np
+import pytest
+
+from dspages.paths import corpus_folder, type_dirs
+
+
+@pytest.mark.parametrize(
+    "rel, folder",
+    [("pdf/forms/a.pdf", "forms"), ("jpg/tables/a.jpg", "tables"), ("archive/rejected/a.pdf", "archive"), ("pdf", "pdf")],
+)
+def test_corpus_folder(rel, folder):
+    assert corpus_folder(rel) == folder
+
+
+def test_type_dirs_only_lists_existing_folders(tmp_path):
+    (tmp_path / "pdf" / "forms").mkdir(parents=True)
+    assert type_dirs("forms", tmp_path) == [tmp_path / "pdf" / "forms"]
+    assert type_dirs("maps", tmp_path) == []
+
+
+def test_document_type_is_the_majority_of_its_pages():
+    pytest.importorskip("pymupdf")
+    from dspages.ingest.classify import vote
+
+    assert vote(["text", "forms", "text"]) == "text"
+    assert vote(["tables", "forms"]) == "forms"  # a tie: first in sorted order
+
+
+def test_boxes_counts_match_merge(tmp_path):
+    from dspages.ingest.merge import counts
+
+    z = dict(ids=np.array([[1, 0], [1, 1]]), offsets=np.array([0, 3, 4]), cls=np.array([0, 1, 1, 0]))
+    ids, hw, text = counts(z)
+    assert hw.tolist() == [1, 1] and text.tolist() == [2, 0] and len(ids) == 2
+
+
+def test_missing_names_the_incomplete_shards(tmp_path, monkeypatch):
+    pytest.importorskip("kaggle")
+    from dspages.ingest import kaggle
+
+    monkeypatch.setattr(kaggle, "WORK", tmp_path)
+    (tmp_path / "npz" / "r").mkdir(parents=True)
+    (tmp_path / "npz" / "r" / "pages_r_00.npz").touch()
+    out = tmp_path / "out" / "r"
+    (out / "hw").mkdir(parents=True)
+    assert kaggle.missing("r") == ["pages_r_00", "embeddings"]
+    for f in (out / "hw" / "pages_r_00.npz", out / "scan_pct_pages_r_00.npz", out / "embeddings.npy", out / "ids.npy"):
+        f.touch()
+    assert kaggle.missing("r") == []

@@ -1,0 +1,1 @@
+Open-SL/sinhala-unicode-converter (github.com/Open-SL/sinhala-unicode-converter, package.json license MIT): FM Abaya replace chain.

@@ -11,6 +11,7 @@ from PIL import Image
 
 from . import langdoc as D
 from .config import LANGDS as C
+from .paths import TABLES
 
 _E = D._e
 
@@ -22,7 +23,7 @@ def part_of(text):
 
 def load_pools(lang, out, trans_dir=None, part=None):
     """{p, h, li}: the real (or agent-written) paragraphs"""
-    f = Path(out) / "paras" / f"{C.alias.get(lang, lang)}.json"
+    f = TABLES / "paras" / f"{C.alias.get(lang, lang)}.json"
     pool = json.loads(f.read_text()) if f.exists() else {}
     from .langcheck import clean_ok, repair
 

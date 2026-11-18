@@ -28,17 +28,16 @@ from . import indic
 
 FONTS = "/usr/share/fonts/truetype/noto"
 CJK_FONT = "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc"
-from ..multilang.paths import LANGDS
-from ..paths import INFO
+from ..multilang.paths import TABLES
 from .config import CJK, CJK_LANG, COVER, DRAWN, FIT_PAGES, GRID, NATIVE, PATH_GLYPHS, SAME, SCREEN, SIZE, SPECS, TRUST  # noqa: F401
 
-CACHE = str(INFO / "legacy")
+CACHE = os.path.join(os.path.dirname(__file__), "legacy_data")
 # script -> (Noto font, Unicode ranges of its letters, signs and digits, longest text a glyph may stand for)
 SCRIPTS = dict.fromkeys(SPECS) | dict.fromkeys(CJK)
 GEO = np.array(
     [3.0, 10.0, 10.0], np.float32
 )  # weights of (log aspect, vertical place, height) against the shape distance
-PARAS = str(LANGDS / "paras")
+PARAS = str(TABLES / "paras")
 
 
 class _Flat(BasePen):
@@ -551,7 +550,7 @@ UNSPACED = {
 @lru_cache(maxsize=48)
 def lexicon(lang):
     """(function of a text -> how much of it reads as the language): the sum of the Zipf frequencies of its words (wordfreq where it has the language),
-    else the number of its words in the real paragraphs of the language (handwriting_detection langds/paras); Han / kana / Hangul and the unspaced scripts
+    else the number of its words in the real paragraphs of the language (multilang/tables/paras); Han / kana / Hangul and the unspaced scripts
     count the adjacent character pairs found in those paragraphs (no word boundaries there)."""
     import json
 
@@ -953,9 +952,9 @@ def _glotlid():
     """GlotLID (fastText, 1600+ languages) through corpus_collecting's numpy reader (ftnp)."""
     import sys
 
-    from ..ingest.paths import CC_ROOT, LANG_MODELS
+    from ..ingest.paths import CORPUS, LANG_MODELS
 
-    sys.path.insert(0, str(CC_ROOT))
+    sys.path.insert(0, str(CORPUS))
     from corpus import ftnp
 
     return ftnp.Model(LANG_MODELS / "glotlid.bin")

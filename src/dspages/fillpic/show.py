@@ -19,6 +19,7 @@ from .paths import LAYOUTS, MANIFEST_DB, MODEL, TESTS, doc_hash, doc_paths
 from .render import render, render_page
 from .tiles import tile_mean, window
 from .train import train_pages
+from ..paths import corpus_folder
 
 COLUMNS = ["set", "name", "fill", "pic", "sec"]
 
@@ -90,7 +91,7 @@ def folder_pages(folder):
 def hw_pages(skip=0, n=100, seed=7):
     """One random page of every handwritten PDF in the order of a seeded draw: the first `skip` left out, then n."""
     rng = np.random.default_rng(seed)
-    files, k = sorted((LAYOUTS / "handwritten").glob("*.pdf")), 0
+    files, k = sorted((LAYOUTS / "pdf" / "handwritten").glob("*.pdf")), 0
     for f in rng.permutation(files):
         if k == skip + n:
             return
@@ -110,7 +111,7 @@ def hw_new_pages(n, out, cfg=CONFIG):
     random if more than n), then random ones."""
     done = done_names(TESTS, Path(out))
     pages = []
-    for f in sorted((LAYOUTS / "handwritten").glob("*.pdf")):
+    for f in sorted((LAYOUTS / "pdf" / "handwritten").glob("*.pdf")):
         with pymupdf.open(str(f)) as doc:
             pages += [(f, i) for i in range(doc.page_count) if f"{f.stem}_{i}" not in done]
     first = np.array([f.stem.rsplit("_", 1)[1] in cfg.languages.cjk + cfg.languages.rare for f, _ in pages])
@@ -243,7 +244,7 @@ def labels(n=4000, cfg=CONFIG):
             k,
             str(out),
             f"{Path(p).stem}_{k}",
-            f"{p.replace(str(LAYOUTS) + '/', '').split('/')[0]} {Path(p).stem} p{k}",
+            f"{corpus_folder(p.replace(str(LAYOUTS) + '/', ''))} {Path(p).stem} p{k}",
         )
         for p, k in sorted(train_pages())[:n]
     ]

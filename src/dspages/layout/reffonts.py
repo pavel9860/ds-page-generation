@@ -3,7 +3,7 @@ A glyph of an embedded subset is found in the full font by its outline (the same
 text is the full font's (cmap, and through GSUB the conjuncts and half forms built of mapped glyphs: refont._font_glyph_text). The text is in drawing
 order, as a text map gives it (refont puts Indic signs in logical order).
 
-Files: DSPAGES_FONTS_REF (default <UVTM>/fonts_ref), *.ttf / *.otf, known by the family of their name."""
+Files: DSPAGES_FONTS_REF (default fonts_ref next to this file), *.ttf / *.otf, known by the family of their name."""
 
 import hashlib
 import os
@@ -13,11 +13,10 @@ from pathlib import Path
 from fontTools.pens.recordingPen import DecomposingRecordingPen
 from fontTools.ttLib import TTFont
 
-from ..config import UVTM
 from . import legacy
 from .config import MAX_APART  # noqa: F401
 
-DIR = Path(os.environ.get("DSPAGES_FONTS_REF", f"{UVTM}/fonts_ref"))
+DIR = Path(os.environ.get("DSPAGES_FONTS_REF", Path(__file__).parent / "fonts_ref"))
 
 
 def _hasher(data):

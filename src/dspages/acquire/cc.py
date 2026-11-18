@@ -22,7 +22,7 @@ def source_urls():
     """{document hash: crawl url} of the corpus."""
     with sqlite3.connect(f"file:{MANIFEST_DB}?mode=ro", uri=True) as db:
         u = dict(db.execute("select hash, url from src_urls"))
-    for r in map(json.loads, open(LAYOUTS / "archive" / "info" / "untyped_sources.jsonl")):
+    for r in map(json.loads, open(LAYOUTS / "info" / "untyped_sources.jsonl")):
         if r.get("url"):
             u.setdefault(r["file"][:12], r["url"])
     return u

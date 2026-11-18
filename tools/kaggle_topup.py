@@ -2,7 +2,7 @@
 in two Kaggle runs of 2 x T4 each, every run on its own datasets: first pagetype/embed_kaggle.py as it is (both GPUs), then the detector
 (handwriting_detection hwdet-s@1.0.0, fp16, the 768 x 1024 page as is at imgsz 1024, conf floor 0.25), one process per GPU,
 one output per input shard in the format of UVTM/Labels/hw_detection (ids, offsets, cls 0 hw / 1 print, conf uint8, failed).
-Data: Layouts/archive/info/pages_topup/kaggle/<run>.
+Data: Layouts/info/pages_topup/kaggle/<run>.
 
   python tools/kaggle_topup.py weights           # the weights as the private dataset pavel9860/hwdet-yolo26s-weights (once)
   python tools/kaggle_topup.py push A|B          # waits for the run's datasets, pushes its kernel
@@ -19,7 +19,7 @@ from pathlib import Path
 from dspages import paths as _P  # noqa: E402
 from dspages.hand.config import PATHS
 
-WORK = Path(PATHS.layouts) / "archive" / "info" / "pages_topup" / "kaggle"
+WORK = Path(PATHS.layouts) / "info" / "pages_topup" / "kaggle"
 EMBED = Path(f"{_P.CORPUS}/pagetype/embed_kaggle.py")
 WEIGHTS = _P.HWDET_WEIGHTS
 WEIGHTS_DS = "pavel9860/hwdet-yolo26s-weights"

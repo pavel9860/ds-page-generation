@@ -19,7 +19,7 @@ from .fetch import db
 from .paths import CC_ROOT, STORE, TOOLS, WORK
 
 W, H = 768, 1024
-METRIC = STORE.parent / "archive" / "info" / "ds100k" / "metric" / "out"
+METRIC = STORE.parent / "info" / "ds100k" / "metric" / "out"
 
 
 def heads():

@@ -1,4 +1,4 @@
-"""100K page set spread evenly over the page-embedding space, and what it lacks per language and type. Data: Layouts/archive/info/ds100k (OUT).
+"""100K page set spread evenly over the page-embedding space, and what it lacks per language and type. Data: Layouts/info/ds100k (OUT).
 
   pool     every embedded page (emb_out, 1536-d) with fill / pic (scan_pct), text / hw boxes (hw_det), language (manifest plan); kept:
            fill > FILL, pic < PIC, not warped (cleaned trace), not in an out-of-scope folder; no page classes
@@ -20,10 +20,11 @@ import pandas as pd
 
 from dspages.hand import corpus
 from dspages.hand.config import PATHS
+from dspages.paths import corpus_folder
 
 LAYOUTS = Path(PATHS.layouts)
 EMB = Path(PATHS.uvtm) / "Labels" / "embedding" / "emb_out"
-OUT = LAYOUTS / "archive" / "info" / "ds100k"
+OUT = LAYOUTS / "info" / "ds100k"
 TESTS = Path(PATHS.uvtm) / "tests" / "ds100k"  # test runs and experiments, not persistent data
 FILL, PIC = 0.6, 0.3
 DIM, CHUNK = 128, 100_000
@@ -42,7 +43,7 @@ OUT_FOLDERS = (
 def docs():
     """One row per embedded document: doc, path, h, folder, lang (manifest plan, else the file name), scan."""
     dt = pd.DataFrame([json.loads(l) for l in open(EMB / "manifest.jsonl")]).rename(columns={"id": "doc"})
-    dt["folder"] = dt.path.map(lambda p: "/".join(p.split("/")[:2]) if p.startswith("archive/") else p.split("/")[0])
+    dt["folder"] = dt.path.map(lambda p: "/".join(p.split("/")[:2]) if p.startswith("archive/") else corpus_folder(p))
     dt["h"] = dt.path.map(corpus.doc_id)
     with sqlite3.connect(f"file:{PATHS.manifest}?mode=ro", uri=True) as db:
         plan = pd.read_sql("select doc as h, lang, cls from plan", db).drop_duplicates("h").set_index("h")
@@ -56,7 +57,7 @@ def filtered():
     """Every embedded page of the pool rules (fill / pic / not warped / in scope): row, doc, page, path, folder, h, lang, scan, fill, pic, text, hw."""
     ids = np.load(EMB / "ids.npy")
     P = pd.DataFrame({"row": np.arange(len(ids)), "doc": ids[:, 0], "page": ids[:, 1]}).merge(docs(), on="doc")
-    s = pd.read_parquet(LAYOUTS / "archive" / "info" / "scan_pct.parquet", columns=["doc", "page", "fill", "pic"])
+    s = pd.read_parquet(LAYOUTS / "info" / "scan_pct.parquet", columns=["doc", "page", "fill", "pic"])
     with sqlite3.connect(f"file:{PATHS.manifest}?mode=ro", uri=True) as db:
         hw = pd.read_sql("select doc, page, text, hw from hw_det", db)
     P = P.merge(s, on=["doc", "page"], how="left").merge(hw, on=["doc", "page"], how="left")

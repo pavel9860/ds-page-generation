@@ -61,7 +61,7 @@ def pdf_sources():
     """(key, relative path, pages, url) of the kept downloads, and of the valid pdfs of acquired/pdf that no row of the download log knows (url None)."""
     with sqlite3.connect(f"file:{ACQ_DB}?mode=ro", uri=True) as a:
         rows = [
-            (Path(f).stem, f"acquired/{f}", n, u)
+            (Path(f).stem, f"archive/acquired/{f}", n, u)
             for u, f, n in a.execute("select url, file, pages from got where status = 'ok' and file is not null")
         ]
         known = {f for (f,) in a.execute("select file from got where file is not null")}
@@ -71,7 +71,7 @@ def pdf_sources():
         try:
             with pymupdf.open(ACQ / "pdf" / f) as doc:
                 if 0 < doc.page_count <= 400:
-                    rows.append((sha12(ACQ / "pdf" / f), f"acquired/pdf/{f}", doc.page_count, None))
+                    rows.append((sha12(ACQ / "pdf" / f), f"archive/acquired/pdf/{f}", doc.page_count, None))
         except Exception:
             pass
     return rows
@@ -95,7 +95,20 @@ def folder_images(folders):
                 dst = ACQ / "img" / f"{k}{ext}"
                 if not dst.exists():
                     os.link(Path(root) / n, dst)
-                out.append((k, f"acquired/img/{k}{ext}", 1, None))
+                out.append((k, f"archive/acquired/img/{k}{ext}", 1, None))
+    return out
+
+
+def folder_pdfs(folders):
+    """(key, relative path, pages, None) of the readable pdfs of folders inside Layouts; they stay where they are until `place`."""
+    out = []
+    for d in folders:
+        for p in sorted(Path(d).rglob("*.pdf")):
+            try:
+                with pymupdf.open(p) as doc:
+                    out.append((sha12(p), str(p.resolve().relative_to(LAYOUTS.resolve())), doc.page_count, None))
+            except (pymupdf.FileDataError, pymupdf.EmptyFileError):
+                print("unreadable, not registered:", p, flush=True)
     return out
 
 
@@ -105,7 +118,7 @@ def img_sources(c):
     (ACQ / "img").mkdir(exist_ok=True)
     out = []
     for r in csv.DictReader(open(LENS / "got.csv")):
-        if r["file"] in skip:
+        if r["file"] in skip or r["cls"] not in ("hw", "filled"):  # pages without handwriting or fill are not ingested
             continue
         src = LENS / "got" / r["file"]
         if not src.exists():
@@ -114,19 +127,66 @@ def img_sources(c):
         dst = ACQ / "img" / f"{k}.jpg"
         if not dst.exists():
             os.link(src, dst)
-        out.append((k, f"acquired/img/{k}.jpg", 1, r["url"]))
+        out.append((k, f"archive/acquired/img/{k}.jpg", 1, r["url"]))
     return out
+
+
+def corpus_gaps(folders=()):
+    """(key, relative path, pages, lang) of the corpus files with no hw_det rows: plan documents, and pdf / jpg / png files of loose Layouts folders."""
+    with sqlite3.connect(f"file:{MANIFEST_DB}?mode=ro", uri=True) as m:
+        done = {h for (h,) in m.execute("select distinct hash from hw_det")}
+        rows = m.execute("select doc, new_path, pages, lang from plan").fetchall()
+    known = set(embstore.manifest().values())
+    out = []
+    for k, path, n, lg in rows:
+        if path.startswith(("pdf/", "jpg/")) and os.path.exists(LAYOUTS / path) and k not in done:
+            out.append((k if len(k) == 12 else sha12(LAYOUTS / path), path, n, lg))
+    for d in folders:
+        for root, _, names in os.walk(d):
+            for f in sorted(names):
+                if os.path.splitext(f)[1].lower() in (".pdf", ".jpg", ".jpeg", ".png"):
+                    p = Path(root) / f
+                    rel = str(p.resolve().relative_to(LAYOUTS.resolve()))
+                    if rel not in known:
+                        out.append((sha12(p), rel, None, None))
+    return [r for r in out if r[0] not in done]
+
+
+def register_gaps(folders=()):
+    """Corpus files without detections -> docs (origin `corpus`, state `new`); place leaves them where they are. -> {kind: added}."""
+    c = db()
+    have = {k for (k,) in c.execute("select key from docs")}
+    nxt = max(embstore.max_doc(), c.execute("select coalesce(max(doc), 0) from docs").fetchone()[0]) + 1
+    added = {"pdf": 0, "img": 0}
+    for k, path, n, lg in sorted(corpus_gaps(folders), key=lambda r: r[:2]):
+        if k in have:
+            continue
+        have.add(k)
+        kind = "pdf" if path.lower().endswith(".pdf") else "img"
+        if n is None:
+            try:
+                n = pymupdf.open(LAYOUTS / path).page_count if kind == "pdf" else 1
+            except (pymupdf.FileDataError, pymupdf.EmptyFileError):
+                n = 0  # broken file: select marks it unreadable
+        c.execute(
+            "insert into docs (key, kind, path, doc, pages, origin, lang, lang_src) values (?,?,?,?,?,?,?,?)",
+            (k, kind, path, nxt, n, "corpus", lg, "plan" if lg else None),
+        )
+        nxt += 1
+        added[kind] += 1
+    c.commit()
+    return added
 
 
 def register(folders=(), acquired=True):
     """New documents -> docs (state `new`) with ids above the largest; a content the corpus or the registry has is skipped. -> {kind: added}.
-    acquired=False: only the images of the folders (not the acquire downloads and Lens images)."""
+    acquired=False: only the pdfs and images of the folders (not the acquire downloads and Lens images)."""
     c = db()
     have = {k for (k,) in c.execute("select key from docs")} | corpus_hashes()
     nxt = max(embstore.max_doc(), c.execute("select coalesce(max(doc), 0) from docs").fetchone()[0]) + 1
     added = {"pdf": 0, "img": 0}
     for kind, rows in (
-        ("pdf", pdf_sources() if acquired else []),
+        ("pdf", (pdf_sources() if acquired else []) + folder_pdfs(folders)),
         ("img", (img_sources(c) if acquired else []) + folder_images(folders)),
     ):
         for k, path, n, url in sorted(rows, key=lambda r: r[0]):

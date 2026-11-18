@@ -36,5 +36,16 @@ def env(name, default, *legacy):
 ROOT = env("ROOT", "data", "DSPAGES_UVTM", "MULTILANG_ROOT", "HWDET_UVTM")
 CORPUS = env("CORPUS", ROOT / "corpus_collecting", "MULTILANG_CORPUS")
 LAYOUTS = env("LAYOUTS", ROOT / "Layouts", "MULTILANG_LAYOUTS", "HWDET_LAYOUTS")
-INFO = LAYOUTS / "archive" / "info"
+
+
+def corpus_folder(rel):
+    """Type of a corpus path: pdf/<type>/<file> or jpg/<type>/<file> -> <type>; any other path -> its first folder."""
+    a = rel.split("/")
+    return a[1] if a[0] in ("pdf", "jpg") and len(a) > 2 else a[0]
+
+
+def type_dirs(folder, layouts=LAYOUTS):
+    """The folders of a corpus type that exist: <layouts>/pdf/<type>, <layouts>/jpg/<type>."""
+    return [d for d in (Path(layouts) / "pdf" / folder, Path(layouts) / "jpg" / folder) if d.is_dir()]
+INFO = LAYOUTS / "info"
 HWDET_WEIGHTS = env("HWDET_WEIGHTS", "models/hwdet-s-1.0.0.pt")

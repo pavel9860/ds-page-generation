@@ -17,6 +17,7 @@ from .features import chosen, derive
 from .labels import sample
 from .maps import map_groups
 from .paths import LAYOUTS, MANIFEST_DB, MODEL, PARQUET, WORK, doc_paths
+from ..paths import corpus_folder
 
 
 def sample_jobs(n, cfg=CONFIG):
@@ -27,7 +28,7 @@ def sample_jobs(n, cfg=CONFIG):
         scan = {h for (h,) in db.execute("select doc from plan where cls = 'scan-like'")}
     D = D[~D.hash.isin(scan) & D["pic"].notna()].assign(path=lambda d: d.doc.map(doc_paths()))
     D = D[D.path.notna() & D.path.str.lower().str.endswith(".pdf")]
-    D = D.assign(top=D.path.str.replace(str(LAYOUTS) + "/", "", regex=False).str.split("/").str[0])
+    D = D.assign(top=D.path.str.replace(str(LAYOUTS) + "/", "", regex=False).map(corpus_folder))
     rng = np.random.default_rng(cfg.train.seed)
     per = max(n // D.top.nunique(), 20)
     P = (

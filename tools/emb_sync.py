@@ -3,7 +3,7 @@
   python tools/emb_sync.py check   # actual pages of every embedded document -> WORK/docs.parquet, counts of every kind of mismatch
 
 Whether the stored vectors are those of the pages they are filed under: tools/emb_check.py (a random sample embedded again on the Kaggle GPUs).
-Data goes to Layouts/archive/info/emb_sync (WORK). 2 workers for the page counts (the file's xref, no rendering)."""
+Data goes to Layouts/info/emb_sync (WORK). 2 workers for the page counts (the file's xref, no rendering)."""
 
 import argparse
 import sys
@@ -23,7 +23,7 @@ from pagetype.layouts import Layouts, load_manifest  # noqa: E402
 
 LAYOUTS = Path(PATHS.layouts)
 EMB = Path(PATHS.uvtm) / "emb_out"
-WORK = LAYOUTS / "archive" / "info" / "emb_sync"
+WORK = LAYOUTS / "info" / "emb_sync"
 pymupdf.TOOLS.mupdf_display_errors(False)
 
 

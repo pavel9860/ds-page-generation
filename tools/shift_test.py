@@ -150,7 +150,7 @@ def layouts(n, used, L0, workers, dropped):
 
     R = T.pages()
     Z = np.load(T.OUT / "aux" / "Z.npz")["Z"].astype(np.float32)  # the rows of T.pages()
-    kinds = {t: "form" for t in ("forms", "forms_clean")} | {t: "text" for t in ("text", "books_pdf", "magazines")}
+    kinds = {"forms": "form"} | {t: "text" for t in ("text", "books", "magazines")}
     R = R.assign(full=R.path.map(lambda p: str(LAYOUTS / p)), script=R.lang.map(script), kind=R.type.map(kinds))
     A = np.c_[np.ones(int(R.full.isin(used).sum())), Z[R.index[R.full.isin(used)]]]
     Ai = np.linalg.inv(A.T @ A + np.eye(A.shape[1]))
@@ -971,11 +971,14 @@ def stored(L):
         Path(m["path"]).stem.split("_")[0]: m["id"] for m in map(json.loads, open(D.EMB / "manifest.jsonl"))
     }  # file hash -> the embedding's document id
     at = {i: row.get((doc.get(Path(p).stem.split("_")[0], -1), int(pg))) for i, p, pg in zip(L.index, L.path, L.page)}
-    miss = [i for i, k in at.items() if k is None]
+    c = PAIRS / "chain_orig.npz"  # forms whose source is a translated form (not in the corpus): page 0 embedded by `embed`
+    chain = dict(zip((Path(n).name for n in np.load(c)["names"]), np.load(c)["Z"])) if c.exists() else {}
+    miss = [i for i, k in at.items() if k is None and Path(L.path[i]).name not in chain]
     if miss:
         raise RuntimeError(f"{len(miss)} layouts have no stored embedding: {miss[:20]}")
-    ks = [at[i] for i in L.index]
-    return dict(zip(L.index, head(DD.unit_rows(np.asarray(E[np.sort(ks)], np.float32)))[np.argsort(np.argsort(ks))]))
+    ks = [at[i] for i in L.index if at[i] is not None]
+    z = dict(zip([i for i in L.index if at[i] is not None], head(DD.unit_rows(np.asarray(E[np.sort(ks)], np.float32)))[np.argsort(np.argsort(ks))]))
+    return {i: z[i] if i in z else chain[Path(L.path[i]).name] for i in L.index}
 
 
 def table():

@@ -9,18 +9,20 @@ from pathlib import Path
 
 from .config import LANGDS as C
 from .realpages import parse_lang, text_layer_ok
+from ..paths import type_dirs
 
 
 def files_of(layouts, langs):
     """{lang: [path]} of the PDFs and images of the languages in every folder that is not junk."""
     by = {}
-    for d in sorted(os.listdir(layouts)):
-        if d in C.search_excluded or not (Path(layouts) / d).is_dir():
+    for d in sorted({t.name for root in ("pdf", "jpg") for t in (Path(layouts) / root).iterdir() if t.is_dir()}):
+        if d in C.search_excluded:
             continue
-        for f in os.listdir(Path(layouts) / d):
-            lang = parse_lang(f)
-            if lang in langs and f.lower().endswith((".pdf", ".png", ".jpg", ".jpeg")):
-                by.setdefault(lang, []).append(str(Path(layouts) / d / f))
+        for t in type_dirs(d, layouts):
+            for f in os.listdir(t):
+                lang = parse_lang(f)
+                if lang in langs and f.lower().endswith((".pdf", ".png", ".jpg", ".jpeg")):
+                    by.setdefault(lang, []).append(str(t / f))
     return by
 
 

@@ -5,7 +5,7 @@
 #   bash tools/seed_run.sh OUT [forms|hw|prev]      one line only (FORM_WORKERS=2: the forms line takes the Google worker of the finished texts line)
 cd "$(dirname "$0")/.."
 OUT=$1
-SEEDS=${DSPAGES_ROOT:?set DSPAGES_ROOT}/Layouts/archive/info/ds100k/seeds/${SEED_SET-v2}
+SEEDS=${DSPAGES_ROOT:?set DSPAGES_ROOT}/Layouts/info/ds100k/seeds/${SEED_SET-v2}
 export PYTHONPATH=src THREADS=2
 PY=.venv/bin/python
 EMBED="$PY tools/shift_test.py embed"

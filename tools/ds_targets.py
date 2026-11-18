@@ -36,6 +36,7 @@ PAGE_FILL, PIC = 0.6, 0.2  # fill of the whole page (margins included), pic insi
 
 KERNEL = r'''
 import glob, json, time, numpy as np, torch
+from dspages.paths import corpus_folder
 t0 = time.time()
 def log(*a):
     print(f"[{int(time.time() - t0)} s]", *a, flush=True)
@@ -280,7 +281,7 @@ def cmd_prep(_):
 
     P = pd.read_parquet(D.OUT / "pool.parquet", columns=["doc", "page", "scan", "hw", "text"])
     sp = pd.read_parquet(
-        S.M.LAYOUTS / "archive" / "info" / "scan_pct.parquet",
+        S.M.LAYOUTS / "info" / "scan_pct.parquet",
         columns=["doc", "page", "fill", "pic", "wx", "wy", "ww", "wh"],
     )
     R = P.merge(sp, on=["doc", "page"], how="left")
@@ -349,7 +350,7 @@ def pages():
     P = pd.read_parquet(D.OUT / "pool.parquet", columns=["doc", "page", "path", "h", "lang", "scan", "text", "hw"])
     R = P.iloc[np.load(OUT / "aux" / "Z.npz")["pool_i"]].reset_index(drop=True)
     sp = pd.read_parquet(
-        S.M.LAYOUTS / "archive" / "info" / "scan_pct.parquet", columns=["doc", "page", "fill", "pic", "wx", "wy", "ww"]
+        S.M.LAYOUTS / "info" / "scan_pct.parquet", columns=["doc", "page", "fill", "pic", "wx", "wy", "ww"]
     )
     n = len(R)
     R = R.merge(sp, on=["doc", "page"], how="left")
@@ -452,7 +453,7 @@ def cmd_scans(a):
     E = pd.read_csv(run_dir(a) / "existing.csv")
     E = E[E.scan].reset_index(drop=True)
     E["h"] = E.path.map(doc_hash)
-    T = pd.read_csv(S.M.LAYOUTS / "archive" / "info" / "cleaned_trace.tsv", sep="\t")  # tools/cleaned.py trace
+    T = pd.read_csv(S.M.LAYOUTS / "info" / "cleaned_trace.tsv", sep="\t")  # tools/cleaned.py trace
     done = set(
         zip(
             T.doc[T.verdict.isin(["clean", "warped"])],
@@ -462,7 +463,7 @@ def cmd_scans(a):
     checked = (
         np.array([k in done for k in zip(E.h, E.page)])
         | E.h.isin(T.doc[T.verdict.isin(["warped_doc", "moved"])])
-        | E.path.str.split("/").str[0].isin(DD.CLEAN_FOLDERS)
+        | E.path.map(corpus_folder).isin(DD.CLEAN_FOLDERS)
     )
     print(
         f"{len(E)} scan pages, {int(checked.sum())} already checked by the warp cleaning (cleaned_trace / clean folders)"

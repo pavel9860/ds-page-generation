@@ -18,7 +18,7 @@ from dspages.hand.config import PATHS
 LAYOUTS = Path(PATHS.layouts)
 EMB = Path(PATHS.uvtm) / "Labels" / "embedding" / "emb_out"
 HW = Path(PATHS.uvtm) / "Labels" / "hw_detection"
-INFO = LAYOUTS / "archive" / "info"
+INFO = LAYOUTS / "info"
 DB = LAYOUTS / "manifest.sqlite"
 DIM, SAMPLE = 1536, 500
 

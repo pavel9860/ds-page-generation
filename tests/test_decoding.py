@@ -13,7 +13,7 @@ from dspages.layout import legacy_tables as LT
 
 pytestmark = [needs_tables]
 
-TE = Path(f"{_P.ROOT}/Layouts/text/8759dd7000d8_te.pdf")
+TE = Path(f"{_P.ROOT}/Layouts/pdf/text/8759dd7000d8_te.pdf")
 corpus = pytest.mark.skipif(not TE.exists(), reason="corpus not mounted")
 
 
@@ -70,7 +70,7 @@ def test_bamini_reads_by_its_own_table():
 def test_polytonic_greek_letters_are_not_code_page_bytes():
     from dspages.hand import rare
 
-    bl, _ = rare.page_blocks(Path(f"{_P.ROOT}/Layouts/untyped_tmp/edadc5e6a4b4_el.pdf"), 1, "el")
+    bl, _ = rare.page_blocks(Path(f"{_P.ROOT}/Layouts/pdf/text/edadc5e6a4b4_el.pdf"), 1, "el")
     text = " ".join(b[1] for b in bl)
     assert text.startswith("Ὑπὲρ τοῦ ῥυσθῆναι ἡμᾶς ἀπὸ") and "Ή" not in text
 
@@ -83,7 +83,7 @@ def test_reference_font_names_the_conjuncts_of_a_wrong_map():
         pytest.skip("no Nikosh reference font")
     from dspages.hand import rare
 
-    bl, how = rare.page_blocks(Path(f"{_P.ROOT}/Layouts/forms_clean/9b2f223eb577_bn.pdf"), 3, "bn")
+    bl, how = rare.page_blocks(Path(f"{_P.ROOT}/Layouts/pdf/forms/9b2f223eb577_bn.pdf"), 3, "bn")
     text = " ".join(b[1] for b in bl)
     assert how == "text layer" and all(
         w in text for w in ("ব্যবসা", "প্রকাশ্য", "বিক্রি", "সংগ্রহ", "হস্তান্তর", "প্রমাণাদি", "প্রদানের")
@@ -95,6 +95,6 @@ def test_table_found_by_the_text_it_gives():
     from dspages.hand import rare
 
     bl, how = rare.page_blocks(
-        Path(f"{_P.ROOT}/Layouts/untyped_tmp/f3736ddd9105_mk.pdf"), 0, "mk"
+        Path(f"{_P.ROOT}/Layouts/pdf/forms/f3736ddd9105_mk.pdf"), 0, "mk"
     )  # MACCTimes: no table by its name
     assert how == "text layer", how

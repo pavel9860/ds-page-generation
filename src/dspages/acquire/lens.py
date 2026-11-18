@@ -373,7 +373,18 @@ def label(step):
             ["zip", "-q", "-0", "-j", "-m", "-r", str(W / "ds" / "unsorted.zip"), *map(str, (W / "ds").glob("*.jpg"))],
             check=True,
         )
-        kg("datasets", "create", "-p", str(W / "ds"), "-q")
+
+        def ready():
+            st = [sys.executable, "-W", "ignore", "-m", "kaggle", "datasets", "status", LABEL_DS]
+            return "ready" in subprocess.run(st, capture_output=True, text=True).stdout
+
+        if ready():  # a later run: a new version of the dataset
+            kg("datasets", "version", "-p", str(W / "ds"), "-m", "unsorted", "-q", "--delete-old-versions")
+            time.sleep(60)
+        else:
+            kg("datasets", "create", "-p", str(W / "ds"), "-q")
+        while not ready():  # the kernel gets no data while the dataset is processed
+            time.sleep(30)
         (W / "k").mkdir(exist_ok=True)
         (W / "k" / "run.py").write_text(LABEL_KERNEL)
         (W / "k" / "kernel-metadata.json").write_text(

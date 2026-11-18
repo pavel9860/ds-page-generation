@@ -8,6 +8,7 @@ from functools import cache, lru_cache
 
 from .config import VALUES as V
 from .paths import DATA as D
+from .paths import TABLES
 
 UNSPACED = {"th", "lo", "km", "my", "bo", "dz", "zh", "ja"}
 NATIVE_DIGITS = {
@@ -81,7 +82,7 @@ def script_of(text):
 @cache
 def clean_pool(lang, script=None):
     """Texts of the language fit to be written by hand (see the module doc); script"""
-    f = D / "langds/paras" / f"{lang}.json"
+    f = TABLES / "paras" / f"{lang}.json"
     if not f.exists():
         return ()
     d = json.loads(f.read_text())

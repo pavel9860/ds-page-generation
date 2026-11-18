@@ -18,7 +18,7 @@ import pandas as pd
 from . import cc, descr, fetch, lens, place
 from .paths import LAYOUTS, WORK
 
-AUX = LAYOUTS / "archive" / "info" / "ds100k"
+AUX = LAYOUTS / "info" / "ds100k"
 
 
 def space():

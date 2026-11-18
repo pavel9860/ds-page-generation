@@ -27,7 +27,7 @@ from dspages import paths as _P  # noqa: E402
 sys.path.insert(0, f"{_P.CORPUS}")
 
 LAYOUTS, EMB = F.LAYOUTS, F.EMB
-WORK = LAYOUTS / "archive" / "info" / "pages_1m"
+WORK = LAYOUTS / "info" / "pages_1m"
 NPZ = WORK / "npz"
 TOTAL = 1_000_000
 CLUSTERS = 1000
@@ -77,7 +77,7 @@ def cmd_select(_):
     E = np.load(EMB / "embeddings.npy", mmap_mode="r")
     man = {json.loads(l)["id"]: json.loads(l)["path"] for l in open(EMB / "manifest.jsonl")}
     D = (
-        pd.read_parquet(LAYOUTS / "archive/info/emb_sync/docs.parquet", columns=["doc", "actual"])
+        pd.read_parquet(LAYOUTS / "info/emb_sync/docs.parquet", columns=["doc", "actual"])
         .set_index("doc")
         .actual
     )
@@ -216,7 +216,7 @@ def cmd_build(a):
 
     global WORK, NPZ
     if a.work:
-        WORK = LAYOUTS / "archive" / "info" / a.work
+        WORK = LAYOUTS / "info" / a.work
         NPZ = WORK / "npz"
     F.WORKERS = a.workers
     first, base = a.first_shard, a.ds_base
@@ -286,7 +286,7 @@ if __name__ == "__main__":
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("select").set_defaults(f=cmd_select)
     bp = sub.add_parser("build")
-    bp.add_argument("--work", help="folder under Layouts/archive/info with select.parquet (default pages_1m)")
+    bp.add_argument("--work", help="folder under Layouts/info with select.parquet (default pages_1m)")
     bp.add_argument("--first-shard", type=int, default=0, help="number of the first shard file (pages_NNNN.npz)")
     bp.add_argument("--ds-base", type=int, default=0, help="number of the first dataset (pages-768x1024-<n>)")
     bp.add_argument("--workers", type=int, default=6)

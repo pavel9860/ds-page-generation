@@ -61,7 +61,8 @@ def main(workers):
     files = [
         (p, sub.split("/")[0], sub not in c.raster_only)
         for sub in c.sources
-        for p in sorted(glob.glob(os.path.join(LAYOUTS, sub, "**", "*"), recursive=True))
+        for root in ("pdf", "jpg")
+        for p in sorted(glob.glob(os.path.join(LAYOUTS, root, sub, "*")))
         if p.lower().endswith((".pdf",) + IMAGES)
     ]
     with ProcessPoolExecutor(workers) as pool, open(Paths().files, "w", encoding="utf-8") as f:

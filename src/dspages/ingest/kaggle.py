@@ -11,13 +11,13 @@ import time
 from pathlib import Path
 
 from ..fillpic.config import CONFIG
-from ..kaggle_api import api  # noqa: F401  (used by callers as <module>.api)
-from .paths import CC_ROOT, WORK
+from ..kaggle_api import api
+from .paths import CORPUS, WORK
 
 USER = CONFIG.kaggle.user
 DETECTOR = f"{USER}/{CONFIG.kaggle.detector_dataset}"
 WEIGHTS = f"{USER}/hwdet-yolo26s-weights"
-EMBED = CC_ROOT / "pagetype" / "embed_kaggle.py"
+EMBED = CORPUS / "pagetype" / "embed_kaggle.py"
 FILLPIC = Path(__file__).parents[1] / "fillpic" / "kernel.py"
 
 
@@ -47,7 +47,7 @@ def push(run, limit=0):
         print(k.dataset_create_new(str(meta), public=False, dir_mode="skip"))
     while True:  # a new dataset answers 403 until it has been processed
         try:
-            if len(k.dataset_list_files(ref).files) >= n:
+            if len(k.dataset_list_files(ref, page_size=1000).files) >= n:  # 20 per page by default
                 break
         except Exception:
             pass
@@ -57,7 +57,9 @@ def push(run, limit=0):
     d.mkdir(parents=True)
     env = f'import os\nos.environ["LIMIT"] = "{limit}"\n' if limit else ""
     (d / "run.py").write_text(
-        env + f"EMBED_SRC = {EMBED.read_text()!r}\n" + Path(__file__).with_name("kernel.py").read_text()
+        env
+        + f"EMBED_SRC = {EMBED.read_text()!r}\nBOXES_SRC = {Path(__file__).with_name('boxes.py').read_text()!r}\n"
+        + Path(__file__).with_name("kernel.py").read_text()
     )
     (d / "kernel-metadata.json").write_text(
         json.dumps(
@@ -139,6 +141,17 @@ def wait(run, hours=10):
         time.sleep(CONFIG.kaggle.poll_seconds)
 
 
+def shard_files(run):
+    return sorted((WORK / "npz" / run).glob("pages_*.npz"))
+
+
+def missing(run):
+    """What a complete output of the run lacks: "embeddings", shards without boxes or fill / pic."""
+    out = WORK / "out" / run
+    miss = [s.stem for s in shard_files(run) if not (out / "hw" / s.name).exists() or not (out / f"scan_pct_{s.name}").exists()]
+    return miss + ([] if (out / "embeddings.npy").exists() and (out / "ids.npy").exists() else ["embeddings"])
+
+
 def fetch(run):
     out = WORK / "out" / run
     shutil.rmtree(out, ignore_errors=True)
@@ -147,8 +160,6 @@ def fetch(run):
         subprocess.run(
             [sys.executable, "-m", "kaggle", "kernels", "output", x, "-p", str(out)], check=False, timeout=3600
         )
-    shards = sorted(p.stem for p in (WORK / "npz" / run).glob("pages_*.npz"))
-    miss = [s for s in shards if not (out / "hw" / f"{s}.npz").exists() or not (out / f"scan_pct_{s}.npz").exists()]
-    ok = (out / "embeddings.npy").exists() and (out / "ids.npy").exists() and not miss
-    print("output", out, "| complete" if ok else f"| INCOMPLETE: missing {miss} / embeddings")
-    return ok
+    miss = missing(run)
+    print("output", out, "| complete" if not miss else f"| INCOMPLETE: missing {miss}")
+    return not miss

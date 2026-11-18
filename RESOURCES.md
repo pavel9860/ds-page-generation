@@ -27,7 +27,7 @@ All the tables, dictionaries, models, libraries and data the code of `pages_gene
 
 ## Legacy-font tables
 
-`$LAYOUTS/archive/info/legacy/tables/` (`legacy_tables.TABLES`). See also its `README.md`.
+`src/dspages/layout/legacy_data/tables/` (`legacy_tables.TABLES`). See also its `README.md`.
 
 | file / dir | what | kind key in `decoders()` |
 |---|---|---|
@@ -85,9 +85,9 @@ Other files under `legacy/`:
 | resource | where | used by |
 |---|---|---|
 | wordfreq (42 languages: ar bg bn ... hi ... ru ta uk ur zh; no mr ne gu pa te kn ml si th ka hy) | pip | `legacy.lexicon`, `word_share`, `texts`, `langcheck` |
-| real paragraphs per language (small: hi 31 paragraphs, bn 6) | `$UVTM/handwriting/handwriting_detection/langds/paras/<lang>.json` (`legacy.PARAS`) | `char_lm`, `lexicon` fallback, `langs._paras` |
+| real paragraphs per language (small: hi 31 paragraphs, bn 6) | `src/dspages/multilang/tables/paras/<lang>.json` (`legacy.PARAS`) | `char_lm`, `lexicon` fallback, `langs._paras` |
 | ICU `libicuuc.so.78` | system | `layout.linebreak` |
-| language ID: `langid` (`langs`, `langcheck`), `langdetect` (`langcheck`), `lingua` (`hwdet.dettext`; not installed in this venv), `langstack.joblib` | pip / `archive/info` | |
+| language ID: `langid` (`langs`, `langcheck`), `langdetect` (`langcheck`), `lingua` (`hwdet.dettext`; not installed in this venv), `langstack.joblib` | pip / `info` | |
 | `ftfy` | pip | `langcheck` (mojibake) |
 | Faker (40.x) | pip | `hwdet.dettext` / `formfill` (names, dates, addresses per locale) |
 | line bank | `hwdet.linebank` | free-text form answers |
@@ -101,7 +101,7 @@ Other files under `legacy/`:
 | `~/.fonts`, `/usr/share/fonts`, `/usr/local/share/fonts` | | font sets (`refont.families`: the newest `head.fontRevision` per family wins; `RENAMED`) |
 | font index of `hwsynth` | `~/.cache/hwsynth/fonts` | `hwsynth.writer._index`, `translate.fonts_for` |
 | handwriting fonts | `hwsynth` | handwriting synthesis |
-| reference fonts (full files of fonts PDFs embed with wrong text maps) | `$UVTM/fonts_ref` (`DSPAGES_FONTS_REF`): Khmer OS (Debian fonts-khmeros, GPL), Lohit (Debian fonts-lohit-*, OFL), Nikosh, Kalpurush, SolaimanLipi (hmoazzem/bangla-fonts); sources in `legacy/downloads/fonts_ref_src`. Microsoft fonts (Mangal, Nirmala UI, Kokila, Iskoola Pota ...) are not redistributable: only from a licensed Windows | `layout.reffonts` |
+| reference fonts (full files of fonts PDFs embed with wrong text maps) | `src/dspages/layout/fonts_ref` (`DSPAGES_FONTS_REF` overrides it): Khmer OS (Debian fonts-khmeros, GPL), Lohit (Debian fonts-lohit-*, OFL), Nikosh, Kalpurush, SolaimanLipi (hmoazzem/bangla-fonts); sources in `legacy/downloads/fonts_ref_src`. Microsoft fonts (Mangal, Nirmala UI, Kokila, Iskoola Pota ...) are not redistributable: only from a licensed Windows | `layout.reffonts` |
 | `~/.cache/dspages/fonts.pkl` | | `refont` font cache |
 | fontTools (`head`, cmap, glyph outlines), uharfbuzz (shaping) | pip | `refont`, `reffonts`, `refext`, `langs` |
 | PyMuPDF `<1.28` (1.28 crashes with a double free on a broken structure tree) | pip | everywhere |
@@ -124,8 +124,8 @@ Other files under `legacy/`:
 |---|---|
 | `$LAYOUTS/manifest.sqlite` | the corpus manifest, with these tables: `files` (hash, path, ext), `plan` (doc, lang, type, pages ...), `fonts` (doc, font family key), `fonts_done`, `font_lang`, `docs`, `feats`, `labels`, `lang_*`, `scan_pct`, `hw_det`, `jpeg_grid` ... |
 | `$LAYOUTS/forms`, `forms_clean`, `archive/...` | the documents |
-| `$LAYOUTS/archive/info/` | per-tool outputs, including `form_fields.parquet` (one `fillable` result per form page), `ds100k/`, `pages_*`, `legacy/` |
-| `$LAYOUTS/archive/info/ds100k/shift/pairs/` | `shift_test pairs` (`PAIRS_DIR` overrides it): `layouts.csv`, `img/`, `tr/`, `forms_tr/`, `forms_*/forms_work` |
+| `$LAYOUTS/info/` | per-tool outputs, including `form_fields.parquet` (one `fillable` result per form page), `ds100k/`, `pages_*`, `legacy/` |
+| `$LAYOUTS/info/ds100k/shift/pairs/` | `shift_test pairs` (`PAIRS_DIR` overrides it): `layouts.csv`, `img/`, `tr/`, `forms_tr/`, `forms_*/forms_work` |
 | `$UVTM/tests/` | sample and check outputs (`pairs_sample100`, `forms_audit`, `legacy_label` ...) |
 | `$UVTM/handwriting/` | hwdet work (`HWDET_WORK`), `langds/` |
 | `corpus_collecting/` | crawl, `pagetype` (thumbs, `pack_npz`, embedding), `kindnet_data` |

@@ -28,7 +28,7 @@ from dspages.layout import legacy_tables as T
 from dspages.layout import refont as R
 
 LAYOUTS = os.environ.get("DSPAGES_LAYOUTS", f"{_P.ROOT}/Layouts")
-AUDIT_DIR = os.path.join(LAYOUTS, "archive", "info", "legacy", "audit")
+AUDIT_DIR = os.path.join(LAYOUTS, "archive", "legacy_audit")
 PAGES = 3
 MIN_LETTERS = 20  # a font with fewer letters on the page tells nothing
 PER_FAMILY = 20  # documents decoded per font family (every document for an anonymous name)

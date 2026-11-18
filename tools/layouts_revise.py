@@ -1,6 +1,6 @@
 """The corpus files as they are now against the manifest (Layouts/manifest.sqlite): files deleted, moved or renamed, files whose content changed
 (pages removed: the 12-hex hash of the name, sha256(bytes)[:12], no longer the content's). Scope: every folder of Layouts but archive/,
-plus archive/rejected. Data: Layouts/archive/info/layouts_revise (WORK).
+plus archive/rejected. Data: Layouts/info/layouts_revise (WORK).
 
   python tools/layouts_revise.py scan    # every file: size, content hash, name hash, pages -> WORK/scan.parquet; comparison with the manifest
                                          # -> WORK/diff.parquet + counts (read-only; resumable by path, size and mtime)
@@ -29,7 +29,7 @@ import pymupdf
 from dspages.hand.config import PATHS
 
 LAYOUTS = Path(PATHS.layouts)
-WORK = LAYOUTS / "archive" / "info" / "layouts_revise"
+WORK = LAYOUTS / "info" / "layouts_revise"
 SKIP = ("archive", "_staging")
 EXTRA = ("archive/rejected",)
 HEX = re.compile(r"^([0-9a-f]{12})(?![0-9a-f])")
@@ -199,7 +199,7 @@ def apply_moves(D):
     import json
 
     done = 0
-    with open(LAYOUTS / "archive" / "info" / "moves.jsonl", "a") as log:
+    with open(LAYOUTS / "info" / "moves.jsonl", "a") as log:
         for src, kept, stage in zip(D.src, D.kept, D.stage):
             s, t = LAYOUTS / src, LAYOUTS / DUPS / src
             if not s.exists() or not (LAYOUTS / kept).exists():
@@ -278,7 +278,7 @@ def cmd_manifest(_):
                 con.execute("update docs set paths=?, n_files=? where doc=?", (json.dumps(new), len(new), doc))
         have = {r[0] for r in con.execute("select hash from src_urls")}
         add = []
-        for r in map(json.loads, open(LAYOUTS / "archive" / "info" / "untyped_sources.jsonl")):
+        for r in map(json.loads, open(LAYOUTS / "info" / "untyped_sources.jsonl")):
             h = r["file"][:12]
             if r.get("url") and h not in have:
                 add.append((h, r["url"], r.get("origin"), r.get("lang"), r.get("arm"), r.get("run")))
@@ -301,7 +301,7 @@ def cmd_pages(_):
     from dspages.hand.config import PATHS as P
 
     emb = Path(P.uvtm) / "Labels" / "embedding" / "emb_out"
-    info = LAYOUTS / "archive" / "info"
+    info = LAYOUTS / "info"
     present = set(files())
     by_name = {}
     for p in sorted(present):

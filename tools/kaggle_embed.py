@@ -4,6 +4,7 @@ datasets) and downloads the output (embeddings.npy, ids.npy, shards.json) with t
   python tools/kaggle_embed.py <kernel> <out dir> <work dir> <dataset>:<files> ...      e.g. pavel9860/emb-fix out work pavel9860/pages-768x1024-14:2"""
 
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -25,7 +26,7 @@ def run(kernel, datasets, work, out, wait_h=4):
         got = {}
         for ref, n in datasets:
             try:
-                got[ref] = len(k.dataset_list_files(ref).files)
+                got[ref] = len(k.dataset_list_files(ref, page_size=100).files)
             except Exception:
                 got[ref] = 0
         if all(got[r] >= n for r, n in datasets):
@@ -47,6 +48,9 @@ def run(kernel, datasets, work, out, wait_h=4):
     shutil.rmtree(folder, ignore_errors=True)
     folder.mkdir(parents=True)
     shutil.copy(EMBED, folder / "embed_kaggle.py")
+    if os.environ.get("EMBED_BATCH"):  # the batch of this run, set in the kernel (Kaggle passes no environment)
+        f = folder / "embed_kaggle.py"
+        f.write_text(f'import os\nos.environ["EMBED_BATCH"] = "{os.environ["EMBED_BATCH"]}"\n' + f.read_text())
     (folder / "kernel-metadata.json").write_text(
         json.dumps(
             {

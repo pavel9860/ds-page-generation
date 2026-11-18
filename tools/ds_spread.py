@@ -50,7 +50,7 @@ OUT = D.OUT / "spread"
 AUX, FUSED = "pavel9860/ds-spread-aux", "pavel9860/ds-spread-fused"
 METHODS = ("hkm", "dbp", "fused_fps", "fused_hkm", "strat", "fused_knn", "fused_elim", "fused_herd", "emb_knn")
 EXTENT = ("hkm_extent", "fused_hkm_extent")
-TOPUP = M.LAYOUTS / "archive" / "info" / "pages_topup" / "lite_feats"
+TOPUP = M.LAYOUTS / "info" / "pages_topup" / "lite_feats"
 CHUNK, PARTS, SAMPLE, SUB = 400, 4, 200_000, 20_000
 FONT_DOCS, FONT_VAR = 100, 0.90
 

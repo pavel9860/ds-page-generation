@@ -1,7 +1,7 @@
 """Duplicates by the 1536-d page vectors (ds_border same: pages at k-NN distance 0, grouped): documents whose every page is a page of another
 document (a smaller or equal copy) go to archive/similar/dups like the copies of tools/layouts_revise.py (moves.jsonl stage dup_emb_subset,
 kept = the larger document, equal size: layouts_revise.rank); of the identical pages left, one page per group stays, the others leave the
-embedding rows, scan_pct and hw_det (the files stay). Data: Layouts/archive/info/emb_dedup (WORK).
+embedding rows, scan_pct and hw_det (the files stay). Data: Layouts/info/emb_dedup (WORK).
 
   plan    -> WORK/doc_moves.parquet (src, kept, stage), WORK/page_drops.parquet (doc, page, h, path, group); counts
   apply   one backup of the state before (<file>.bak: manifest.sqlite, emb_out embeddings.npy / ids.npy / manifest.jsonl, scan_pct.parquet,
@@ -34,7 +34,7 @@ BACKUP = [
     EMB / "embeddings.npy",
     EMB / "ids.npy",
     EMB / "manifest.jsonl",
-    LAYOUTS / "archive" / "info" / "scan_pct.parquet",
+    LAYOUTS / "info" / "scan_pct.parquet",
     LR.WORK / "dups.parquet",
 ]
 
@@ -106,7 +106,7 @@ def cmd_rows(_):
     del out, E
     os.replace(EMB / "embeddings.new.npy", EMB / "embeddings.npy")
     np.save(EMB / "ids.npy", ids[keep])
-    info = LAYOUTS / "archive" / "info"
+    info = LAYOUTS / "info"
     s = pd.read_parquet(info / "scan_pct.parquet")
     ks = ~pd.Series([(int(d), int(p)) in drop for d, p in zip(s.doc, s.page)], index=s.index)
     s[ks].to_parquet(info / "scan_pct.parquet")

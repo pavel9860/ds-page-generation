@@ -27,7 +27,7 @@ from dspages.fillpic.paths import LAYOUTS, MODEL  # noqa: E402
 from dspages.ingest import merge, registry  # noqa: E402
 from dspages.ingest.paths import WORK  # noqa: E402
 
-GEN = LAYOUTS / "generated"
+GEN = LAYOUTS / "jpg" / "generated"
 
 
 def hand_pages(run):

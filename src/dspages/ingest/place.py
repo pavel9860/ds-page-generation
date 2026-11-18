@@ -1,33 +1,13 @@
-"""Merged documents into the corpus folders. Type from the box counts of their pages (ds_metric.hw_class: hw = hw > 10 and print < 5, filled = hw > 2 and
-print > 10): half or more of the pages hw -> handwritten/, filled -> filled_forms/, anything else -> untyped_tmp/. Name <sha12>_<lang>.<ext> (corpus naming); the
-file is moved (never copied), emb_out manifest.jsonl, the registry and manifest.sqlite plan follow."""
+"""Merged documents into the corpus folders: <pdf|jpg>/<type>/<sha12>_<lang>.<ext>, the type from dspages.ingest.classify. The file is moved (never copied); emb_out
+manifest.jsonl, the registry and manifest.sqlite plan follow. Every document is committed on its own: a run that stops goes on from the next one."""
 
 import json
 import os
 import sqlite3
 
-import numpy as np
-
-from . import embstore
-from .config import SHARE  # noqa: F401
+from . import classify, embstore
 from .paths import ACQ_DB, EMB, LAYOUTS, MANIFEST_DB
 from .registry import db
-
-FOLDER = {"hw": "handwritten", "filled": "filled_forms", None: "untyped_tmp"}
-TYPE = {"hw": "handwritten", "filled": "filled_forms", None: "_untyped"}
-
-
-def page_class(hw, text):
-    return np.where((hw > 10) & (text < 5), 2, np.where((hw > 2) & (text > 10), 1, 0))
-
-
-def doc_class(rows, pages):
-    """'hw' / 'filled' / None from [(hw, text)] of the pages of a document."""
-    if not rows:
-        return None
-    k = page_class(np.array([r[0] for r in rows]), np.array([r[1] for r in rows]))
-    n = max(pages, len(rows))
-    return "hw" if (k == 2).sum() >= SHARE * n else "filled" if (k == 1).sum() >= SHARE * n else None
 
 
 def scan_pages():
@@ -38,22 +18,38 @@ def scan_pages():
         }
 
 
+def moved(key, path):
+    """The file of a document: `path`, or where a run that stopped between the move and its commit left it."""
+    if (LAYOUTS / path).exists():
+        return path
+    ext = os.path.splitext(path)[1].lower()
+    return str(next(LAYOUTS.glob(f"{'pdf' if ext == '.pdf' else 'jpg'}/*/{key}_*{ext}")).relative_to(LAYOUTS))
+
+
 def place():
     """-> {folder: documents}."""
     c = db()
     embstore.backup(("manifest.jsonl",))
     scans = scan_pages()
     man = embstore.manifest()
-    done, out = {}, {}
+    out = {}
+    rows = [
+        (d, k, kind, moved(k, p), *rest)
+        for d, k, kind, p, *rest in c.execute(
+            "select doc, key, kind, path, pages, lang, lang_src from docs where state = 'merged' and origin != 'corpus'"
+        ).fetchall()
+    ]
+    types = classify.doc_types({r[0]: r[3] for r in rows})
+    missing = [r[3] for r in rows if r[0] not in types]
+    assert not missing, f"{len(missing)} merged documents have no embedded page, e.g. {missing[:3]}"
     with sqlite3.connect(MANIFEST_DB, timeout=600) as m:
-        for doc, key, kind, path, pages, lang, src in c.execute(
-            "select doc, key, kind, path, pages, lang, lang_src from docs where state = 'merged'"
-        ).fetchall():
-            cls = doc_class(m.execute("select hw, text from hw_det where doc = ?", (doc,)).fetchall(), pages)
+        for doc, key, kind, path, pages, lang, src in rows:
+            typ = types[doc]
             ext = os.path.splitext(path)[1].lower()
-            rel = f"{FOLDER[cls]}/{key}_{lang or 'unknown'}{ext}"
+            rel = f"{'pdf' if ext == '.pdf' else 'jpg'}/{typ}/{key}_{lang or 'unknown'}{ext}"
             dst = LAYOUTS / rel
-            if not dst.exists():
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            if path != rel:
                 os.replace(LAYOUTS / path, dst)
             n, s = scans.get(key, (1, 1))
             scan = kind == "img" or s >= 0.5 * n
@@ -63,7 +59,7 @@ def place():
                 (
                     key,
                     "scans" if scan else "docs",
-                    TYPE[cls],
+                    typ,
                     lang,
                     f"ingest_{src}",
                     "scan-like" if scan else "text",
@@ -72,14 +68,14 @@ def place():
                     pages,
                     dst.stat().st_size / 1e6,
                     lang,
-                    FOLDER[cls],
+                    typ,
                 ),
             )
             c.execute("update docs set path = ?, state = 'placed' where doc = ?", (rel, doc))
-            done[doc] = rel
-            out[FOLDER[cls]] = out.get(FOLDER[cls], 0) + 1
-    c.commit()
-    keep = {**man, **done}
+            m.commit()
+            c.commit()
+            out[typ] = out.get(typ, 0) + 1
+    keep = {**man, **{d: p for d, p in c.execute("select doc, path from docs where state = 'placed'") if d in man}}
     tmp = EMB / "manifest.jsonl.new"
     with open(tmp, "w") as fh:
         fh.writelines(json.dumps({"id": d, "path": p}) + "\n" for d, p in sorted(keep.items()))

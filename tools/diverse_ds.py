@@ -1,5 +1,5 @@
 """Diverse page set from the corpus (dspages.curate): pool of embedded pages, scores, per-size plan of what to take, fill, check and
-download. Data goes to Layouts/archive/info/diverse (OUT), never to the repo.
+download. Data goes to Layouts/info/diverse (OUT), never to the repo.
 
   pool    emb_out (SigLIP 2 page embeddings of pages 0 / 1, manifest.jsonl) + doc_types (labels; new documents: by embedding) +
           manifest plan (language, pages, scan class) ->
@@ -16,7 +16,7 @@ download. Data goes to Layouts/archive/info/diverse (OUT), never to the repo.
   export  the check lists of a plan as full-resolution jpgs: archive/<N>k_warp_check, archive/<N>k_filled_check (+ index.csv)
   render  full-resolution page images of a csv (columns k, path, page) for a review: OUT_DIR/batch_NNN/{<k>.jpg, in.json}
 
-Reviews (filled forms): Layouts/archive/info/filled_review/{candidates.csv, batch_*/out.json (10-page sheets),
+Reviews (filled forms): Layouts/info/filled_review/{candidates.csv, batch_*/out.json (10-page sheets),
 recheck/batch_*/out.json (full resolution)}: {"<k>": [label, bad]}; a full-resolution label wins.
 
 python tools/diverse_ds.py pool | geom | score
@@ -41,9 +41,10 @@ import pandas as pd
 from dspages import curate as C
 from dspages.hand import corpus
 from dspages.hand.config import PATHS
+from dspages.paths import corpus_folder
 
 UV = Path(PATHS.uvtm)
-INFO = Path(PATHS.layouts) / "archive" / "info"
+INFO = Path(PATHS.layouts) / "info"
 OUT = INFO / "diverse"
 REVIEW = INFO / "filled_review"
 MODEL = "google/siglip2-base-patch16-naflex"  # text tower of the page embeddings (pooled half, [0:768])
@@ -60,7 +61,7 @@ def docs_table():
     row, or a picture)."""
     dt = pd.DataFrame([json.loads(l) for l in open(UV / "emb_out" / "manifest.jsonl")]).rename(columns={"id": "doc"})
     dt = dt.drop_duplicates("path")  # a path embedded twice (two runs): the first id
-    dt["folder"] = dt.path.map(lambda p: "/".join(p.split("/")[:2]) if p.startswith("archive/") else p.split("/")[0])
+    dt["folder"] = dt.path.map(lambda p: "/".join(p.split("/")[:2]) if p.startswith("archive/") else corpus_folder(p))
     dt = dt[
         (dt.folder == "archive/rejected") | ~dt.path.str.startswith(("archive/", "_"))
     ].copy()  # Layouts without the archive, but its rejected
