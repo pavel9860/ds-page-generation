@@ -1294,6 +1294,8 @@ LINE_OVERLAP, CHAR_MARGIN = (
     0.5,
     2.0,
 )  # pdfminer's LAParams: a glyph joins a line it overlaps by half the smaller height, within 2 widths of its neighbour
+UNREAD_OK = contextvars.ContextVar("UNREAD_OK", default=False)  # True: a page with a real text layer (TEXT_LAYER_WORDS words) and unread outlines reads as its text layer
+TEXT_LAYER_WORDS = 50
 PATH_READ = os.path.join(
     CACHE, "tables", "paths_read.json"
 )  # {"<stem>_<page>": {"glyphs", "texts"}}: the agents' decided readings of the path lines (legacy_evidence)
@@ -1379,6 +1381,8 @@ def path_lines(page):
     if not read and page.parent.name and os.path.exists(side):
         read = json.load(open(side, encoding="utf-8")).get(str(page.number))
     if not read or read["glyphs"] != [len(l) for l in lines]:
+        if UNREAD_OK.get() and len(page.get_text("words")) >= TEXT_LAYER_WORDS:
+            return []
         raise LookupError(f"text drawn as paths not read: {key}")
     out = []
     for line, text in zip(lines, read["texts"]):

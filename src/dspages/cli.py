@@ -143,7 +143,7 @@ def _render(i, saved, dt):
     o = make_sample(_rng(i, "render"), desc, surf, sample_preset(_W["P"], _W["plan"][i]))
     io.save(
         _path("render", i),
-        {k: o[k] for k in ("flat", "warped", "grid2d", "grid3d", "mask")},
+        {k: o[k] for k in ("flat", "warped", "grid2d", "grid3d", "mask", "cross") if k in o},
         None,
         *_shown("render", i, o),
     )

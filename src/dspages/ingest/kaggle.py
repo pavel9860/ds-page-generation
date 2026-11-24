@@ -21,12 +21,17 @@ EMBED = CORPUS / "pagetype" / "embed_kaggle.py"
 FILLPIC = Path(__file__).parents[1] / "fillpic" / "kernel.py"
 
 
+def slug(run):
+    """Kaggle slugs take letters, digits and hyphens only."""
+    return run.replace("_", "-")
+
+
 def dataset(run):
-    return f"{USER}/ingest-{run}"
+    return f"{USER}/ingest-{slug(run)}"
 
 
 def kernel(run):
-    return f"{USER}/ingest-{run}-kernel"
+    return f"{USER}/ingest-{slug(run)}-kernel"
 
 
 def push(run, limit=0):
@@ -44,7 +49,9 @@ def push(run, limit=0):
     n = len(list(src.glob("pages_*.npz")))
     exists = any(x.ref == ref for x in k.dataset_list(mine=True, search=ref.split("/")[1]))
     if not exists:
-        print(k.dataset_create_new(str(meta), public=False, dir_mode="skip"))
+        res = k.dataset_create_new(str(meta), public=False, dir_mode="skip")
+        print(res, flush=True)
+        assert not getattr(res, "error", None), f"dataset {ref} not created: {res.error}"
     while True:  # a new dataset answers 403 until it has been processed
         try:
             if len(k.dataset_list_files(ref, page_size=1000).files) >= n:  # 20 per page by default
@@ -87,7 +94,7 @@ def push(run, limit=0):
 
 
 def pct_kernel(run):
-    return f"{USER}/ingest-{run}-pct"
+    return f"{USER}/ingest-{slug(run)}-pct"
 
 
 def push_pct(run, k, ref):

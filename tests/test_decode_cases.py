@@ -1,7 +1,7 @@
 """Decoding on real corpus pages, by case: the text the reader (dspages.hand.texts.page_lines) gives for a page must hold words checked by hand against the
 page, and must not hold the garbage a wrong decode gives. Known defects are strict xfails (a fix turns them into failures to be moved up). Pages that
 must not be decoded: they keep their typed codes, or the reader stops (LookupError), or the page reads as no text / garbled (hand.rare.page_blocks).
-Skipped where the corpus is not mounted; the garbled cases ask Google Translate (dspages.ingest.lang.garbled)."""
+Skipped where the corpus is not mounted; the garbled cases use dspages.ingest.lang.garbled (local: symbol-character share)."""
 
 import json
 from pathlib import Path
@@ -134,7 +134,7 @@ def test_scanned_page_has_no_text():
 
 MISSED = pytest.mark.xfail(
     strict=True,
-    reason="garbled (Google Translate, word counts): Google transliterates the garbage, the word counts stay comparable",
+    reason="garbled (symbol-character share): the decoded garbage is made of ordinary letters",
 )
 
 

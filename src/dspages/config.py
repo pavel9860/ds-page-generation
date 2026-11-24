@@ -192,10 +192,15 @@ def _fx(prob, **params):
 
 @dataclass(frozen=True)
 class GridCfg:
-    fine_mm: float = 2.5
-    heavy_every: int = 4
-    fine_width_mm: float = 0.254  # 3 px at 300 dpi
-    heavy_width_mm: float = 0.508
+    """The printed grid page (grid_102x144.pdf): A4, one line width, centred on the sheet."""
+
+    pitch_mm: float = 1.96  # 198 x 280.3 mm span / (101, 143) cells
+    width_mm: float = 0.169  # 0.48 pt stroke = 2 px at 300 dpi
+    dot_gain_mm: float = 0.04  # the printer's ink spread: drawn lines are this much wider than the pdf's (photos: line ~2.7 px FWHM)
+    cols: int = 102  # vertical lines (crossings across)
+    rows: int = 144  # horizontal lines (crossings down)
+    overshoot_mm: float = 1.0  # a line runs this far past its outermost crossing
+    slip_mm: float = 1.0  # the printer's shift of the grid on the sheet, per axis, +- (the white margin is 5 +- 2 mm)
 
 
 @dataclass(frozen=True)
@@ -435,7 +440,6 @@ class LayoutCfg:
         "sheet_music",
     )  # folders of Paths.layouts the listing takes
     raster_only: tuple = ("certificates", "sheet_music")  # folders whose PDFs are never restyled, only rasterized
-    use_all: tuple = ("unknown",)  # groups taking all their raster pages, outside script_mix
     rotate180_prob: float = 0.3  # pages (any kind) turned half a circle, at the end of the layout
     grid_prob: float = 0.0  # printed grid page instead of the manifest entry
     grid: GridCfg = GridCfg()
@@ -501,8 +505,9 @@ class LightCfg:
 
 @dataclass(frozen=True)
 class RenderCfg:
-    background: str = "texture"  # "black" or "texture"
-    black_prob: float = 0.2  # black background share under "texture"
+    background: str = "texture"  # "black", "texture" or "gray" (one plain table)
+    black_prob: float = 0.2  # black background share under "texture" or "gray"
+    gray_level: tuple = (0.18, 0.32)  # table level (display, 0..1) of "gray"; the v2 grid photos: mean 40 / 255 lit and shaded
     camera: CameraCfg = CameraCfg()
     light: LightCfg = LightCfg()
     effects: dict = field(
@@ -542,7 +547,37 @@ def _demo():
     return Preset("demo", layout=lay, geometry=geo, render=ren)
 
 
-PRESETS = {"demo": _demo(), "full": Preset("full")}
+def _grid_effects():
+    """Camera of the v2 grid photos (100 photos measured): the page's lit level fixed by auto exposure (0.83 +- 0.02
+    display), sharpness nearly constant, ISO noise 1.5 times the old default, strong shading (page 5th percentile 0.82)."""
+    e = dict(RenderCfg().effects)
+    e["exposure"] = _fx(1.0, ev=(0.0, 0.0), gamma=(0.95, 1.05), page_level=(0.85, 0.89))
+    e["defocus"] = _fx(1.0, coc_px=(0.3, 0.5))
+    e["motion_blur"] = _fx(0.0, length_px=(2.0, 6.0))
+    e["vignetting"] = _fx(1.0, strength=(0.15, 0.4))
+    e["iso_noise"] = _fx(1.0, iso=(400.0, 800.0))
+    return e
+
+
+def _grid():
+    """Printed A4 grid pages (102 x 144 crossings, 1.96 mm) photographed at the real photos' scale (22 px pitch at the centre)."""
+    px = (2688, 3800)
+    lay = replace(LayoutCfg(), page_px=px, grid_prob=1.0, rotate180_prob=0.0)
+    return Preset(
+        "grid",
+        layout=lay,
+        geometry=GeometryCfg(mesh=(px[0] // 4, px[1] // 4)),
+        render=RenderCfg(
+            background="gray",
+            black_prob=0.0,
+            camera=CameraCfg(fill=(0.88, 0.96), dist_mm=(255.0, 300.0), roll_deg=(-3.0, 3.0), max_tilt_deg=12.0),
+            light=LightCfg(ambient=(0.02, 0.1)),
+            effects=_grid_effects(),
+        ),
+    )
+
+
+PRESETS = {"demo": _demo(), "full": Preset("full"), "grid": _grid()}
 
 
 def get_preset(name: str, **overrides) -> Preset:

@@ -104,13 +104,13 @@ def languages(texts, n, as_is=False):
     return quota
 
 
-def usable(t, repeats=False):
+def usable(t, repeats=False, script=True):
     """The passage is real text of its language: script, no scrambled text layer, no repeated lines, no table of numbers cut out of its table.
     A verified (Google-translated) text comes from no PDF layer, and the Latin names and codes Google keeps do not count against its script."""
     v = t.get("verified")
     if (
         (t["lang"] in NO_TEXT_LAYER and not v)
-        or not script_ok(re.sub("[A-Za-z]", "", t["text"]) if v else t["text"], t["lang"])
+        or (script and not script_ok(re.sub("[A-Za-z]", "", t["text"]) if v else t["text"], t["lang"]))
         or (garbled(t["text"]) and not v)
     ):
         return False
@@ -131,7 +131,7 @@ def load_texts(files, repeats=False):
         for line in open(f):
             t = json.loads(line)
             key = {" ".join(t["text"].split())[k : k + 60] for k in (0, 200, 500) if len(t["text"]) > k + 60}
-            if key & seen and not repeats or not usable(t, repeats):  # a seed set (repeats) keeps every passage
+            if not repeats and (key & seen or not usable(t)):  # a seed set (repeats) keeps every passage: they were checked when read
                 continue
             seen |= key
             t["script"] = text_script(t["text"])

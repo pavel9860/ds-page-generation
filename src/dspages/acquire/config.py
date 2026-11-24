@@ -11,7 +11,8 @@ CHARS = 600
 MAX_PAGES = 400
 
 # lens
-PORT = 8765
+PORT = 8790
+PER_SEED = 2 # images downloaded per query
 
 # urlmodel
 BUCKETS = 1 << 20

@@ -59,12 +59,13 @@ def base(rng, tone=None):
     return np.clip((t[None, None] + tex[..., None]) * shade[..., None], 0, 1).astype(np.float32)
 
 
-def hline(img, y, x0, x1, col, th, a=0.9):
-    """Anti-aliased faint line with a slight wobble of its tone, y in px."""
+def _line(img, y, x0, x1, col, th, a, vertical):
+    """Anti-aliased faint line with a slight wobble of its tone, y in px: a row y of img from x0 to x1, or (vertical) a column x from y0 to y1.
+    The vertical line is drawn in place on its columns: no copy of the sheet."""
     if not DRAW:
         return
-    h = img.shape[0]
-    x1 = min(x1, img.shape[1])
+    h = img.shape[1] if vertical else img.shape[0]
+    x1 = min(x1, img.shape[0] if vertical else img.shape[1])
     y0 = int(np.floor(y - th / 2))
     n = int(x1 - x0)
     if n <= 0:
@@ -81,16 +82,16 @@ def hline(img, y, x0, x1, col, th, a=0.9):
         if 0 <= yy < h:
             cover = np.clip(min(yy + 1, y + th / 2) - max(yy, y - th / 2), 0, 1)
             m = np.clip(cover * a * wob, 0, 1)[:, None]
-            img[yy, int(x0) : int(x1)] = img[yy, int(x0) : int(x1)] * (1 - m) + np.asarray(col) * m
+            seg = img[int(x0) : int(x1), yy] if vertical else img[yy, int(x0) : int(x1)]
+            seg[:] = seg * (1 - m) + np.asarray(col) * m
+
+
+def hline(img, y, x0, x1, col, th, a=0.9):
+    _line(img, y, x0, x1, col, th, a, False)
 
 
 def vline(img, x, y0, y1, col, th, a=0.9):
-    if not DRAW:
-        return
-    t = img.transpose(1, 0, 2)
-    t2 = np.ascontiguousarray(t)
-    hline(t2, x, y0, y1, col, th, a)
-    img[:] = t2.transpose(1, 0, 2)
+    _line(img, x, y0, y1, col, th, a, True)
 
 
 def jitter_col(rng, col):

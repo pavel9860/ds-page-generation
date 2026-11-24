@@ -343,6 +343,7 @@ def passage(job):
     alignment and columns of the page."""
     c, seed = job
     rng = random.Random(seed)
+    legacy.UNREAD_OK.set(bool(c.get("unread_ok")))  # a seed page with a text layer and unread outlines reads as its layer
     legacy.LANG.set(c["lang"])  # legacy-font runs are decoded by the tables / glyph shapes of layout.legacy
     try:
         pdf = fitz.open(c["path"])
@@ -356,18 +357,21 @@ def passage(job):
         for pg in pages[:4]:
             bl = blocks_of(pdf[pg], c["kind"] == "poem")
             loose = c.get("layout")  # a page of seed layouts: lines, list items and headings are a page too
-            starts = [i for i, b in enumerate(bl) if (loose or b[0] in ("h", "p", "v")) and not b[1][:1].islower()]
+            starts = [i for i, b in enumerate(bl) if loose or b[0] in ("h", "p", "v")]
             if not starts or not (loose or any(b[0] in ("p", "v") for b in bl)):
                 continue
             heads = [i for i in starts if bl[i][0] == "h"]
-            s0 = rng.choice(heads if heads and rng.random() < 0.4 else starts)
-            cut = rng.choice((1500, 2500, 4000, 6000))
+            s0 = starts[0] if c.get("from_top") else rng.choice(heads if heads and rng.random() < 0.4 else starts)  # a seed page: its own top, not a random block
+            cut = c.get("cut") or rng.choice((1500, 2500, 4000, 6000))  # a given length (hw page capacity) or a random one
             items, size, text = [], 0, ""
             for q in range(
                 pg, min(pg + c.get("follow", 4), n)
             ):  # the passage goes on over the next pages until a page can be filled
                 if q > pg:
-                    bl = blocks_of(pdf[q], c["kind"] == "poem")
+                    try:
+                        bl = blocks_of(pdf[q], c["kind"] == "poem")
+                    except LookupError:  # a next page whose text drawn as paths is not known: the passage ends before it
+                        break
                     s = next((i for i, b in enumerate(bl) if loose or b[0] in ("h", "p", "v")), None)
                     if s is None:
                         break

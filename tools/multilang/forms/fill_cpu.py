@@ -32,7 +32,10 @@ def main():
     meta = json.loads((src / "meta.json").read_text())
     items = [it for f in sorted(src.glob("in_*.json")) for it in json.loads(f.read_text())]
     items = random.Random(a.random).sample(items, min(a.n, len(items))) if a.random is not None else items[: a.n]
-    answers, prov = FF.fill_forms(items, meta, out / "used_lines.json")
+    unread = sum(1 for it in items for b in it["boxes"] if b.get("label") and "label_en" not in b)
+    if unread:  # formfill.labels_en would ask the HTTP endpoint, one request per form (429: hours): the labels are translated in batches first
+        raise SystemExit(f"{unread} labels have no label_en: run  python tools/seed_texts.py labels OUT  (batched browser translation) first")
+    answers, prov = FF.fill_forms(items, meta)
     (out / "answers.json").write_text(json.dumps(answers, ensure_ascii=False))
     (out / "provenance.json").write_text(json.dumps(prov, ensure_ascii=False))
     print(
@@ -41,7 +44,6 @@ def main():
         sum(len(it["boxes"]) for it in items),
         "fields;",
         FF.repeats(answers),
-        FF.closeness(items, answers, prov),
     )
     if not a.no_render:
         jobs = [(f, meta[f], ans, str(out / f"{meta[f]['lang']}_{f}.jpg")) for f, ans in answers.items()]

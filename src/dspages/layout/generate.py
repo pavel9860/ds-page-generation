@@ -8,7 +8,7 @@ from ..config import Preset
 from . import paper
 from .config import INK_BORDER  # noqa: F401
 from .content import SCAN_MAX_SIDE, bbox, content_mask
-from .grid import crossings, grid_page
+from .grid import crossings, dims, grid_page, origin_mm
 from .sources import is_pdf, raster_page
 from .template import draw_sheet, sheet_layout
 
@@ -74,15 +74,12 @@ def make_layout(rng, entry, P: Preset, fonts, spread=False, font_pt=None):
     )
     desc = dict(size=(pw, ph), ppm=ppm, entry=entry)
     if rng.random() < c.grid_prob:
-        m = rng.uniform(*c.margin_frac)
-        mx, my = round(m * pw), round(m * ph)
-        desc.update(kind="grid", margin=(mx, my), ink=(mx / pw, my / ph, 1 - mx / pw, 1 - my / ph))
-        meta.update(
-            kind="grid",
-            margin=float(m),
-            fill=1.0,
-            crossings_mm=crossings((pw - 2 * mx) / ppm, (ph - 2 * my) / ppm, c.grid) + [mx / ppm, my / ppm],
-        )
+        o = origin_mm(c.sheet_mm, c.grid, rng.uniform(-c.grid.slip_mm, c.grid.slip_mm, 2))
+        sw, sh = c.sheet_mm
+        ext = [(n - 1) * c.grid.pitch_mm + c.grid.overshoot_mm for n in dims(c.sheet_mm, c.grid)]
+        x0, y0 = (v - c.grid.overshoot_mm for v in o)
+        desc.update(kind="grid", origin=o, ink=(x0 / sw, y0 / sh, (o[0] + ext[0]) / sw, (o[1] + ext[1]) / sh))
+        meta.update(kind="grid", margin=float(x0 / sw), fill=1.0, crossings_mm=crossings(o, c.sheet_mm, c.grid))
     elif entry["kind"] == "raster":
         x, y, w, h = entry["window"]
         k = min(1.0, SCAN_MAX_SIDE / max(w, h)) if is_pdf(entry) else 1.0
@@ -131,9 +128,7 @@ def draw_layout(desc, s, P: Preset):
     pw, ph = (round(v * s) for v in desc["size"])
     ppm = desc["ppm"] * s
     if desc["kind"] == "grid":
-        mx, my = (round(v * s) for v in desc["margin"])
-        gray = np.full((ph, pw), 255, np.uint8)
-        gray[my : ph - my, mx : pw - mx] = grid_page(pw - 2 * mx, ph - 2 * my, ppm, c.grid)
+        gray = grid_page(pw, ph, c.sheet_mm, desc["origin"], c.grid)
     elif desc["kind"] == "raster":
         gray, _ = _raster_sheet(desc["entry"], pw, ph, c, desc["image"])
     else:

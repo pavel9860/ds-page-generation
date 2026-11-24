@@ -18,13 +18,15 @@ def line_pitch(prints):
     return float(np.percentile(gaps, 30)) if gaps else 14.0
 
 
-def writing_height(prints, page_h, rng: random.Random):
-    """Font height in px of the handwriting on a printed page of height `page_h`"""
+def writing_height(prints, page_h, rng: random.Random, spots=()):
+    """Font height in px of the handwriting on a printed page of height `page_h`; with the form's `spots`, no taller than the typical field
+    (a ruled page with few printed lines would otherwise be written lines high)"""
     pitch = line_pitch(prints)
     h = rng.uniform(*PAGE.pitch_share) * pitch
     if h < PAGE.min_hw * page_h:
         h = PAGE.min_hw * page_h * (1 + rng.uniform(0, PAGE.min_jitter))
-    return min(h, PAGE.max_hw * page_h)
+    room = [s["box"][3] - s["box"][1] for s in spots if "cells" not in s]
+    return min(h, PAGE.max_hw * page_h, PAGE.field_share * float(np.median(room)) if room else np.inf)
 
 
 class FontHand(Hand):

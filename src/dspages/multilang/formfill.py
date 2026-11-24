@@ -19,7 +19,7 @@ def script_of(lang):
     from hwsynth.scripts import text_script
 
     bank = LB.load(L.alias.get(lang, lang))
-    votes = Counter(s for t in bank.lines if (s := text_script(t)) != "Common")  # digits and punctuation tell no script
+    votes = Counter(s for t in (bank.lines if bank else ()) if (s := text_script(t)) != "Common")  # digits and punctuation tell no script; no bank: none
     return votes.most_common(1)[0][0] if votes else None
 
 

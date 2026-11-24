@@ -10,12 +10,13 @@ All the tables, dictionaries, models, libraries and data the code of `pages_gene
 |---|---|---|
 | text of a PDF page (lines, words, paragraphs, legacy fonts decoded) | `dspages.hand.texts.page_lines` / `page_words` / `page_paragraphs` / `blocks_of`, read inside `legacy.language(lang)` | `page.get_text(...)` of your own, `hwdet.translate.lines` / `paragraphs` (these only forward to `texts`) |
 | garbled (pairs) | `rare.translated` / `seed_texts.form`: more than `rare.LOST` (50 %) of the blocks' `<p id>` tags lost in the whole-page translation (`seed_texts.whole`, `keyed`) | |
-| does a page's text layer read clean | `dspages.hand.rare.page_blocks` -> `how`; garbled = `dspages.ingest.lang.garbled` (Google Translate through the browser, source auto-detected: a word count (ICU word breaks) outside 0.5-2x the input's; no answer raises). The only garbled test. | dictionaries, word lists, LID thresholds |
+| does a page's text layer read clean | `dspages.hand.rare.page_blocks` -> `how`; garbled = `dspages.ingest.lang.garbled` (local: a lone surrogate, no letters, or `MAX_JUNK` (0.3) of the characters symbol / private-use / replacement). The only garbled test. | dictionaries, word lists, LID thresholds |
 | how much a text reads as a language | `legacy.lexicon(lang)` (wordfreq Zipf, else the words of `PARAS`) and `legacy_fit.char_lm(lang)` (character trigram, Witten-Bell on `PARAS`) | |
 | script of a character or text | `hwsynth.scripts.script` / `text_script` | |
 | letters with their marks (regex) | `regex` `(?:\p{L}\p{M}*)`, grapheme clusters `\X` | `re` `[^\W\d_]` (it cuts Indic words at every vowel sign) |
 | line breaking | `dspages.layout.linebreak.breaks` (ICU UAX #14) | |
 | legacy-font decode | `legacy_tables.decode` / `run` / `decoders()`, chosen per document and font by `legacy.table_for`, else the shape fit `legacy.font_tables` | |
+| layout selection | `python -m dspages.ingest.select head | pick [--n 100000]`: table `selection` of `$LAYOUTS/info/manifest.sqlite`; the 16-d head is data: `$LAYOUTS/info/select/head.pt`. Scope filters are all in the data: `cleaned_trace` (verdicts warped / warped_doc / dup / clean / moved; `python tools/cleaned.py flag <check folder>` writes a hand-judged check folder into it), `scan_pct`, `hw_det`. | |
 | Kaggle API | `dspages.kaggle_api.api()` | |
 | farthest-first pick | `dspages.ingest.litefeat.farthest_first` | |
 | D-optimal pick | `tools/shift_test.py d_optimal` | |

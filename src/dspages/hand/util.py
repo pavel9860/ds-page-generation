@@ -13,10 +13,12 @@ MIN_XH, MAX_XH = (
     3.4,
 )  # x-height of the writing [mm]; 3.0 mm is about 2.1% of the page height word height at 1024 px (hwdet rejects pages under 14)
 LEADERS = re.compile(r"[.…·_\-–—=~*|]{3,}")
+LIGATURES = re.compile("[\ufb00-\ufb06]")  # ff fi fl ffi ffl st: a handwriting font often lacks them (a ligature is drawn in another hand)
 COMMON = ("Common", "Inherited", "Unknown", None)
 
 
 def clean(text):
+    text = LIGATURES.sub(lambda m: unicodedata.normalize("NFKC", m.group()), text)
     text = LEADERS.sub(" ", unicodedata.normalize("NFC", text))  # dotted leaders and rules of forms
     return re.sub(r"\s+", " ", "".join(c for c in text if c.isprintable() or c == " ")).strip()
 

@@ -1,7 +1,8 @@
 """Tunable numbers of this package, one section per module."""
 
 # lang
-COMPARABLE = (0.5, 2.0)  # garbled: the English translation's word count / the input's outside this range
+
+MAX_JUNK = 0.3  # garbled: share of symbol / private-use / replacement characters from which a text is broken
 
 # litefeat
 GRID = (8, 6)  # rows x columns of the density grids

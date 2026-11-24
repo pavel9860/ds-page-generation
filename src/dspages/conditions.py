@@ -95,51 +95,35 @@ def _counts(w, n):
     return k
 
 
-def entry_pools(P: Preset, manifest):
-    """Per script group: manifest indices of its pages (restyled and raster)."""
-    pools = {g: [] for g, _ in P.layout.script_mix}
-    for i, e in enumerate(manifest):
-        pools.setdefault(script(e, P.layout.scripts), []).append(i)
-    return pools
-
-
 def open_scale(c):
     """Size of an open book's page on its sheet relative to the same page on a whole sheet: half the landscape sheet."""
     return c.sheet_mm[1] / 2 / c.sheet_mm[0]
 
 
 def plan(P: Preset, n, seed, manifest):
-    """Up to n sample specs with exact factor marginals, script groups included. Groups of use_all take all their
-    pages; script_mix shares the rest of n. Pages are never repeated: a group short of pages stays under its quota,
-    its samples dropped. Open books (a landscape spread, the spine across the width) take restyled pages only: a group
-    short of them trades its open combos for other combos of groups with restyled pages to spare. Restyled pages get a
+    """min(n, pages of the manifest) sample specs with exact factor marginals: every manifest page at most once, no
+    script quota or other filter (the manifest is the selection). Open books (a landscape spread, the spine across the
+    width) take restyled pages only: when there are fewer of them than open combos, the rest take the combo of a random closed
+    one. Restyled pages get a
     body size (font_pt) spread evenly over font_pt, open books over open_font_pt, by the rank of their own (open book
     pages on half the sheet): every page as near its source size as the even spread allows. Book pages bend with the
     spine on the long side (bend direction over the whole range)."""
     rng = np.random.default_rng(seed)
     c = P.layout
-    pools = entry_pools(P, manifest)
-    whole = {g: len(pools[g]) for g in c.use_all if pools.get(g)}
-    rest = max(0, n - sum(whole.values()))
-    share = [(g, w) for g, w in c.script_mix if g not in whole and pools.get(g)]
-    wsum = sum(w for _, w in share)
-    mix = tuple((g, float(v)) for g, v in whole.items()) + tuple((g, rest * w / wsum) for g, w in share)
-    cols = {k: _exact(rng, v, n) for k, v in (*factors(P).items(), ("script", mix))}
-    rows = {g: np.flatnonzero(np.array(cols["script"]) == g)[: len(pools[g])] for g, _ in mix}
-    entry = np.full(n, -1)
-    refont = {g: sum(manifest[e]["kind"] == "refont" for e in pools[g]) for g in rows}
+    n = min(n, len(manifest))
+    cols = {k: _exact(rng, v, n) for k, v in factors(P).items()}
+    perm = rng.permutation(len(manifest))[:n].astype(int)
+    restyled = np.array([manifest[e]["kind"] == "refont" for e in perm])
     opened = np.array([cb[0] == "open" for cb in cols["combo"]])
-    excess = [i for g, idx in rows.items() for i in idx[opened[idx]][refont[g] :]]
-    room = [i for g, idx in rows.items() for i in idx[~opened[idx]][: max(refont[g] - opened[idx].sum(), 0)]]
-    for a, b in zip(excess, rng.permutation(room)):
-        cols["combo"][a], cols["combo"][b] = cols["combo"][b], cols["combo"][a]
+    excess = np.flatnonzero(opened)[restyled.sum() :]
+    for a, b in zip(excess, rng.choice(np.flatnonzero(~opened), len(excess))):
+        cols["combo"][a] = cols["combo"][b]
     opened = np.array([cb[0] == "open" for cb in cols["combo"]])
-    for g, idx in rows.items():
-        perm = rng.permutation(pools[g]).astype(int)
-        o = perm[[manifest[e]["kind"] == "refont" for e in perm]][: opened[idx].sum()]
-        e = perm[~np.isin(perm, o)][: (~opened[idx]).sum()]
-        entry[idx[opened[idx]][: len(o)]] = o
-        entry[idx[~opened[idx]][: len(e)]] = e
+    o = perm[restyled][: opened.sum()]
+    entry = np.empty(n, int)
+    entry[opened] = o
+    entry[~opened] = rng.permutation(perm[~np.isin(perm, o)])
+    cols["script"] = [script(manifest[e], c.scripts) for e in entry]
     t, F = _bend_cdf(P.geometry)
     font = np.full(n, np.nan)
     for sel, (lo, hi), k in ((opened, c.open_font_pt, open_scale(c)), (~opened, c.font_pt, 1.0)):

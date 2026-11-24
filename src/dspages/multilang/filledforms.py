@@ -8,6 +8,7 @@ from pathlib import Path
 
 from PIL import Image
 
+from dspages.layout import legacy
 from dspages.pagegen import forms
 from dspages.pagegen.hand import writing_height
 
@@ -23,7 +24,7 @@ def spots(path, page, lang, seed=0, form=None):
     cfg = replace(Config(), long_side=1754)
     rng = random.Random(f"{seed}{path}{page}")
     form = form or forms.render_form(path, page, cfg, lang=lang)
-    height = writing_height(form.prints, form.img.shape[0], rng)
+    height = writing_height(form.prints, form.img.shape[0], rng, form.spots)
     pool = load(cfg)
     sample = " ".join(random.Random(1).sample(pool.get(lang, ["x"]), min(6, len(pool.get(lang, ["x"])))))
     return form, height, forms.capacity(form, height, sample, cfg, rng), rng
@@ -45,7 +46,14 @@ def prep_one(job):
     import cv2
 
     path, page, lang, work, seed = job
-    form, height, caps, rng = spots(path, page, lang, seed)
+    legacy.UNREAD_OK.set(True)  # a form page with a real text layer and unread outlines (a logo, bullets) reads as its layer
+    try:
+        form, height, caps, rng = spots(path, page, lang, seed)
+    except LookupError as e:  # the page's text is drawn as outlines nobody has read (legacy.path_lines): its labels are not known
+        if "paths not read" not in str(e):
+            raise
+        print("skipped, text drawn as paths not read:", path, page, flush=True)
+        return None
     x0, y0 = 0, 0
     img = form.img.copy()
     shown = []
@@ -131,13 +139,14 @@ def fill_window(fid, m, answers, v, path=None):
     import cv2
 
     cv2.setNumThreads(1)
+    legacy.UNREAD_OK.set(True)
     from .detlayouts import lines
 
     page = int(m["page"])
     cfg = replace(Config(), long_side=1754)
     rng = random.Random(f"{m['path']}{page}{m['lang']}{v}")
     form = forms.render_form(path or m["path"], page, cfg, lang=m["lang"])
-    height = writing_height(form.prints, form.img.shape[0], random.Random(f"row{m['path']}{page}"))
+    height = writing_height(form.prints, form.img.shape[0], random.Random(f"row{m['path']}{page}"), form.spots)
     chars_of = m["chars"] if isinstance(m["chars"], list) else json.loads(m["chars"])
     values = [None] * len(form.spots)
     for k, text in answers.items():

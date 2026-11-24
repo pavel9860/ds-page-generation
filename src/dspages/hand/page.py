@@ -8,6 +8,7 @@ import re
 
 import hwsynth as H
 import numpy as np
+import regex
 from hwsynth.page import smudge
 from hwsynth.pen import Pen, render
 from hwsynth.scripts import text_script
@@ -137,6 +138,16 @@ def choose_size(plan, pp, w, items, scr):
     return xh, 1
 
 
+def break_long(t, n):
+    """Words of more than n graphemes split into pieces of n: the writer carries a word longer than the line on to the next line instead of
+    writing it past the edge and over the other lines."""
+    out = []
+    for w in t.split(" "):
+        g = regex.findall(r"\X", w)
+        out += ["".join(g[i : i + n]) for i in range(0, len(g), n)] if len(g) > n else [w]
+    return " ".join(out)
+
+
 def layout(plan, items, w, pp, xh, st, rng, mult):
     """Strokes, words, line count of the items written at x-height xh. An item may carry `gap` (blank lines before it, as in the source);
     a cols item is blocks side by side. Returns (strokes, words, lines, meta, n_want, xh, line_of, line height)."""
@@ -223,6 +234,7 @@ def layout(plan, items, w, pp, xh, st, rng, mult):
             if left < 1:
                 break
             t = trim(t, int(1.25 * left * cpl))
+            t = break_long(t, max(4, int(0.8 * cpl * wid / wfull * xh / size)))
             w.p["size"] = size
             lay = w.lines(t, wid, lh if pp.pitch else None)
             while (

@@ -1,6 +1,6 @@
 """Two ways to fill the open points of a ds_targets run RUN (gap targets, scans to replace) with real pages:
 
-  lens   queries RUN [--n N] | seeds DIR.. | serve | worker | agent      Google Lens visual search (hw / filled pages), driven by a Haiku agent in the in-app browser
+  lens   queries [--per-gap 1] | seeds DIR.. | serve | worker | agent      Google Lens visual search (hw / filled pages), one page script in the in-app browser
   cc     train | sample | descr | cands RUN | fetch | place RUN   Common Crawl pdfs: link + description (first pages' text) -> ds_head space, ranked by the open points; download, placement
   status                                                   counts of the downloads
 
@@ -32,14 +32,11 @@ def main():
     ap = argparse.ArgumentParser(prog="dspages.acquire")
     sp = ap.add_subparsers(dest="cmd", required=True)
     L = sp.add_parser("lens").add_subparsers(dest="step", required=True)
-    q = L.add_parser("queries")
-    q.add_argument("run", type=Path, nargs="?")
-    q.add_argument("--n", type=int, default=3000, help="without RUN: query pages (half hw, half filled)")
+    L.add_parser("queries").add_argument("--per-gap", type=int, default=1, help="query pages per gap of the selection")
     L.add_parser("seeds").add_argument("dirs", type=Path, nargs="+")
     for n in ("serve", "agent"):
         L.add_parser(n)
-    L.add_parser("worker").add_argument("--unsorted", action="store_true", help="download only, no box detection")
-    L.add_parser("label").add_argument("do", choices=("push", "fetch"), help="got/unsorted box counts on Kaggle")
+    L.add_parser("worker")
     C = sp.add_parser("cc").add_subparsers(dest="step", required=True)
     C.add_parser("train").add_argument("--r", type=float, default=None, help="radius for the held-out hit rate")
     C.add_parser("sample").add_argument("--n", type=int, default=300_000, help="index rows")
@@ -54,12 +51,11 @@ def main():
     a = ap.parse_args()
     if a.cmd == "lens":
         {
-            "queries": lambda: lens.queries(a.run, a.n),
+            "queries": lambda: lens.queries(a.per_gap),
             "seeds": lambda: lens.seeds(a.dirs),
             "serve": lens.serve,
-            "worker": lambda: lens.worker(a.unsorted),
+            "worker": lens.worker,
             "agent": lens.agent,
-            "label": lambda: lens.label(a.do),
         }[a.step]()
     elif a.cmd == "cc":
         if a.step == "train":

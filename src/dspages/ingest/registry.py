@@ -5,13 +5,15 @@ Sources: the kept downloads of dspages.acquire (acquired/pdf) and the Lens image
 import csv
 import hashlib
 import os
+import re
 import sqlite3
 from pathlib import Path
 
+import numpy as np
 import pymupdf
 
 from . import embstore
-from .paths import ACQ, ACQ_DB, DB, LAYOUTS, LENS, MANIFEST_DB, WORK
+from .paths import ACQ, ACQ_DB, DB, EMB, LAYOUTS, LENS, MANIFEST_DB, WORK
 
 SCHEMA = """
 create table if not exists docs (key text primary key, kind text, path text, doc int unique, pages int, picked int, src text, origin text,
@@ -117,7 +119,7 @@ def img_sources(c):
     skip = {f for (f,) in c.execute("select file from excluded")}
     out = []
     for r in csv.DictReader(open(LENS / "got.csv")) if (LENS / "got.csv").exists() else []:
-        if r["file"] in skip or r["cls"] not in ("hw", "filled"):  # pages without handwriting or fill are not ingested
+        if r["file"] in skip:
             continue
         src = LENS / "got" / r["file"]
         if not src.exists():
@@ -131,11 +133,20 @@ def img_sources(c):
     return out
 
 
-def corpus_gaps(folders=()):
-    """(key, relative path, pages, lang) of the corpus files with no hw_det rows: plan documents, and pdf / jpg / png files of loose Layouts folders."""
+def complete_pages(m):
+    """(name hash, page) with embedding, hw_det and scan_pct rows: a page image named <hash>[_<lang>][_p<page>] of these needs nothing."""
+    name = {d: Path(p).stem[:12] for d, p in embstore.manifest().items()}
+    emb = {(name[d], p) for d, p in np.load(EMB / "ids.npy").tolist() if d in name}
+    return emb & set(m.execute("select hash, page from hw_det")) & set(m.execute("select hash, page from scan_pct"))
+
+
+def corpus_gaps(folders=(), pdfs=True):
+    """(key, relative path, pages, lang) of the corpus files with no hw_det rows: plan documents, and pdf / jpg / png files of loose Layouts folders
+    (pdfs=False: images only; an image whose page is complete is skipped)."""
     with sqlite3.connect(f"file:{MANIFEST_DB}?mode=ro", uri=True) as m:
         done = {h for (h,) in m.execute("select distinct hash from hw_det")}
         rows = m.execute("select doc, new_path, pages, lang from plan").fetchall()
+        full = complete_pages(m) if folders else set()
     known = set(embstore.manifest().values())
     out = []
     for k, path, n, lg in rows:
@@ -144,7 +155,10 @@ def corpus_gaps(folders=()):
     for d in folders:
         for root, _, names in os.walk(d):
             for f in sorted(names):
-                if os.path.splitext(f)[1].lower() in (".pdf", ".jpg", ".jpeg", ".png"):
+                if os.path.splitext(f)[1].lower() in ((".pdf",) if pdfs else ()) + (".jpg", ".jpeg", ".png"):
+                    m = re.match(r"([0-9a-f]{12})(?:_[a-z]{2,3})?(?:_p(\d+))?\.", f)
+                    if m and (m[1], int(m[2] or 0)) in full:
+                        continue
                     p = Path(root) / f
                     rel = str(p.resolve().relative_to(LAYOUTS.resolve()))
                     if rel not in known:
@@ -152,13 +166,13 @@ def corpus_gaps(folders=()):
     return [r for r in out if r[0] not in done]
 
 
-def register_gaps(folders=()):
+def register_gaps(folders=(), pdfs=True):
     """Corpus files without detections -> docs (origin `corpus`, state `new`); place leaves them where they are. -> {kind: added}."""
     c = db()
     have = {k for (k,) in c.execute("select key from docs")}
     nxt = max(embstore.max_doc(), c.execute("select coalesce(max(doc), 0) from docs").fetchone()[0]) + 1
     added = {"pdf": 0, "img": 0}
-    for k, path, n, lg in sorted(corpus_gaps(folders), key=lambda r: r[:2]):
+    for k, path, n, lg in sorted(corpus_gaps(folders, pdfs), key=lambda r: r[:2]):
         if k in have:
             continue
         have.add(k)

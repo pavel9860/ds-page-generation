@@ -14,3 +14,4 @@ SHADOW_BIAS_MM = 0.6
 PLAIN_PAPER_PROB = 0.05
 PLAIN_GRAY_PROB = 0.05
 TONE_LEVELS = 4096
+CROSS_DEPTH_MM = 1.0  # a crossing deeper than the z-buffer by more is hidden by a fold

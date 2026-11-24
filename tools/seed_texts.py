@@ -8,6 +8,8 @@ tools/seed_run.sh runs both, the page generators and the embedding.
 
 import argparse
 import json
+import os
+import random
 import re
 import sys
 import time
@@ -15,6 +17,7 @@ from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -93,12 +96,11 @@ def _google(text, tl, sl):
         o = webdriver.ChromeOptions()
         import atexit
         import os
-        import shutil
         import tempfile
 
-        for p in Path(tempfile.gettempdir()).glob("gtprofile_*"):  # profiles of ended processes (a pool worker exits without atexit)
-            if not Path(f"/proc/{p.name.split('_')[1]}").exists():
-                shutil.rmtree(p, ignore_errors=True)
+        import gt_run as G
+
+        G.reap(tempfile.gettempdir())  # browsers and profiles of ended processes (a pool worker exits without atexit)
         for a in (
             "--headless=new",
             "--no-sandbox",
@@ -131,11 +133,11 @@ def _ask(d, text, tl, sl):
     d.execute_script(G.SET, text)
     last, stable, t0 = "", 0, time.time()
     while time.time() - t0 < 60:
-        time.sleep(0.25)
+        time.sleep(0.1)
         t = d.execute_script(G.GET)
         stable = stable + 1 if t and t == last else 0
         last = t
-        if stable >= 8:  # 2 s unchanged (Google refines a long text in steps)
+        if stable >= (20 if len(text) > 1500 else 5):  # 2 s (0.5 s for a short text) unchanged: Google refines a long text in steps
             return t
     return None
 
@@ -143,11 +145,39 @@ def _ask(d, text, tl, sl):
 GT.lines = tagged_lines  # rare.translated and form() translate whole tagged texts
 
 
+CAP_P = [0, 0.05, 0.25, 0.5, 0.75, 0.95, 1]
+CAP_CHARS = [300, 361, 592, 757, 1124, 1649, 2500]  # characters a handwritten page holds: percentiles of plan.set_geometry's _cap (100 rows, English)
+
+
+def cut(path, page):
+    """The text length a handwritten page needs, drawn from the measured capacities of the pages (the same page always gets the same length)."""
+    return int(1.1 * np.interp(random.Random(f"{path}{page}").random(), CAP_P, CAP_CHARS))
+
+
+def load_done(f):
+    """{(path, page): text} of the texts kept in the jsonl f (one text per line, appended as made). A last line torn by a kill is dropped, and the
+    file is made whole (written aside, then swapped in) so that the next append starts on a new line."""
+    done, whole = {}, []
+    if not f.exists():
+        return done
+    for x in f.read_text().splitlines():
+        try:
+            t = json.loads(x)
+        except json.JSONDecodeError:
+            continue
+        done[(t["path"], t["page"])] = t
+        whole.append(x + "\n")
+    if not f.read_text().endswith("\n"):
+        f.with_suffix(".tmp").write_text("".join(whole))
+        f.with_suffix(".tmp").replace(f)
+    return done
+
+
 def text(job):
     """(path, page, lang, src) -> the passage of a seed layout, translated into lang when src is set; None when it cannot be read or translated."""
     path, page, lang, src = job
     if not src:
-        t = P.passage((path, page, lang, 4))
+        t = P.passage((path, page, lang, 4, cut(path, page)))
         if not t:
             print(lang, path, page, "dropped: native passage fails the text filter", flush=True)
         return t
@@ -239,30 +269,48 @@ def form(job):
     return str(pdf), 0, lang
 
 
+def english_labels(work):
+    """box['label_en'] of every prepared form (work/in_*.json): the unique labels translated in big batches by the browser (dspages.multilang.formfill
+    would ask the HTTP endpoint, one request per form, and wait out its 429s for hours)."""
+    files = sorted(Path(work).glob("in_*.json"))
+    items = {f: json.loads(f.read_text()) for f in files}
+    todo = sorted({b["label"] for it in items.values() for i in it for b in i["boxes"] if b.get("label") and "label_en" not in b})
+    got = dict(zip(todo, tagged_lines(todo, "en"))) if todo else {}
+    for f, it in items.items():
+        for i in it:
+            for b in i["boxes"]:
+                if "label_en" not in b:
+                    b["label_en"] = (got.get(b["label"]) or "") if b.get("label") else ""
+        f.with_suffix(".tmp").write_text(json.dumps(it, ensure_ascii=False))
+        f.with_suffix(".tmp").replace(f)
+    print("labels translated:", len(todo), "unique,", sum(len(i["boxes"]) for it in items.values() for i in it), "boxes", flush=True)
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("what", choices=["texts", "forms"])
+    ap.add_argument("what", choices=["texts", "forms", "labels"])
     ap.add_argument("out")
     ap.add_argument("--workers", type=int, default=1)
     a = ap.parse_args()
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
+    if a.what == "labels":
+        return english_labels(out / "forms_work")
     rows = lambda n: list(pd.read_csv(P.OUT / f"{n}.csv").fillna("").itertuples(index=False))
     with ProcessPoolExecutor(a.workers) as ex:
         if a.what == "texts":
             for n in ("hw", "notes"):
                 f = P.OUT / f"{n}.jsonl"
-                done = (
-                    {(t["path"], t["page"], t["lang"]): t for t in map(json.loads, f.read_text().splitlines())}
-                    if f.exists()
-                    else {}
-                )
+                done = load_done(f)
                 S = rows(n)
-                todo = [r for r in S if (r.path, int(r.page), r.lang) not in done]
+                todo = [r for r in S if (r.path, int(r.page)) not in done]
                 for i, (r, t) in enumerate(zip(todo, ex.map(text, [(r.path, r.page, r.lang, r.src) for r in todo])), 1):
                     if t:
-                        done[(r.path, int(r.page), r.lang)] = t
-                        f.write_text("".join(json.dumps(v, ensure_ascii=False) + "\n" for v in done.values()))
+                        done[(r.path, int(r.page))] = t
+                        with open(f, "a") as o:  # one line per text, on disk at once: a kill loses at most the line in the write
+                            o.write(json.dumps(t, ensure_ascii=False) + "\n")
+                            o.flush()
+                            os.fsync(o.fileno())
                     print(n, i, "of", len(todo), "done", len(done), flush=True)
         else:
             S = sorted(rows("filled"), key=lambda r: r.lang)  # a worker takes a run of rows of the same languages

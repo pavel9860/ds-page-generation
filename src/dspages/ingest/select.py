@@ -1,0 +1,386 @@
+"""Layout selection: N real pages spread evenly over the 16-d page space, borders included (farthest-point sampling under caps).
+
+Scope: page fill > PAGE_FILL, pic < PIC, not warped, not a copy of another page (cleaned_trace: warped, warped_doc, dup), not a maps / blueprints / receipts file.
+Space: head trained on the page kind labels and on the hw class of the box counts (HEAD, in the data folder Layouts/info/select).
+Rules: at most CAPS pages per group; every language gets LANG_MIN pages first; a scan must be DIGITAL_BONUS x farther than a digital page to be taken before it.
+Result: table `selection` of manifest.sqlite (pick order, path, page, groups).
+Gaps: the GAPS points between neighbouring selected pages that lie farthest from every in-scope page, spread apart; what the corpus lacks most.
+Table `selection_gaps`: distance to the nearest page, its 3 nearest pages, their type / language / hw class vote, the 16-d point.
+
+Extension: `extend` takes EXTEND digital-born pages (a text layer, no handwriting yet, not selected) nearest to the gap points and to the border of the
+selection (its pages with the largest 10-NN distance), PER_TARGET each, to be written by hand where the gap is large (moves a page far) or filled in where it is small (moves it little); the pages lie around the gap, so the edited page can land in it. Table `extension`.
+
+python -m dspages.ingest.select head | pick [--n 100000] | gaps | extend"""
+
+import argparse
+import json
+import re
+import sqlite3
+import time
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+from .paths import INFO
+
+HEAD = INFO / "select" / "head.pt"  # data (trained weights), not code
+LABELS = INFO.parents[1] / "Labels" / "labelset"
+EMB = INFO / "emb_out"
+MANIFEST = INFO / "manifest.sqlite"
+PAGE_FILL, PIC, DIGITAL_BONUS = 0.6, 0.2, 1.6
+OUT_TYPES = ("maps", "blueprints", "receipts")
+N = 100_000  # pages of the selection; the caps below are for 200 000 and scale with it
+CAPS = {"scan": 20_000, "generated": 10_000, "hw": 20_000, "filled": 20_000}
+LANG_MIN = 1000  # every language first gets this many pages (all it has when fewer)
+DIM, BATCH, TAU, STEPS, ROUND = 16, 512, 0.1, 3000, 100
+GAPS, GAP_POOL = 1000, 20_000
+EXTEND, PER_TARGET, BORDER, DOC_MAX = 10_000, 5, 1000, 2
+AROUND = 2.0  # pages within this multiple of the gap size count as around it
+POOL = {"fill": ("forms",), "hw": ("text", "books")}  # edits by page type: filling moves a page less than writing it by hand
+HW_NAMES = np.array(["none", "filled", "hw"])
+
+
+def log(*a):
+    print(time.strftime("%H:%M:%S"), *a, flush=True)
+
+
+def hw_class(hw, text):
+    """0 none, 1 filled (hw > 2, text > 10), 2 hw (hw > 10, text < 5)."""
+    return np.where((hw > 10) & (text < 5), 2, np.where((hw > 2) & (text > 10), 1, 0)).astype(np.int8)
+
+
+def page_fill(s):
+    """Filled share of the whole page: window fill x the part of the window on the page."""
+    ox = np.clip(s.wx + s.ww, 0, 1) - np.clip(s.wx, 0, 1)
+    oy = np.clip(s.wy + s.wh, 0, 1) - np.clip(s.wy, 0, 1)
+    return s.fill * ox * oy
+
+
+def pages():
+    """Every embedded page in embedding order: row, doc, page, path, h, type, lang, scan, generated, hw class, in scope."""
+    ids = np.load(EMB / "ids.npy")
+    P = pd.DataFrame({"row": np.arange(len(ids)), "doc": ids[:, 0], "page": ids[:, 1]})
+    M = pd.DataFrame([json.loads(x) for x in open(EMB / "manifest.jsonl")]).rename(columns={"id": "doc"})
+    M["h"] = M.path.map(lambda p: Path(p).name[:12])
+    P = P.merge(M, on="doc", how="left", validate="m:1")
+    assert P.path.notna().all(), "embedded pages without a manifest path"
+    with sqlite3.connect(f"file:{MANIFEST}?mode=ro", uri=True) as db:
+        plan = pd.read_sql("select doc h, type, lang, cls from plan", db).drop_duplicates("h").set_index("h")
+        box = pd.read_sql("select doc, page, text, hw from hw_det", db)
+        bad = pd.read_sql("select doc h, page, verdict from cleaned_trace where verdict in ('warped', 'warped_doc', 'dup')", db)
+    s = pd.read_parquet(INFO / "scan_pct.parquet", columns=["doc", "page", "fill", "pic", "wx", "wy", "ww", "wh"])
+    P = P.join(plan, on="h").merge(box, on=["doc", "page"], how="left").merge(s, on=["doc", "page"], how="left")
+    assert len(P) == len(ids), "page tables hold repeated pages"
+    P = P.sort_values("row", ignore_index=True)
+    P["lang"] = P.lang.fillna("unknown")
+    P["type"] = P.type.fillna("_untyped")
+    P["generated"] = P.path.str.startswith("jpg/generated/")
+    P["scan"] = (~P.path.str.lower().str.endswith(".pdf") | P.cls.eq("scan-like") | P.cls.isna()) & ~P.generated  # generated: own cap
+    P["hwc"] = hw_class(P.hw.fillna(0).to_numpy(), P.text.fillna(0).to_numpy())
+    whole = set(bad.h[bad.verdict == "warped_doc"])
+    warped = set(zip(bad.h[bad.verdict != "warped_doc"], bad.page[bad.verdict != "warped_doc"].fillna(-1).astype(int)))  # a warped page, a copy of another page (dup)
+    P["warped"] = P.h.isin(whole).to_numpy() | np.array([k in warped for k in zip(P.h, P.page)])
+    P["scope"] = (page_fill(P) > PAGE_FILL) & (P.pic < PIC) & ~P.warped & ~P.type.isin(OUT_TYPES)
+    return P
+
+
+def vectors(rows):
+    """1536-d float32 vectors of the embedding rows."""
+    E = np.load(EMB / "embeddings.npy", mmap_mode="r")
+    o = np.argsort(rows)
+    out = np.empty((len(rows), E.shape[1]), np.float32)
+    out[o] = E[rows[o]].astype(np.float32)
+    return out
+
+
+def labelled(P):
+    """(vectors, class, document) of the hand-labelled pages: corpus vector when the page is embedded, else the labelset run's."""
+    L = pd.read_parquet(LABELS / "items_v2.parquet")
+    L = L[~L.cls.isin(["images", "pages_photo"])].reset_index(drop=True)
+    at = {k: r for k, r in zip(zip(P.h, P.page), P.row)}
+    rows = np.array([at.get(k, -1) for k in zip(L.h, L.page)])
+    X = np.full((len(L), 1536), np.nan, np.float32)
+    X[rows >= 0] = vectors(rows[rows >= 0])
+    for f in sorted(LABELS.glob("out*/**/ids.npy")):
+        keys, V = np.load(f)[:, 0], np.load(f.parent / "embeddings.npy", mmap_mode="r")
+        pos = {int(k): i for i, k in enumerate(keys)}
+        for i in np.flatnonzero(np.isnan(X[:, 0]) & L.k.notna().to_numpy()):
+            if int(L.k[i]) in pos:
+                X[i] = V[pos[int(L.k[i])]].astype(np.float32)
+    ok = ~np.isnan(X[:, 0])
+    doc = L.h.fillna(L.path.map(lambda p: Path(p).stem)).astype(str)  # labelled files outside the corpus have no hash
+    return X[ok], L.cls.to_numpy()[ok], doc.to_numpy()[ok]
+
+
+def net():
+    return nn.Sequential(nn.Linear(1536, 512), nn.GELU(), nn.Linear(512, DIM))
+
+
+def supcon(z, y):
+    s = z @ z.T / TAU - torch.eye(len(z)) * 1e9
+    pos = (y[:, None] == y[None]).float() - torch.eye(len(z))
+    lp = s - torch.logsumexp(s, 1, keepdim=True)
+    return -((lp * pos).sum(1) / pos.sum(1).clamp(min=1)).mean()
+
+
+def knn_accuracy(Zq, yq, Zr, yr, k=10):
+    """Balanced 10-NN accuracy of the query pages."""
+    nb = torch.cat([torch.cdist(Zq[a : a + 2048], Zr).topk(k, largest=False).indices for a in range(0, len(Zq), 2048)])
+    pred = torch.mode(yr[nb], 1).values
+    return float(np.mean([(pred[yq == c] == c).float().mean().item() for c in yq.unique()]))
+
+
+def cmd_head(_):
+    """Two supervised contrastive losses on one output (page kind, hw class), spread loss on the pages with handwriting."""
+    torch.manual_seed(0)
+    g = np.random.default_rng(0)
+    P = pages()
+    S = P[P.scope]
+    Xk, ck, dk = labelled(P)
+    names = sorted(set(ck))
+    yk = np.array([names.index(c) for c in ck])
+    hold = np.isin(dk, g.choice(np.unique(dk), len(np.unique(dk)) // 10, replace=False))
+    docs = S.doc.unique()
+    held = S.doc.isin(g.choice(docs, len(docs) // 10, replace=False)).to_numpy()
+    yh = S.hwc.to_numpy()
+    tr = np.flatnonzero(~held)
+    keep = np.concatenate([tr[yh[tr] > 0], g.choice(tr[yh[tr] == 0], 60_000, replace=False)])
+    log(f"{len(Xk)} labelled pages, {len(names)} kinds; hw training pages {np.bincount(yh[keep]).tolist()}")
+    Eh, Yh = torch.from_numpy(vectors(S.row.to_numpy()[keep])), torch.from_numpy(yh[keep]).long()
+    Ek, Yk = torch.from_numpy(Xk), torch.from_numpy(yk)
+    by_k = [np.flatnonzero(~hold & (yk == c)) for c in range(len(names))]
+    by_h = [np.flatnonzero(Yh.numpy() == c) for c in range(3)]
+    draw = lambda groups: np.concatenate([g.choice(x, BATCH // len(groups), replace=len(x) < BATCH // len(groups)) for x in groups if len(x)])
+    model = net()
+    f = lambda x: F.normalize(model(x), dim=1)
+    opt = torch.optim.AdamW(model.parameters(), 1e-3, weight_decay=1e-4)
+    sch = torch.optim.lr_scheduler.OneCycleLR(opt, 1e-3, total_steps=STEPS)
+    for s in range(STEPS):
+        bk, bh = draw(by_k), draw(by_h)
+        zh = f(Eh[bh])
+        w = zh[Yh[bh] > 0]
+        loss = supcon(f(Ek[bk]), Yk[bk]) + supcon(zh, Yh[bh]) + torch.pdist(w).pow(2).mul(-2).exp().mean().log()
+        opt.zero_grad()
+        loss.backward()
+        opt.step()
+        sch.step()
+        if s % 500 == 0:
+            log(f"step {s} loss {float(loss):.3f}")
+    model.eval()
+    with torch.no_grad():
+        Zk = f(Ek)
+        h = torch.from_numpy(hold)
+        q = np.concatenate([g.choice(np.flatnonzero(held), 20_000, replace=False), np.flatnonzero(held & (yh > 0))])
+        Zq = f(torch.from_numpy(vectors(S.row.to_numpy()[q])))
+        log(f"held out, balanced 10-NN accuracy: kind {knn_accuracy(Zk[h], Yk[h], Zk[~h], Yk[~h]):.3f}, "
+            f"hw {knn_accuracy(Zq, torch.from_numpy(yh[q]).long(), f(Eh), Yh):.3f}")
+    torch.save(model.state_dict(), HEAD)
+    log("saved", HEAD)
+
+
+def space(rows):
+    """Unit 16-d vectors of the embedding rows."""
+    model = net()
+    model.load_state_dict(torch.load(HEAD, map_location="cpu"))
+    Z = []
+    with torch.no_grad():
+        for a in range(0, len(rows), 50_000):
+            Z.append(F.normalize(model(torch.from_numpy(vectors(rows[a : a + 50_000]))), dim=1))
+    return torch.cat(Z)
+
+
+def groups(S, n):
+    """(group of every page per rule, cap per group) with the caps scaled to n."""
+    share = n / 200_000
+    lang, names = pd.factorize(S.lang)
+    return {
+        "scan": (S.scan.to_numpy().astype(int) - 1, [round(CAPS["scan"] * share)]),
+        "generated": (S.generated.to_numpy().astype(int) - 1, [round(CAPS["generated"] * share)]),
+        "hw": ((S.hwc.to_numpy() == 2).astype(int) - 1, [round(CAPS["hw"] * share)]),
+        "filled": ((S.hwc.to_numpy() == 1).astype(int) - 1, [round(CAPS["filled"] * share)]),
+        "lang": (lang, [n] * len(names)),
+    }
+
+
+def farthest(Z, scan, rules, n, lang_min):
+    """Pick order: each round takes the pages farthest from the set (scans count DIGITAL_BONUS x nearer); a full group leaves the pool.
+    First the languages are held to lang_min until no page is left; then languages are free and picking goes on from the same set."""
+    weight = torch.where(torch.from_numpy(scan), torch.tensor(1 / DIGITAL_BONUS**2), torch.tensor(1.0))
+    d = torch.full((len(Z),), float("inf"))
+    alive = torch.ones(len(Z), dtype=torch.bool)
+    count = {k: np.zeros(len(c), int) for k, (_, c) in rules.items()}
+    lang_cap, rules["lang"][1][:] = list(rules["lang"][1]), [lang_min] * len(rules["lang"][1])
+    floor = True
+    pick, new, t0 = [], [int(((Z - Z.mean(0)) ** 2).sum(1).argmin())], time.time()
+    while True:
+        pick += new
+        for j in new:
+            alive[j] = False
+            for k, (g, _) in rules.items():
+                if g[j] >= 0:
+                    count[k][g[j]] += 1
+        for k, (g, cap) in rules.items():
+            full = np.flatnonzero(count[k] >= np.array(cap))
+            if len(full):
+                alive &= torch.from_numpy(~np.isin(g, full))
+        if floor and not alive.any():
+            floor, rules["lang"][1][:] = False, lang_cap
+            log(f"language minimum done: {len(pick)} pages")
+            alive = torch.ones(len(Z), dtype=torch.bool)
+            alive[pick] = False
+            for k, (g, cap) in rules.items():
+                alive &= torch.from_numpy(~np.isin(g, np.flatnonzero(count[k] >= np.array(cap))))
+        if len(pick) >= n or not alive.any():
+            return np.array(pick)
+        torch.minimum(d, (2 - 2 * Z @ Z[new].T).clamp_(min=0).min(1).values, out=d)
+        key = (d * weight).where(alive, torch.tensor(-1.0))
+        new, seen = [], {k: {} for k in rules}
+        for j in key.topk(min(4 * ROUND, len(Z))).indices.tolist():
+            if key[j] < 0 or len(new) == ROUND or len(pick) + len(new) == n:
+                break
+            room = all(g[j] < 0 or count[k][g[j]] + seen[k].get(g[j], 0) < cap[g[j]] for k, (g, cap) in rules.items())
+            if room and (not new or float((2 - 2 * Z[new] @ Z[j]).min()) >= float(d[j])):
+                new.append(j)
+                for k, (g, _) in rules.items():
+                    if g[j] >= 0:
+                        seen[k][g[j]] = seen[k].get(g[j], 0) + 1
+        if len(pick) % 10_000 < ROUND:
+            log(f"{len(pick)} picked, spacing {float(d[alive].max()) ** 0.5:.4f}, {int(time.time() - t0)} s")
+        assert new, "no page can be taken in this round"
+
+
+def nearest(Q, R, k):
+    """(squared distances, rows) of the k nearest unit rows of R for every unit row of Q."""
+    out = [(2 - 2 * Q[a : a + 2048] @ R.T).clamp_(min=0).topk(k, largest=False) for a in range(0, len(Q), 2048)]
+    return torch.cat([x.values for x in out]), torch.cat([x.indices for x in out])
+
+
+def vote(v):
+    return pd.Series(v).value_counts().index[0]
+
+
+def cmd_gaps(_):
+    P = pages()
+    S = P[P.scope].reset_index(drop=True)
+    Z = space(S.row.to_numpy())
+    with sqlite3.connect(f"file:{MANIFEST}?mode=ro", uri=True) as db:
+        R = pd.read_sql("select doc, page from selection", db)
+    at = pd.Series(S.index, index=pd.MultiIndex.from_frame(S[["doc", "page"]]))
+    X = Z[at.loc[pd.MultiIndex.from_frame(R)].to_numpy()]
+    _, nb = nearest(X, X, 11)
+    g = torch.Generator().manual_seed(0)
+    other = nb[torch.arange(len(X)), torch.randint(1, 11, (len(X),), generator=g)]
+    C = F.normalize(X + torch.rand(len(X), 1, generator=g) * (X[other] - X), dim=1)
+    far = nearest(C, X, 1)[0][:, 0].topk(GAP_POOL).indices
+    C = C[far]
+    d = nearest(C, Z, 1)[0][:, 0]
+    log(f"{len(C)} candidates, distance to the nearest page: median {d.median().sqrt():.4f}, max {d.max().sqrt():.4f}")
+    first, pick = d.clone(), []
+    for _ in range(GAPS):
+        j = int(d.argmax())
+        pick.append(j)
+        d = torch.minimum(d, (2 - 2 * C @ C[j]).clamp_(min=0))
+    G = C[pick]
+    _, nb = nearest(G, Z, 10)
+    rows = []
+    for i, ii in enumerate(nb.numpy()):
+        N = S.iloc[ii]
+        rows.append({"gap": i, "dist": float(first[pick[i]].sqrt()), "type": vote(N.type), "lang": vote(N.lang),
+                     "hw_class": HW_NAMES[vote(N.hwc)], "scan_share": float(N.scan.mean()),
+                     **{f"near{k + 1}": f"{N.path.iat[k]} p{N.page.iat[k]}" for k in range(3)},
+                     "point": json.dumps(np.round(G[i].numpy(), 5).tolist())})
+    T = pd.DataFrame(rows)
+    with sqlite3.connect(MANIFEST) as db:
+        T.to_sql("selection_gaps", db, if_exists="replace", index=False)
+    log(f"{len(T)} gaps -> selection_gaps; distance max {T.dist.max():.4f}, median {T.dist.median():.4f}, min {T.dist.min():.4f}")
+    for c in ("type", "hw_class"):
+        log(c, T[c].value_counts().to_dict())
+    log("lang", T.lang.value_counts().head(12).to_dict())
+
+
+def cmd_pick(a):
+    P = pages()
+    S = P[P.scope].reset_index(drop=True)
+    log(f"{len(P)} embedded pages, {len(S)} in scope")
+    Z = space(S.row.to_numpy())
+    o = farthest(Z, S.scan.to_numpy(), groups(S, a.n), a.n, max(1, round(LANG_MIN * a.n / 200_000)))
+    assert len(o) == a.n, f"only {len(o)} of {a.n} pages can be taken under the caps"
+    R = S.iloc[o][["doc", "page", "path", "h", "type", "lang", "scan", "generated"]].reset_index(drop=True)
+    R.insert(0, "pick", np.arange(len(R)))
+    R["hw_class"] = HW_NAMES[S.hwc.to_numpy()[o]]
+    table = "selection"
+    with sqlite3.connect(MANIFEST) as db:
+        R.to_sql(table, db, if_exists="replace", index=False)
+    log(f"{len(R)} pages -> {table}")
+    for c in ("scan", "generated", "hw_class", "type"):
+        log(c, R[c].value_counts().to_dict())
+    log("lang", R.lang.value_counts().head(12).to_dict(), "languages", R.lang.nunique())
+    have, want = R.lang.value_counts(), S.lang.value_counts().clip(upper=round(LANG_MIN * a.n / 200_000))
+    short = (want - have.reindex(want.index).fillna(0)).astype(int)
+    log("languages below the minimum:", short[short > 0].to_dict())
+    q = torch.from_numpy(np.random.default_rng(0).choice(len(S), 20_000, replace=False))
+    near = torch.cat([(2 - 2 * Z[q[a : a + 2048]] @ Z[o].T).clamp(min=0).min(1).values for a in range(0, len(q), 2048)]).sqrt()
+    log(f"distance of a scope page to the set: median {near.median():.4f}, p99 {near.quantile(0.99):.4f}, max {near.max():.4f}")
+
+
+def cmd_extend(_):
+    P = pages()
+    S = P[P.scope].reset_index(drop=True)
+    Z = space(S.row.to_numpy())
+    with sqlite3.connect(f"file:{MANIFEST}?mode=ro", uri=True) as db:
+        R = pd.read_sql("select doc, page from selection", db)
+        G = pd.read_sql("select point, dist from selection_gaps", db)
+    key = pd.MultiIndex.from_frame(S[["doc", "page"]])
+    chosen = key.isin(pd.MultiIndex.from_frame(R))
+    X = Z[np.flatnonzero(chosen)]
+    d10 = nearest(X, X, 11)[0][:, -1].sqrt()
+    top = d10.topk(BORDER).indices
+    edge = X[top]
+    T = torch.cat([torch.tensor([json.loads(x) for x in G.point], dtype=torch.float32), edge])
+    reach = torch.cat([torch.tensor(G.dist.to_numpy(), dtype=torch.float32), d10[top]])  # gap size (a border page: its 10-NN distance)
+    small = reach < reach.median()
+    kind = np.array(["gap"] * len(G) + ["border"] * len(edge))
+    digital = ~S.scan & ~S.generated & S.path.str.lower().str.endswith(".pdf") & (S.hwc == 0) & ~chosen & (S.text.fillna(0) >= 3)
+    log(f"{len(T)} targets, gap size median {float(reach.median()):.4f}; digital candidates {int(digital.sum())}")
+    used, docs, out = set(), {}, []
+    for edit, types in POOL.items():
+        mine = np.flatnonzero(digital & S.type.isin(types))
+        tg = np.flatnonzero((small if edit == "fill" else ~small).numpy())
+        D, I = nearest(T[tg], Z[mine], 300)
+        for t in np.random.default_rng(0).permutation(len(tg)):
+            # the pages around the gap (within REACH x its size), spread over its sides: farthest-first from each other, so the edit can land in it
+            near = [c for c in range(300) if D[t, c].sqrt() <= AROUND * reach[tg[t]] and mine[I[t, c]] not in used and docs.get(S.doc[mine[I[t, c]]], 0) < DOC_MAX]
+            near += [c for c in range(300) if c not in near and mine[I[t, c]] not in used and docs.get(S.doc[mine[I[t, c]]], 0) < DOC_MAX][: max(0, PER_TARGET - len(near))]
+            if not near:
+                continue
+            V = Z[mine[I[t, near]]]
+            take = [0]
+            while len(take) < min(PER_TARGET, len(near)):
+                take.append(int((2 - 2 * V @ V[take].T).clamp(min=0).min(1).values.argmax()))
+            for c in take:
+                j = mine[I[t, near[c]]]
+                used.add(j)
+                docs[S.doc[j]] = docs.get(S.doc[j], 0) + 1
+                out.append((j, edit, tg[t], float(D[t, near[c]].sqrt())))
+    o = pd.DataFrame(out, columns=["j", "edit", "target", "dist"])
+    o = o.sample(frac=1, random_state=0).head(EXTEND)
+    E = S.iloc[o.j][["doc", "page", "path", "h", "type", "lang"]].reset_index(drop=True)
+    E["edit"], E["target"], E["target_kind"], E["dist"] = o.edit.to_numpy(), o.target.to_numpy(), kind[o.target.to_numpy()], o.dist.to_numpy()
+    with sqlite3.connect(MANIFEST) as db:
+        E.to_sql("extension", db, if_exists="replace", index=False)
+    log(f"{len(E)} pages -> extension; dist median {E.dist.median():.4f}, max {E.dist.max():.4f}")
+    for c in ("edit", "target_kind", "type"):
+        log(c, E[c].value_counts().to_dict())
+    log("lang", E.lang.value_counts().head(12).to_dict(), "languages", E.lang.nunique())
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("cmd", choices=["head", "pick", "gaps", "extend"])
+    ap.add_argument("--n", type=int, default=N)
+    args = ap.parse_args()
+    {"head": cmd_head, "pick": cmd_pick, "gaps": cmd_gaps, "extend": cmd_extend}[args.cmd](args)

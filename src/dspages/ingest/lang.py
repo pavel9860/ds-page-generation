@@ -3,6 +3,7 @@ label code space of corpus.langstack); accepted when both models give the same l
 (hand.langs.script_ok). 2. The rest (scans, images, texts the models disagree on): the language of the nearest corpus pages in the SigLIP 2 space
 (cosine kNN over pages of documents whose language the corpus knows), vote share = p; below KNN_MIN: `unknown`. Held-out accuracy of 2 is printed by `check_knn`."""
 
+import re
 import sqlite3
 import sys
 from collections import Counter
@@ -12,7 +13,7 @@ import pymupdf
 
 from ..hand.langs import script_ok
 from . import embstore
-from .config import COMPARABLE
+from .config import MAX_JUNK
 from .paths import CORPUS, EMB, LANG_MODELS, LAYOUTS, MANIFEST_DB
 from .registry import db
 
@@ -21,18 +22,19 @@ KNN_K, KNN_MIN, KNN_MIN_LANG = 15, 0.5, 20
 
 
 def garbled(text):
-    """True for text a PDF extraction corrupted, whatever the page's language label says: Google Translate (source language auto-detected; dspages.multilang.gtranslate.lines,
-    the browser where tools/seed_texts.py is imported) gives English whose word count (ICU word breaks: Chinese, Japanese, Thai ... have no spaces) is not
-    comparable with the input's (COMPARABLE). No answer from Google is an error, not a verdict."""
-    from dspages.multilang import gtranslate as GT
-
+    """True for text a PDF extraction corrupted, whatever the page's language label says: a lone surrogate, no letters, or mostly symbol / private-use /
+    replacement characters (MAX_JUNK of them). Local, no Google: the junk share is what a symbol font or an undecoded layer leaves, in any script."""
     t = " ".join(text.split())[:TEXT_CHARS]
-    if not words(t):
-        return True
-    out = GT.lines([t], "en")[0]
-    if not out:
-        raise RuntimeError(f"garbled: no answer from Google for {t[:80]!r}")
-    return not COMPARABLE[0] <= words(out) / words(t) <= COMPARABLE[1]
+    return bool(re.search("[\ud800-\udfff]", t)) or not words(t) or junk_share(t) >= MAX_JUNK
+
+
+def junk_share(text):
+    """Share of the characters (not spaces) that are private-use, unassigned, control, object-replacement or bullet symbols: what a symbol font or an
+    undecoded layer leaves; real text has under 0.1 (measured on 4,749 pages: the junk ones have 0.3 and more)."""
+    import unicodedata
+
+    c = [ch for ch in text if not ch.isspace()]
+    return sum(unicodedata.category(ch) in ("Co", "Cn", "Cs", "Cc") or ch in "\ufffc\ufffd\u2022" for ch in c) / max(len(c), 1)
 
 
 def words(text):
@@ -55,6 +57,26 @@ def page_text(rel, pages):
         return ""
 
 
+def accepted(a, text):
+    """(language, probability) of the answer of the two models when both give the same language at p >= MIN_P and the letters are in its script, else (None, 0)."""
+    from corpus.langstack import iso
+
+    (l1, p1), (l2, p2) = ((iso(a[m][0][0]), a[m][1][0]) if a[m][0] else (None, 0) for m in ("l176", "glot"))
+    ok = l1 and l1 == l2 and min(p1, p2) >= MIN_P and script_ok(text, l1)
+    return (l1, float(min(p1, p2))) if ok else (None, 0)
+
+
+def identify(text):
+    """The language of a text (lid.176 and GlotLID agree, its letters in the script), None when the models do not agree; the models are loaded once per process."""
+    sys.path.insert(0, str(CORPUS))
+    from corpus import ftnp
+
+    if not ftnp._models:
+        ftnp._load({"l176": LANG_MODELS / "lid176.bin", "glot": LANG_MODELS / "glotlid.bin"})
+    t = " ".join(text.split())[:TEXT_CHARS]
+    return accepted(ftnp._run([t])[0], t)[0] if len(t) >= MIN_CHARS else None
+
+
 def text_langs():
     """Docs of kind pdf without a language: lid.176 + GlotLID on the text layer. -> {state: count}."""
     sys.path.insert(0, str(CORPUS))
@@ -73,11 +95,11 @@ def text_langs():
     ans = ftnp.read([texts[i] for i in ok], {"l176": LANG_MODELS / "lid176.bin", "glot": LANG_MODELS / "glotlid.bin"})
     out = Counter()
     for i, a in zip(ok, ans):
-        (l1, p1), (l2, p2) = ((iso(a[m][0][0]), a[m][1][0]) if a[m][0] else (None, 0) for m in ("l176", "glot"))
-        if l1 and l1 == l2 and min(p1, p2) >= MIN_P and script_ok(texts[i], l1):
+        l1, p = accepted(a, texts[i])
+        if l1:
             c.execute(
                 "update docs set lang = ?, lang_src = 'text', lang_p = ? where doc = ?",
-                (l1, float(min(p1, p2)), todo[i][0]),
+                (l1, p, todo[i][0]),
             )
             out["text"] += 1
         else:

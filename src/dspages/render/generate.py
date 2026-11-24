@@ -20,9 +20,10 @@ import numpy as np
 from ..config import Preset
 from ..geometry.surface import page_points
 from ..layout.generate import draw_layout
+from ..layout.grid import crossings
 from . import photo
 from .camera import make_camera, project, vertex_normals
-from .config import BG_STEP, FLAT_ROUNDS, MIP_LEVELS, MIP_STEP, SHADOW_STEP  # noqa: F401
+from .config import BG_STEP, CROSS_DEPTH_MM, FLAT_ROUNDS, MIP_LEVELS, MIP_STEP, SHADOW_STEP  # noqa: F401
 from .raster import grid_faces, rasterize
 
 
@@ -152,12 +153,16 @@ def make_sample(rng, layout, surf, P: Preset):
     mx = (np.nan_to_num(uv[..., 0]) * (pw - 1)).astype(np.float32)
     my = (np.nan_to_num(uv[..., 1]) * (ph - 1)).astype(np.float32)
     img = _page_in_photo(lin, mx, my, mask) * lf
-    if c.background == "texture" and rng.random() >= c.black_prob:
+    if c.background in ("texture", "gray") and rng.random() >= c.black_prob:
         ys, xs = np.nonzero(~mask)
         bg = np.zeros(mask.shape, np.float32)
         bg[ys, xs] = (
             photo.table_texture(
-                rng, photo.table_points(cam, px, xs=xs + 0.5, ys=ys + 0.5), photo.table_pixel(cam, px), ns
+                rng,
+                photo.table_points(cam, px, xs=xs + 0.5, ys=ys + 0.5),
+                photo.table_pixel(cam, px),
+                ns,
+                c.gray_level if c.background == "gray" else None,
             )
             ** 2.2
         )
@@ -186,7 +191,27 @@ def make_sample(rng, layout, surf, P: Preset):
     u, v = np.nan_to_num(uv[..., 0], nan=-1), np.nan_to_num(uv[..., 1], nan=-1)
     mask = (u >= crop[0]) & (u <= crop[2]) & (v >= crop[1]) & (v <= crop[3])
     o = dict(flat=flat, warped=warped, grid2d=grid2d, grid3d=grid3d, mask=mask, meta=meta)
+    if layout["kind"] == "grid":
+        o["cross"] = _crossings(layout, surf, cam, zmap, P)
+        if px[0] > px[1]:
+            o["cross"][:, :2] = np.stack([o["cross"][:, 1], px[0] - 1 - o["cross"][:, 0]], -1)
     return _portrait(o) if px[0] > px[1] else o
+
+
+def _crossings(layout, surf, cam, zmap, P):
+    """(n, 3) float32 x, y, visible: the printed grid's crossings in the photo (pixel centres at integers, as OpenCV), visible when inside the
+    frame and not hidden by another part of the page (depth within CROSS_DEPTH_MM of the z-buffer)."""
+    sheet = np.array(P.layout.sheet_mm)
+    q = crossings(layout["origin"], P.layout.sheet_mm, P.layout.grid)
+    if layout["rotate180"]:
+        q = sheet - q
+    xyz = np.stack(page_points(surf, q[:, 0], q[:, 1]), -1).astype(np.float64)
+    pix, depth = project(xyz, cam)
+    h, w = zmap.shape
+    ix, iy = np.round(pix[:, 0]).astype(int), np.round(pix[:, 1]).astype(int)
+    inside = (ix >= 0) & (ix < w) & (iy >= 0) & (iy < h)
+    z = zmap[np.clip(iy, 0, h - 1), np.clip(ix, 0, w - 1)]
+    return np.c_[pix - 0.5, inside & (depth <= z + CROSS_DEPTH_MM)].astype(np.float32)
 
 
 def _flat_nodes(surf, crop, cam):

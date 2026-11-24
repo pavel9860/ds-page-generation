@@ -29,12 +29,17 @@ def is_val(name):
     return int(hashlib.md5(name.split("_")[0].encode()).hexdigest(), 16) % 10 == 0
 
 
+def mostly_picture(pg, cover):
+    """True when one picture of the page covers more than `cover` of it: a scan (with or without a text layer of its own OCR), not a digital page."""
+    area = abs(pg.rect)
+    return any(abs(pymupdf.Rect(i["bbox"]) & pg.rect) > cover * area for i in pg.get_image_info())
+
+
 def render_bg(path, rng, cfg: Config):
     """A page of the PDF with its print boxes in pixels, or None if it is mostly picture or has too little text."""
     with pymupdf.open(path) as doc:
         pg = doc[rng.randrange(min(len(doc), cfg.text_pages_per_file))]
-        area = abs(pg.rect)
-        if any(abs(pymupdf.Rect(i["bbox"]) & pg.rect) > cfg.max_picture_cover * area for i in pg.get_image_info()):
+        if mostly_picture(pg, cfg.max_picture_cover):
             return None
         prints, fields, labels = page_segments(pg, cfg)
         lo, hi = cfg.mark_box_pt

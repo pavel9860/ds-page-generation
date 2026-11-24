@@ -15,6 +15,7 @@ class PageCfg:
     slack: float = 1.25
     min_jitter: float = 0.15  # a line below min_hw is written at min_hw plus up to this share
     max_hw: float = 0.06  # no handwritten line is taller than this share of the page height
+    field_share: float = 0.9  # no taller than this share of the median field height of the form
     pitch_share: tuple = (
         0.5,
         0.8,

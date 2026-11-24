@@ -30,8 +30,8 @@ import ds_targets as T  # noqa: E402
 import shift_test as ST  # noqa: E402
 
 from dspages.hand import corpus, plan, texts  # noqa: E402
-from dspages.hand.langs import EXPECT, NO_TEXT_LAYER  # noqa: E402
-from dspages.ingest.lang import garbled  # noqa: E402
+from dspages.hand.langs import EXPECT, NO_TEXT_LAYER, script_ok  # noqa: E402
+from dspages.ingest.lang import garbled, identify  # noqa: E402
 from dspages.layout import legacy  # noqa: E402
 
 OUT = T.D.OUT / "seeds" / os.environ.get("SEED_SET", "v2")  # the seed set (SEED_SET= : the first set, ds100k/seeds)
@@ -50,10 +50,10 @@ def targets(Z, R, cls):
     return np.concatenate([gap, E[d >= np.quantile(d, 0.75)].numpy()])
 
 
-def passage(job):
+def passage(job, relabel=True):
     """(path, page, lang, follow): the passage the hand pipeline reads from the page (its first page is 1) and the next follow - 1 pages, None when it fails the
     text filter."""
-    path, page, lang, follow = job
+    path, page, lang, follow, *cut = job
     t = texts.passage(
         (
             dict(
@@ -63,13 +63,20 @@ def passage(job):
                 lang=lang,
                 page=int(page) + 1,
                 follow=follow,
+                unread_ok=True,
+                from_top=True,
+                **({"cut": cut[0]} if cut else {}),
                 native=True,
                 layout=True,
             ),
             1,
         )
     )
-    return t if t and not garbled(t["text"]) and plan.usable(t, repeats=True) else None
+    if t and relabel and not script_ok(t["text"], lang):  # the page's language label is wrong: its text is read again as the language it is in
+        new = identify(t["text"])
+        if new and new != lang:
+            return passage((path, page, new, follow, *cut), relabel=False)
+    return t if t and plan.usable(t, repeats=True, script=False) else None  # usable asks Google (garbled) itself; the script of the label is not a filter here
 
 
 def gate(job):

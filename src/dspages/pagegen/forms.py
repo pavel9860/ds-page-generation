@@ -255,7 +255,7 @@ def render_form(path, page_no, cfg: GenCfg, use_widgets=False, debug=None, lang=
         r = min(right + [W - 20 * k]) - 4 * k
         row = gray[int(b[1] + (b[3] - b[1]) * 0.3) : int(b[3] - (b[3] - b[1]) * 0.3) + 1, int(b[2]) + 3 : int(r)]
         if row.size:
-            hit = np.flatnonzero(np.median(row, axis=0) < 175)
+            hit = np.flatnonzero(_median_below(row, 175))
             r = min(r, b[2] + 3 + hit[0] - 3) if hit.size else r
         if r - b[2] > 4 * (b[3] - b[1]) and _underlined(gray, (b[2] + 0.4 * (b[3] - b[1]), b[1], r, b[3])):
             colon.append((b[2] + 0.4 * (b[3] - b[1]), b[1], r, b[3]))
@@ -357,12 +357,18 @@ def render_form(path, page_no, cfg: GenCfg, use_widgets=False, debug=None, lang=
     return Form(img, prints, spots, len(words), fields, sample)
 
 
+def _median_below(row, limit):
+    """np.median(row, axis=0) < limit for rows of uint8, without np.median (it is 5 ms for a strip of the page: the label loop calls it for every label)."""
+    s, n = np.sort(row, axis=0).astype(np.int16), len(row)
+    return s[n // 2] < limit if n % 2 else s[n // 2 - 1] + s[n // 2] < 2 * limit
+
+
 def best_fit(hand: FontHand, options, width):
     """The longest of the option texts whose strip is no wider than `width`"""
     ok = lambda s: s is not None and s.alpha.shape[1] <= width
-    fits = [s for t in options if ok(s := hand.strip(t))]
-    if fits:
-        return max(fits, key=lambda s: s.alpha.shape[1])
+    for t in sorted(options, key=len, reverse=True):  # the longest first; a shorter text is written only when the longer ones do not fit
+        if ok(s := hand.strip(t)):
+            return s
     tokens = min(options, key=len).split()
     while len(tokens) > 1:
         tokens = tokens[:-1]

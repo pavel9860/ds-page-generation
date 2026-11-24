@@ -2,7 +2,7 @@
 
 exclude SNAPSHOT_GOT_CSV DIR...   images of the snapshot that are in none of the DIRs (dropped by hand) are never ingested
 register [DIR...]                 new documents (acquired pdf, Lens images, images of loose DIRs) -> ids above the largest
-register-gaps [DIR...]            corpus files without detections (plan documents, files of DIRs under Layouts), placed where they are
+register-gaps [--images] [DIR...]          corpus files without detections (plan documents, files of DIRs under Layouts), placed where they are
 register-files DIR...             only the pdfs and images of the DIRs under Layouts; place sorts them
 select                            pages per document (budget, most different first); text-layer language of the pdfs
 shards RUN                        768 x 1024 JPEG shards WORK/npz/RUN
@@ -69,7 +69,7 @@ def main(argv):
     elif cmd == "register":
         print("registered", registry.register(args))
     elif cmd == "register-gaps":
-        print("registered", registry.register_gaps(args))
+        print("registered", registry.register_gaps([a for a in args if a != "--images"], "--images" not in args))
     elif cmd == "register-files":
         print("registered", registry.register(args, acquired=False))
     elif cmd == "select":

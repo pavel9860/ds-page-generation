@@ -21,6 +21,35 @@ ta.dispatchEvent(new Event('input',{bubbles:true}));"""
 GET = "const e=[...document.querySelectorAll('span[jsname=\"jqKxS\"]')].pop(); return e?e.innerText:'';"
 
 
+def reap(tmp):
+    """Browsers of ended processes: a pool worker killed or exited without atexit leaves its chromedriver and Chrome (profile <tmp>/gtprofile_<pid>_*) running.
+    Kills each such tree and removes the profile; -> number of profiles reaped."""
+    import os
+    import shutil
+    import signal
+    from pathlib import Path
+
+    n = 0
+    for p in Path(tmp).glob("gtprofile_*_*"):
+        if Path(f"/proc/{p.name.split('_')[1]}").exists():
+            continue
+        pids = [
+            int(q)
+            for q in os.listdir("/proc")
+            if q.isdigit() and str(p).encode() in (Path(f"/proc/{q}/cmdline").read_bytes() if os.access(f"/proc/{q}/cmdline", os.R_OK) else b"")
+        ]
+        drivers = {int(Path(f"/proc/{q}/stat").read_text().rsplit(")", 1)[1].split()[1]) for q in pids if Path(f"/proc/{q}/stat").exists()}
+        for q in [*drivers, *pids]:
+            try:
+                if q > 1 and q != os.getpid():
+                    os.kill(q, signal.SIGKILL)
+            except OSError:
+                pass
+        shutil.rmtree(p, ignore_errors=True)
+        n += 1
+    return n
+
+
 def translate(d, lines):
     """list of translated lines (None when the translation has another number of lines than the source)."""
     text = "\n".join(lines)

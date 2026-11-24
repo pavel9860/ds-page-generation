@@ -407,6 +407,23 @@ def _uniform(rng, x, y, lvl, paper, n):
     return np.clip(g, 0, 1).astype(np.float32)
 
 
+def _gray_table(rng, x, y, level, n):
+    """A plain table: a level in `level`, a broad gradient, large soft stains and fine grain (v2 grid photos: the lit
+    table varies 10..80 of 255 around a mean of 40, with 6..16 of fine variation)."""
+    th = rng.uniform(0, 2 * np.pi)
+    sd = int(rng.integers(1 << 30))
+    g = np.log(rng.uniform(*level)) + rng.uniform(0.5, 1.2) * np.tanh(
+        (x * np.cos(th) + y * np.sin(th)) / rng.uniform(100, 500)
+    )
+    g = g + rng.uniform(0.6, 1.5) * n.fbm(sd, x, y, rng.uniform(40, 200), 3)
+    g = np.exp(g) * (
+        1
+        + rng.uniform(0.03, 0.15) * n.fbm(sd + 1, x, y, rng.uniform(2, 15), 3)
+        + rng.uniform(0.02, 0.1) * n.fbm(sd + 2, x, y, rng.uniform(0.3, 1.5), 2)
+    )
+    return np.clip(g, 0, 1).astype(np.float32)
+
+
 def table_pixel(cam, size):
     """Median size [mm] of a photo pixel on the table: the finest detail the table can show."""
     q = table_points(cam, size, 32)
@@ -414,14 +431,16 @@ def table_pixel(cam, size):
     return float(np.nanmedian(d)) if np.isfinite(d).any() else 0.0
 
 
-def table_texture(rng, Q, px, ns):
+def table_texture(rng, Q, px, ns, gray=None):
     """Table luminance at table points Q (h, w, 3) mm, evaluated per point (sharp at any distance). One of the
     TEXTURES (fractal, cellular, domain-warped, woven, printed and tiled patterns) at a random base level, contrast
     and stains; sometimes a second surface beyond a straight table edge, things lying around the page, a broad
     brightness gradient and a random tone curve. Noise feature sizes are times ns, those under 2 px (px: the table's pixel
-    size) left out."""
+    size) left out. gray (lo, hi): instead a plain table of a level in it, with a gradient and faint stains."""
     x, y = np.nan_to_num(Q[..., 0]).astype(np.float32), np.nan_to_num(Q[..., 1]).astype(np.float32)
     n = Field(ns, 2 * px)
+    if gray is not None:
+        return _gray_table(rng, x, y, gray, n)
     r = rng.random()
     if r < PLAIN_PAPER_PROB:
         return _uniform(rng, x, y, rng.uniform(0.55, 0.97), True, n)
@@ -472,6 +491,11 @@ def camera_effects(rng, img, depth, page_mask, c: RenderCfg):
         p = fx["exposure"].params
         gain = gain * 2 ** _u(rng, p["ev"])
         gamma = _u(rng, p["gamma"])
+        if "page_level" in p:  # auto exposure: the page's lit brightness (blurred, 95th percentile) at this display level
+            b = cv2.GaussianBlur(cv2.resize(img * gain, (w // 8, h // 8), interpolation=cv2.INTER_AREA), (0, 0), 6)
+            m = cv2.resize(page_mask.astype(np.uint8), (w // 8, h // 8), interpolation=cv2.INTER_NEAREST) > 0
+            if m.sum() > 100:
+                gain = gain * _u(rng, p["page_level"]) ** (2.2 / gamma) / max(float(np.percentile(b[m], 95)), 1e-6)
     img = img * gain
     if "iso_noise" in fx:
         g = float(np.exp(rng.uniform(*np.log(fx["iso_noise"].params["iso"])))) / 100.0

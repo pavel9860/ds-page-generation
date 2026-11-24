@@ -77,6 +77,8 @@ def table_block(cells, w, xh, full, room, rng, base_word, y0):
     are left out."""
     rows = [[clean(c) for c in r] for r in cells]
     rows = [r for r in rows if any(r)]
+    if not rows:  # a table of empty cells: nothing to write (the caller leaves it out)
+        return [], [], 0.0
     ncol = max(len(r) for r in rows)
     rows = [r + [""] * (ncol - len(r)) for r in rows]
     weight = np.array([min(max(max(len(r[c]) for r in rows), 4), 26) for c in range(ncol)], float)

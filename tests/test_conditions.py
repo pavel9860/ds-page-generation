@@ -3,7 +3,7 @@ from collections import Counter
 import numpy as np
 from conftest import fake_manifest
 
-from dspages.conditions import cells, entry_pools, factors, plan, script
+from dspages.conditions import cells, factors, plan, script
 
 
 def test_plan_marginals_exact(full_small):
@@ -60,10 +60,10 @@ def test_restyled_sizes_fill_the_ranges_in_source_order(full_small):
     assert all("font_pt" not in s for s in specs if man[s["entry"]]["kind"] != "refont")
 
 
-def test_unknown_uses_all(full_small):
+def test_every_page_once_no_filter(full_small):
     man = fake_manifest()
-    specs = plan(full_small, 300, 3, man)
-    assert sum(s["script"] == "unknown" for s in specs) == len(entry_pools(full_small, man)["unknown"])
+    specs = plan(full_small, 10**6, 3, man)
+    assert sorted(s["entry"] for s in specs) == list(range(len(man)))
 
 
 def test_water_leaves_other_factors_unchanged(full_small):
