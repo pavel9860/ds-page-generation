@@ -9,5 +9,5 @@ CC_ROOT = CORPUS
 CC_INDEX = CC_ROOT / "cc_pdf_index"
 TOOLS = Path(__file__).resolve().parents[3] / "tools"
 WORK = LAYOUTS / "info" / "acquire"
-STORE = LAYOUTS / "archive" / "acquired"  # pdf/<sha12>.pdf
+STORE = LAYOUTS / "info" / "acquired"  # staging data (not corpus): pdf/<sha12>.pdf, lens/
 DB = MANIFEST_DB  # tables got, placed

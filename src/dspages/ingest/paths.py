@@ -5,7 +5,7 @@ from ..paths import CORPUS, HWDET_WEIGHTS  # noqa: F401
 
 WORK = INFO / "ingest"
 DB = WORK / "ingest.sqlite"
-ACQ = LAYOUTS / "archive" / "acquired"  # pdf/<sha12>.pdf (dspages.acquire), img/<sha12>.jpg (hard links of the Lens images), lens/
+ACQ = LAYOUTS / "info" / "acquired"  # staging data until `place`: pdf/<sha12>.pdf (dspages.acquire), img/<sha12>.jpg (hard links of the Lens images), lens/
 LENS = ACQ / "lens"
 ACQ_DB = MANIFEST_DB  # table got of dspages.acquire
 PARQUET = INFO / "scan_pct.parquet"

@@ -63,7 +63,7 @@ def pdf_sources():
     """(key, relative path, pages, url) of the kept downloads, and of the valid pdfs of acquired/pdf that no row of the download log knows (url None)."""
     with sqlite3.connect(f"file:{ACQ_DB}?mode=ro", uri=True) as a:
         rows = [
-            (Path(f).stem, f"archive/acquired/{f}", n, u)
+            (Path(f).stem, f"info/acquired/{f}", n, u)
             for u, f, n in a.execute("select url, file, pages from got where status = 'ok' and file is not null")
         ]
         known = {f for (f,) in a.execute("select file from got where file is not null")}
@@ -73,7 +73,7 @@ def pdf_sources():
         try:
             with pymupdf.open(ACQ / "pdf" / f) as doc:
                 if 0 < doc.page_count <= 400:
-                    rows.append((sha12(ACQ / "pdf" / f), f"archive/acquired/pdf/{f}", doc.page_count, None))
+                    rows.append((sha12(ACQ / "pdf" / f), f"info/acquired/pdf/{f}", doc.page_count, None))
         except Exception:
             pass
     return rows
@@ -97,7 +97,7 @@ def folder_images(folders):
                 if not dst.exists():
                     dst.parent.mkdir(parents=True, exist_ok=True)
                     os.link(Path(root) / n, dst)
-                out.append((k, f"archive/acquired/img/{k}{ext}", 1, None))
+                out.append((k, f"info/acquired/img/{k}{ext}", 1, None))
     return out
 
 
@@ -129,7 +129,7 @@ def img_sources(c):
         if not dst.exists():
             dst.parent.mkdir(parents=True, exist_ok=True)
             os.link(src, dst)
-        out.append((k, f"archive/acquired/img/{k}.jpg", 1, r["url"]))
+        out.append((k, f"info/acquired/img/{k}.jpg", 1, r["url"]))
     return out
 
 

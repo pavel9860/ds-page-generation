@@ -1,6 +1,6 @@
 """Layout selection: N real pages spread evenly over the 16-d page space, borders included (farthest-point sampling under caps).
 
-Scope: page fill > PAGE_FILL, pic < PIC, not warped, not a copy of another page (cleaned_trace: warped, warped_doc, dup), not a maps / blueprints / receipts file.
+Scope: a page of the corpus (pdf/, jpg/), page fill > PAGE_FILL, pic < PIC, not warped, not a copy of another page (cleaned_trace: warped, warped_doc, dup), not a maps / blueprints / receipts file.
 Space: head trained on the page kind labels and on the hw class of the box counts (HEAD, in the data folder Layouts/info/select).
 Rules: at most CAPS pages per group; every language gets LANG_MIN pages first; a scan must be DIGITAL_BONUS x farther than a digital page to be taken before it.
 Result: table `selection` of manifest.sqlite (pick order, path, page, groups).
@@ -33,6 +33,7 @@ EMB = INFO / "emb_out"
 MANIFEST = INFO / "manifest.sqlite"
 PAGE_FILL, PIC, DIGITAL_BONUS = 0.6, 0.2, 1.6
 OUT_TYPES = ("maps", "blueprints", "receipts")
+CORPUS_DIRS = ("pdf/", "jpg/")  # the corpus; archive/ (extra_pictures, distorted, _part.pdf ...) is not part of it
 N = 100_000  # pages of the selection; the caps below are for 200 000 and scale with it
 CAPS = {"scan": 20_000, "generated": 10_000, "hw": 20_000, "filled": 20_000}
 LANG_MIN = 1000  # every language first gets this many pages (all it has when fewer)
@@ -84,7 +85,7 @@ def pages():
     whole = set(bad.h[bad.verdict == "warped_doc"])
     warped = set(zip(bad.h[bad.verdict != "warped_doc"], bad.page[bad.verdict != "warped_doc"].fillna(-1).astype(int)))  # a warped page, a copy of another page (dup)
     P["warped"] = P.h.isin(whole).to_numpy() | np.array([k in warped for k in zip(P.h, P.page)])
-    P["scope"] = (page_fill(P) > PAGE_FILL) & (P.pic < PIC) & ~P.warped & ~P.type.isin(OUT_TYPES)
+    P["scope"] = (page_fill(P) > PAGE_FILL) & (P.pic < PIC) & ~P.warped & ~P.type.isin(OUT_TYPES) & P.path.str.startswith(CORPUS_DIRS)
     return P
 
 
