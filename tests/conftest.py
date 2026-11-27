@@ -17,8 +17,9 @@ def _hwsynth_fonts():
 
 
 def _legacy_tables():
-    from dspages.layout.legacy import CACHE
     from pathlib import Path
+
+    from dspages.layout.legacy import CACHE
 
     return (Path(CACHE) / "tables").is_dir()
 

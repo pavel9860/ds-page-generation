@@ -7,7 +7,6 @@ import unicodedata
 from functools import cache, lru_cache
 
 from .config import VALUES as V
-from .paths import DATA as D
 from .paths import TABLES
 
 UNSPACED = {"th", "lo", "km", "my", "bo", "dz", "zh", "ja"}

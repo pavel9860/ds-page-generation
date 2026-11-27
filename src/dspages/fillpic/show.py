@@ -11,6 +11,7 @@ import pandas as pd
 import pymupdf
 
 from ..layout import refont
+from ..paths import corpus_folder
 from .config import CONFIG
 from .detector import Detector, fit
 from .labels import picture_rects, picture_tiles, text_tiles, word_mask
@@ -19,7 +20,6 @@ from .paths import LAYOUTS, MANIFEST_DB, MODEL, TESTS, doc_hash, doc_paths
 from .render import render, render_page
 from .tiles import tile_mean, window
 from .train import train_pages
-from ..paths import corpus_folder
 
 COLUMNS = ["set", "name", "fill", "pic", "sec"]
 

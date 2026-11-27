@@ -81,7 +81,6 @@ def text_langs():
     """Docs of kind pdf without a language: lid.176 + GlotLID on the text layer. -> {state: count}."""
     sys.path.insert(0, str(CORPUS))
     from corpus import ftnp
-    from corpus.langstack import iso
 
     c = db()
     todo = c.execute(

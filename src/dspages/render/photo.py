@@ -40,6 +40,7 @@ def sample_light(rng, c: LightCfg, target):
         ambient=_u(rng, c.ambient),
         specular=_u(rng, c.specular),
         shininess=_u(rng, c.shininess),
+        ink_gloss=_u(rng, c.ink_gloss),
     )
 
 
@@ -61,12 +62,14 @@ def shadow_maps(light, P, faces, target):
 def _shade(Q, N, eye, pts, Rs, cams, depths, ambient, specular, shininess, bias):
     n, m, s = Q.shape[0], pts.shape[0], depths.shape[1]
     out = np.empty(n, np.float32)
+    glare = np.empty(n, np.float32)
     for i in range(n):
         nx, ny, nz = N[i, 0], N[i, 1], N[i, 2]
         vx, vy, vz = eye[0] - Q[i, 0], eye[1] - Q[i, 1], eye[2] - Q[i, 2]
         vn = np.sqrt(vx * vx + vy * vy + vz * vz)
         vx, vy, vz = vx / vn, vy / vn, vz / vn
         acc = 0.0
+        acg = 0.0
         for k in range(m):
             lx, ly, lz = pts[k, 0] - Q[i, 0], pts[k, 1] - Q[i, 1], pts[k, 2] - Q[i, 2]
             ln = np.sqrt(lx * lx + ly * ly + lz * lz)
@@ -93,16 +96,20 @@ def _shade(Q, N, eye, pts, Rs, cams, depths, ambient, specular, shininess, bias)
             hn = np.sqrt(hx * hx + hy * hy + hz * hz)
             nh = max((nx * hx + ny * hy + nz * hz) / hn, 0.0)
             acc += lit / 9.0 * (nl + specular * nh**shininess)
+            acg += lit / 9.0 * nh**shininess
         out[i] = ambient + (1 - ambient) * acc / m
-    return out
+        glare[i] = acg / m
+    return out, glare
 
 
-def shade(Q, N, eye, light, maps):
-    """Light factor of points Q (n, 3) with normals N (n, 3) seen from eye."""
+def shade(Q, N, eye, light, maps, glare=False):
+    """Light factor of points Q (n, 3) with normals N (n, 3) seen from eye; with glare also the share of the mirror lobe of the
+    light towards the eye (0..1, light position - camera position: where the half vector meets the normal), scaled by the
+    light's ink_gloss: the ink there reflects like the paper (its albedo rises towards the paper's)."""
     Rs = np.stack([cam["R"] for cam, _ in maps])
     cams = np.array([[cam["f"], cam["cx"], cam["cy"]] for cam, _ in maps])
     depths = np.stack([d for _, d in maps]).astype(np.float64)
-    return _shade(
+    lit, gl = _shade(
         np.ascontiguousarray(Q, np.float64),
         np.ascontiguousarray(N, np.float64),
         np.asarray(eye, float),
@@ -115,6 +122,7 @@ def shade(Q, N, eye, light, maps):
         light["shininess"],
         SHADOW_BIAS_MM,
     )
+    return (lit, np.clip(light["ink_gloss"] * gl, 0.0, 1.0).astype(np.float32)) if glare else lit
 
 
 def table_points(cam, size, step=1, xs=None, ys=None):

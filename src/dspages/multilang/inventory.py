@@ -8,13 +8,13 @@ from pathlib import Path
 from dspages.pagegen.handfonts import can_write
 from dspages.pagegen.source import scripts_of
 
+from ..paths import type_dirs
 from .buckets import BUCKETS
 from .config import LANGDS as C
 from .langds import plan
+from .paths import TABLES
 from .realpages import parse_lang
 from .synthpages import load_pools
-from ..paths import type_dirs
-from .paths import TABLES
 
 
 def source_files(layouts):

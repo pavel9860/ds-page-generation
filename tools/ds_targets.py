@@ -24,6 +24,8 @@ import kaggle_fps as KF
 import numpy as np
 import pandas as pd
 
+from dspages.paths import corpus_folder
+
 OUT = D.OUT / "targets"
 KID = "pavel9860/ds-targets"
 AUX = "pavel9860/ds-targets-aux"

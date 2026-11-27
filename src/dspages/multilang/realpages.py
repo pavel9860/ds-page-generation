@@ -8,8 +8,8 @@ import re
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
-from .config import LANGDS as C
 from ..paths import type_dirs
+from .config import LANGDS as C
 from .paths import TABLES
 
 

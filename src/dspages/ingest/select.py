@@ -14,7 +14,6 @@ python -m dspages.ingest.select head | pick [--n 100000] | gaps | extend"""
 
 import argparse
 import json
-import re
 import sqlite3
 import time
 from pathlib import Path
@@ -86,6 +85,10 @@ def pages():
     warped = set(zip(bad.h[bad.verdict != "warped_doc"], bad.page[bad.verdict != "warped_doc"].fillna(-1).astype(int)))  # a warped page, a copy of another page (dup)
     P["warped"] = P.h.isin(whole).to_numpy() | np.array([k in warped for k in zip(P.h, P.page)])
     P["scope"] = (page_fill(P) > PAGE_FILL) & (P.pic < PIC) & ~P.warped & ~P.type.isin(OUT_TYPES) & P.path.str.startswith(CORPUS_DIRS)
+    here = {p: (INFO.parent / p).exists() for p in P.path[P.scope].unique()}  # moved to archive/ since the embedding
+    P["scope"] &= P.path.map(here).fillna(False).astype(bool)
+    S = P[P.scope].assign(jpg=~P.path.str.lower().str.endswith(".pdf")).sort_values(["jpg", "row"])
+    P["scope"] = P.index.isin(S.index[~S.duplicated(["h", "page"])])  # a page once: its pdf, not a jpg render of it
     return P
 
 
@@ -271,7 +274,7 @@ def cmd_gaps(_):
     with sqlite3.connect(f"file:{MANIFEST}?mode=ro", uri=True) as db:
         R = pd.read_sql("select doc, page from selection", db)
     at = pd.Series(S.index, index=pd.MultiIndex.from_frame(S[["doc", "page"]]))
-    X = Z[at.loc[pd.MultiIndex.from_frame(R)].to_numpy()]
+    X = Z[at.reindex(pd.MultiIndex.from_frame(R)).dropna().astype(int).to_numpy()]  # selected pages judged warped since are out of scope
     _, nb = nearest(X, X, 11)
     g = torch.Generator().manual_seed(0)
     other = nb[torch.arange(len(X)), torch.randint(1, 11, (len(X),), generator=g)]

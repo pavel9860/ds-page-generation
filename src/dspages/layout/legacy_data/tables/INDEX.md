@@ -4,7 +4,7 @@ Lookup order in `legacy_tables.route`: published table first; a hand label or gu
 
 ## Table kinds
 
-- **padma** (147 font keys): Padma (Mozilla Public License), encodings/*.js: Telugu, Devanagari, Tamil, Bengali, Malayalam, Gurmukhi newspaper and DTP fonts
+- **padma** (145 font keys): Padma (Mozilla Public License), encodings/*.js: Telugu, Devanagari, Tamil, Bengali, Malayalam, Gurmukhi newspaper and DTP fonts
 - **preeti** (34 font keys): Preeti-family rules (Nepali / Hindi legacy fonts), tables/preeti.json
 - **ml** (175 font keys): Malayalam ML-TT / ML-Revathi family maps, tables/ml/
 - **nudi** (0 font keys): Nudi / Baraha Kannada, tables/nudi.json
@@ -15,8 +15,8 @@ Lookup order in `legacy_tables.route`: published table first; a hand label or gu
 - **tbl** (1 font keys): UTFC Tibetan .tbl (GPL-3), tables/tibetan/
 - **map** (8 font keys): plain key -> letter maps (Georgian Nusx, Tibetan Chogyal, Win Innwa Myanmar from python-myanmar), tables/charmaps.json
 - **cp** (54 font keys): a Windows / Mac code page
-- **priya** (5 font keys): Priyaanka Telugu, tables/priyaanka.json
-- **labelled** (251 font keys): read glyph by glyph from the pictures (tests/legacy_label, tools/export_labelled.py), tables/labelled.json
+- **priya** (16 font keys): Priyaanka Telugu, tables/priyaanka.json
+- **labelled** (253 font keys): read glyph by glyph from the pictures (tests/legacy_label, tools/export_labelled.py), tables/labelled.json
 
 ## Font keys
 
@@ -97,10 +97,10 @@ Lookup order in `legacy_tables.route`: published table first; a hand label or gu
 | avaza | labelled:6 by hand + 0 guessed |
 | avazamtavruli | labelled:6 by hand + 0 guessed |
 | awaze | pun:awaze |
-| baamini | padma:amudham |
+| baamini | labelled:bamini |
 | bahunbad | preeti:preeti |
 | balticacyrillic | cp:cp1251 |
-| bamini | padma:amudham |
+| bamini | labelled:0 by hand + 51 guessed |
 | banderapro | cp:cp1251 |
 | banglaakademi | labelled:0 by hand + 2 guessed |
 | bbharatigopikatwo | labelled:0 by hand + 41 guessed |
@@ -661,6 +661,17 @@ Lookup order in `legacy_tables.route`: published table first; a hand label or gu
 | tt1699o00 | cp:cp1251 |
 | tt169fo00 | cp:cp1251 |
 | tt16a5o00 | cp:cp1251 |
+| tt228c2o00 | priya:priya |
+| tt22902o00 | priya:priya |
+| tt22942o00 | priya:priya |
+| tt22982o00 | priya:priya |
+| tt229c2o00 | priya:priya |
+| tt22a42o00 | priya:priya |
+| tt22ec2o00 | priya:priya |
+| tt231c2o00 | priya:priya |
+| tt23602o00 | priya:priya |
+| tt237c2o00 | priya:priya |
+| tt23ec2o00 | priya:priya |
 | tt2ee9o00 | labelled:78 by hand + 0 guessed |
 | tt3b9o00 | cp:cp1251 |
 | tt3bdo00 | cp:cp1251 |

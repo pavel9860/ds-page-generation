@@ -177,16 +177,17 @@ def run_jobs(jobs):
         return run_jobs(jobs[:h]) + run_jobs(jobs[h:])
 
 
-def upload(k, i, files, dataset=DATASET, work=None):
-    """Dataset <dataset>-<i> with `files`; waits until they are listed (the status endpoint answers 403 for a while)."""
+def send(k, i, files, dataset=DATASET, work=None, public=True):
+    """Creates dataset <dataset>-<i> with `files` (a new version when it exists) and returns when the files are sent: (ref, folder, names), or
+    None when they are listed already. Raises when the API reports an error."""
     import shutil
 
     ref = f"{dataset}-{i}"
     work = work or WORK
     names = {f.name for f in files}
     try:
-        if names <= {x.name for x in k.dataset_list_files(ref).files}:
-            return f"{ref} already there"
+        if names <= listed(k, ref):
+            return None
     except Exception:
         pass
     folder = work / f"upload_{i}"
@@ -196,28 +197,51 @@ def upload(k, i, files, dataset=DATASET, work=None):
         (folder / f.name).hardlink_to(f)
     (folder / "dataset-metadata.json").write_text(
         json.dumps(
-            {"title": ref.split("/")[1], "id": ref, "licenses": [{"name": "CC-BY-NC-SA-4.0"}], "isPrivate": False}
+            {"title": ref.split("/")[1], "id": ref, "licenses": [{"name": "CC-BY-NC-SA-4.0"}], "isPrivate": not public}
         )
     )
-    t0 = time.time()
-    try:
-        k.dataset_status(ref)
-        k.dataset_create_version(str(folder), version_notes=time.strftime("%Y-%m-%d"), dir_mode="skip", quiet=False)
-    except Exception:
-        k.dataset_create_new(str(folder), dir_mode="skip", quiet=False)
-    for _ in range(90):
+    exists = any(x.ref == ref for x in k.dataset_list(mine=True, search=ref.split("/")[1]))
+    if exists:
+        res = k.dataset_create_version(str(folder), version_notes=time.strftime("%Y-%m-%d"), dir_mode="skip", quiet=False)
+    else:
+        res = k.dataset_create_new(str(folder), public=public, dir_mode="skip", quiet=False)
+    if getattr(res, "error", None):
+        raise RuntimeError(f"{ref}: the upload was refused: {res.error}")
+    return ref, folder, names
+
+
+def listed(k, ref):
+    return {x.name for x in k.dataset_list_files(ref, page_size=1000).files}  # 20 a page by default
+
+
+def wait_listed(k, sent, public=True, hours=3):
+    """Returns when the files of `send` are listed (a new dataset answers 403 while it is processed); raises after `hours`."""
+    import shutil
+
+    ref, folder, names = sent
+    for _ in range(int(hours * 180)):
         try:
-            if names <= {x.name for x in k.dataset_list_files(ref).files}:
-                try:  # the CLI creates every dataset private whatever isPrivate says: make it public
-                    k.dataset_metadata_update(ref, str(folder))
-                except Exception as e:
-                    print(f"{ref}: could not make it public: {e!r}"[:200], flush=True)
+            if names <= listed(k, ref):
+                if public:
+                    try:  # the CLI creates every dataset private whatever isPrivate says: make it public
+                        k.dataset_metadata_update(ref, str(folder))
+                    except Exception as e:
+                        print(f"{ref}: could not make it public: {e!r}"[:200], flush=True)
                 shutil.rmtree(folder)
-                return f"{ref}: {len(files)} shards, {round(sum(f.stat().st_size for f in files) / 1e9, 2)} GB uploaded in {int(time.time() - t0)} s"
+                return f"{ref}: {len(names)} files listed"
         except Exception:
             pass
         time.sleep(20)
-    return f"{ref}: FILES NOT LISTED after the upload"
+    raise RuntimeError(f"{ref}: files not listed {hours} h after the upload")
+
+
+def upload(k, i, files, dataset=DATASET, work=None, public=True):
+    """send + wait_listed."""
+    t0 = time.time()
+    sent = send(k, i, files, dataset, work, public)
+    if sent is None:
+        return f"{dataset}-{i} already there"
+    return f"{wait_listed(k, sent, public)} in {int(time.time() - t0)} s, {round(sum(f.stat().st_size for f in files) / 1e9, 2)} GB"
 
 
 def cmd_build(_):

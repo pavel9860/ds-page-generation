@@ -1,9 +1,9 @@
 [
  {
-  "script": "Khmer",
-  "family": "lmnttf2",
-  "uses": 55,
-  "codes": 55,
+  "script": "Cyrillic",
+  "family": "macctimes",
+  "uses": 143,
+  "codes": 67,
   "table": null,
   "route": null
  },
@@ -264,14 +264,6 @@
   "route": null
  },
  {
-  "script": "Khmer",
-  "family": "limonr3",
-  "uses": 1,
-  "codes": 1,
-  "table": null,
-  "route": null
- },
- {
   "script": "Armenian",
   "family": "wingdings",
   "uses": 1,
@@ -476,8 +468,8 @@
   "family": "bamini",
   "uses": 431,
   "codes": 79,
-  "table": "published",
-  "route": "padma"
+  "table": "ocr",
+  "route": "labelled"
  },
  {
   "script": "Telugu",
@@ -492,8 +484,8 @@
   "family": "bnazanin",
   "uses": 396,
   "codes": 136,
-  "table": "labelled",
-  "route": "labelled"
+  "table": "unicode",
+  "route": null
  },
  {
   "script": "Cyrillic",
@@ -556,8 +548,8 @@
   "family": "dvbwttsurekh",
   "uses": 262,
   "codes": 94,
-  "table": "labelled",
-  "route": "labelled"
+  "table": "published",
+  "route": "lipi"
  },
  {
   "script": "Telugu",
@@ -572,8 +564,8 @@
   "family": "rachana",
   "uses": 249,
   "codes": 128,
-  "table": "unicode",
-  "route": null
+  "table": "published",
+  "route": "khm"
  },
  {
   "script": "Sinhala",
@@ -668,8 +660,8 @@
   "family": "baamini",
   "uses": 163,
   "codes": 78,
-  "table": "published",
-  "route": "padma"
+  "table": "labelled",
+  "route": "labelled"
  },
  {
   "script": "Gurmukhi",
@@ -702,14 +694,6 @@
   "codes": 15,
   "table": "published",
   "route": "padma"
- },
- {
-  "script": "Cyrillic",
-  "family": "macctimes",
-  "uses": 143,
-  "codes": 67,
-  "table": "labelled",
-  "route": "labelled"
  },
  {
   "script": "Devanagari",
@@ -780,8 +764,8 @@
   "family": "limons1",
   "uses": 110,
   "codes": 103,
-  "table": "ocr",
-  "route": "labelled"
+  "table": "published",
+  "route": "khm"
  },
  {
   "script": "Gurmukhi",
@@ -812,8 +796,8 @@
   "family": "limonr1",
   "uses": 102,
   "codes": 64,
-  "table": "ocr",
-  "route": "labelled"
+  "table": "published",
+  "route": "khm"
  },
  {
   "script": "Sinhala",
@@ -1080,6 +1064,14 @@
   "route": "padma"
  },
  {
+  "script": "Khmer",
+  "family": "lmnttf2",
+  "uses": 55,
+  "codes": 55,
+  "table": "published",
+  "route": "khm"
+ },
+ {
   "script": "Devanagari",
   "family": "himalb",
   "uses": 54,
@@ -1196,8 +1188,8 @@
   "family": "limonr2",
   "uses": 44,
   "codes": 44,
-  "table": "ocr",
-  "route": "labelled"
+  "table": "published",
+  "route": "khm"
  },
  {
   "script": "Ethiopic",
@@ -1604,8 +1596,8 @@
   "family": "timesnewroman",
   "uses": 13,
   "codes": 13,
-  "table": "labelled",
-  "route": "labelled"
+  "table": "unicode",
+  "route": null
  },
  {
   "script": "Tibetan",
@@ -1724,8 +1716,8 @@
   "family": "minionpro",
   "uses": 7,
   "codes": 7,
-  "table": "labelled",
-  "route": "labelled"
+  "table": "unicode",
+  "route": null
  },
  {
   "script": "Devanagari",
@@ -1764,8 +1756,8 @@
   "family": "helvetica",
   "uses": 5,
   "codes": 5,
-  "table": "labelled",
-  "route": "labelled"
+  "table": "unicode",
+  "route": null
  },
  {
   "script": "Oriya",
@@ -1788,8 +1780,8 @@
   "family": "timesnewroman",
   "uses": 5,
   "codes": 5,
-  "table": "labelled",
-  "route": "labelled"
+  "table": "unicode",
+  "route": null
  },
  {
   "script": "Arabic",
@@ -1828,8 +1820,8 @@
   "family": "dvbttsurekh",
   "uses": 4,
   "codes": 4,
-  "table": "ocr",
-  "route": "labelled"
+  "table": "published",
+  "route": "lipi"
  },
  {
   "script": "Tibetan",
@@ -1860,8 +1852,8 @@
   "family": "times20new20roman",
   "uses": 3,
   "codes": 3,
-  "table": "labelled",
-  "route": "labelled"
+  "table": "unicode",
+  "route": null
  },
  {
   "script": "Arabic",
@@ -1876,8 +1868,8 @@
   "family": "dvbwttsurekhen",
   "uses": 2,
   "codes": 1,
-  "table": "labelled",
-  "route": "labelled"
+  "table": "published",
+  "route": "lipi"
  },
  {
   "script": "Khmer",
@@ -1964,8 +1956,8 @@
   "family": "timesnewroman",
   "uses": 1,
   "codes": 1,
-  "table": "labelled",
-  "route": "labelled"
+  "table": "unicode",
+  "route": null
  },
  {
   "script": "Bengali",
@@ -1988,8 +1980,8 @@
   "family": "timesnewroman",
   "uses": 1,
   "codes": 1,
-  "table": "labelled",
-  "route": "labelled"
+  "table": "unicode",
+  "route": null
  },
  {
   "script": "Oriya",
@@ -1998,6 +1990,14 @@
   "codes": 1,
   "table": "ocr",
   "route": "labelled"
+ },
+ {
+  "script": "Khmer",
+  "family": "limonr3",
+  "uses": 1,
+  "codes": 1,
+  "table": "published",
+  "route": "khm"
  },
  {
   "script": "Tibetan",

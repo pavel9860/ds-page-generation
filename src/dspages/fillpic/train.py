@@ -11,13 +11,13 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from ..paths import corpus_folder
 from .config import CONFIG
 from .detector import Detector
 from .features import chosen, derive
 from .labels import sample
 from .maps import map_groups
 from .paths import LAYOUTS, MANIFEST_DB, MODEL, PARQUET, WORK, doc_paths
-from ..paths import corpus_folder
 
 
 def sample_jobs(n, cfg=CONFIG):

@@ -72,7 +72,6 @@ Other files under `legacy/`:
 |---|---|
 | `tools/table_audit.py` | **the one audit**: every font of the non-Latin documents (anonymous names too) and every table, through the real reader, judged by invalid clusters; writes `AUDIT.json` |
 | `tools/ocr_tables.py` | builds the tables (aliases, ocr, unicode) |
-| `_aside/legacy_audit.py`, `_aside/table_check.py` | replaced by `table_audit.py` |
 | `tests/test_legacy_fit.py`, `tests/test_decoding.py`, `tests/test_reader.py` | tests |
 
 ### Known weak spots
@@ -128,6 +127,7 @@ Other files under `legacy/`:
 | `$LAYOUTS/info/` | per-tool outputs, including `form_fields.parquet` (one `fillable` result per form page), `ds100k/`, `pages_*`, `legacy/` |
 | `$LAYOUTS/info/ds100k/shift/pairs/` | `shift_test pairs` (`PAIRS_DIR` overrides it): `layouts.csv`, `img/`, `tr/`, `forms_tr/`, `forms_*/forms_work` |
 | `$UVTM/tests/` | sample and check outputs (`pairs_sample100`, `forms_audit`, `legacy_label` ...) |
+| `$UVTM/GridPages_v2.0/` | real grid photos v2.0, data only: `grid_photos` (the photos), `processing/` (the stages: `masks` SAM 3 page masks `tools/grid_sam.py`, `gray` gray photos + masks, `dots` detections `nn_cross_detection/src/tools/real_detect.py`, `maps` lattice index + 3D `src/maps3d/build_maps.py`, `crops` real training crops `build_real_crops.py`, `tiles` `tools/grid_tiles.py`), `grid_hard`, `grid_compressed` (generated sets `tools/grid_hard.py`, inside `processing/`), `tests` (results `grid_train_v2`, `miss_crops`, `stretch_*`, logs). Code: `tools/grid_*.py`, `nn_cross_detection/src/{train,tools,maps3d}` |
 | `$UVTM/handwriting/` | hwdet work (`HWDET_WORK`), `langds/` |
 | `corpus_collecting/` | crawl, `pagetype` (thumbs, `pack_npz`, embedding), `kindnet_data` |
 

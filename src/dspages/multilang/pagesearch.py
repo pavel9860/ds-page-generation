@@ -7,9 +7,9 @@ import sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
+from ..paths import type_dirs
 from .config import LANGDS as C
 from .realpages import parse_lang, text_layer_ok
-from ..paths import type_dirs
 
 
 def files_of(layouts, langs):

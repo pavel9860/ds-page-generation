@@ -27,7 +27,6 @@ akporilingaraj	Oriya	chain	akruti_sarala	224	yes
 akporisarala	Oriya	chain	akruti_sarala	230	yes	
 akporisaralabold	Oriya	chain	akruti_sarala	224	yes	
 akrutibngsharat	Latin	labelled	akrutibngsharat	224	yes	lines
-akrutisarala	Latin	labelled	akrutibngsharat	224	yes	
 alice5lao	Latin	labelled	alice5lao	224	yes	sheet
 alsdirectmos	Cyrillic	labelled	alsdirectmos	266	yes	
 amritlipi	Gurmukhi	padma	drchatr0	224	yes	
@@ -40,12 +39,12 @@ anupama	Telugu	labelled	anupama	259	yes
 anupamabold	Latin	labelled	anupamabold	224	yes	
 anupamamedium	Latin	labelled	anupamamedium	224	yes	
 anusha	Latin	labelled	anusha	224	yes	
-applecardsameer2		ml	mlttdevika	0	yes	
+applecardsameer2	Malayalam	ml	1.json	224	yes	
 applecardsameer4	Malayalam	padma	ML-TTKarthika	223	yes	
 aprant	Oriya	chain	aprant	223	yes	
 apscdvprakash	Latin	labelled	apscdvprakash	229	yes	lines
-apsdvprakashbold	Devanagari	padma	MillenniumVarun	224	yes	
-apsdvprakashnormal	Devanagari	padma	MillenniumVarun	224	yes	
+apsdvprakashbold	Devanagari	lipi	aps_dv	224	no	
+apsdvprakashnormal	Devanagari	lipi	aps_dv	224	no	
 arap002	Devanagari	preeti		225	yes	
 arap009	Devanagari	labelled	arap009	224	yes	sheet
 arap100bold	Devanagari	preeti		224	yes	
@@ -73,10 +72,10 @@ austincyrroman	Cyrillic	cp	cp1251	224	no
 avaza	Latin	labelled	avaza	224	yes	
 avazamtavruli	Latin	labelled	avazamtavruli	224	yes	
 awaze	Latin	pun	awaze	222	yes	
-baamini	Tamil	padma	Amudham	224	yes	
+baamini	Tamil	labelled	bamini	224	yes	
 bahunbad	Devanagari	preeti		224	yes	
 balticacyrillic	Cyrillic	cp	cp1251	224	no	
-bamini	Tamil	padma	Amudham	224	yes	
+bamini	Tamil	labelled	bamini	224	yes	lines
 banderapro	Cyrillic	cp	cp1251	224	no	
 banglaakademi	Devanagari	labelled	banglaakademi	265	yes	lines
 bbharatigopikatwo	Gujarati	labelled	bbharatigopikatwo	236	yes	lines
@@ -86,7 +85,6 @@ bhaskar5	Devanagari	padma	Bhaskar	221	yes
 bhaskar6	Devanagari	padma	Bhaskar	221	yes	
 bitmap3002	Latin	labelled	bitmap3002	224	yes	lines
 bmitra	Arabic	labelled	bmitra	251	yes	lines
-bnazanin	Arabic	labelled	bnazi	343	yes	
 bnazi	Arabic	labelled	bnazi	224	yes	sheet
 bnttdurga	Devanagari	labelled	bnttdurga	233	yes	lines
 boyarskybolditalic00	Cyrillic	cp	cp1251	224	no	
@@ -134,12 +132,12 @@ dflisongltwinbf	Latin	labelled	dflisongltwinbf	224	yes
 dflisongmdwinbf	Latin	labelled	dflisongmdwinbf	224	yes	
 dlparas	Tamil	labelled	dlparas	224	yes	
 drchatr0	Gurmukhi	padma	drchatr0	224	yes	
-dvbttsurekh	Devanagari	labelled	dvbttsurekh	228	yes	lines
-dvbwttsurekh	Devanagari	labelled	dvbwttsurekh	240	yes	lines
-dvbwttsurekhbold	Latin	labelled	dvbwttsurekhbold	224	yes	
-dvbwttsurekhen	Devanagari	labelled	dvbwttsurekhen	230	yes	lines
-dvbwttyogesh	Latin	labelled	dvbwttyogesh	229	yes	lines
-dvbwttyogeshen	Latin	labelled	dvbwttyogeshen	230	yes	lines
+dvbttsurekh	Devanagari	lipi	dvb_tt	224	no	lines
+dvbwttsurekh	Devanagari	lipi	dvb_tt	235	no	lines
+dvbwttsurekhbold	Devanagari	lipi	dvb_tt	221	no	
+dvbwttsurekhen	Devanagari	lipi	dvb_tt	227	no	lines
+dvbwttyogesh	Devanagari	lipi	dvb_tt	226	no	lines
+dvbwttyogeshen	Devanagari	lipi	dvb_tt	227	no	lines
 dvdivya	Latin	labelled	dvdivya	224	yes	lines
 dvdivyae	Latin	labelled	dvdivyae	224	yes	lines
 dvranjita	Latin	labelled	dvranjita	224	yes	
@@ -219,7 +217,6 @@ haha	Latin	labelled	haha	224	yes	sheet
 helen	Cyrillic	cp	cp1251	227	no	
 helios	Cyrillic	cp	cp1251	224	no	
 hellastimes	Greek	cp	cp1253	224	no	
-helvetica	Telugu	labelled	helveticacyrillic	224	yes	
 helveticaag	Cyrillic	cp	cp1251	224	no	
 helveticacyrillic	Cyrillic	labelled	helveticacyrillic	238	yes	sheet
 hemawathy	Latin	labelled	hemawathy	224	yes	lines
@@ -265,9 +262,10 @@ krutidev055	Devanagari	padma	Kruti Dev 010	224	yes
 kudriashov	Cyrillic	cp	cp1251	224	no	
 kumudam	Tamil	padma	Kumudam	224	yes	
 kyrghyztimes	Cyrillic	labelled	kyrghyztimes	224	yes	sheet
-limonr1	Khmer	labelled	limonr1	224	yes	lines
-limonr2	Khmer	labelled	limonr2	224	yes	sheet
-limons1	Khmer	labelled	limons1	227	yes	lines
+limonr1	Khmer	khm		224	no	lines
+limonr2	Khmer	khm		224	no	sheet
+limonr3	Khmer	khm		224	no	
+limons1	Khmer	khm		227	no	lines
 litmtavr	Georgian	labelled	litmtavr	224	yes	sheet
 litmtavrps	Latin	labelled	litmtavrps	224	yes	
 litnusx	Georgian	map	georgian	225	no	
@@ -275,8 +273,8 @@ lmgarun	Gujarati	labelled	lmgarun	225	yes	lines
 lmgarunbold	Gujarati	labelled	lmgarunbold	224	yes	
 lmgrupen	Gujarati	labelled	lmgrupen	227	yes	lines
 lmgrupenbold	Gujarati	labelled	lmgrupenbold	224	yes	
+lmnttf2	Khmer	khm		224	no	
 maccswiss	Cyrillic	labelled	maccswiss	224	yes	
-macctimes	Cyrillic	labelled	maccswiss	224	yes	
 macedonianhelv	Cyrillic	labelled	macedonianhelv	224	yes	
 makalbertus	Cyrillic	cp	cp1251	224	no	
 makforeigner	Cyrillic	cp	cp1251	225	no	
@@ -295,7 +293,6 @@ millenniumvarun	Devanagari	padma	MillenniumVarun	224	yes
 millenniumvarunfx	Devanagari	padma	MillenniumVarunFX	224	yes	
 millenniumvarunweb	Devanagari	padma	MillenniumVarunWeb	224	yes	
 miniongreekng	Latin	labelled	miniongreekng	241	yes	sheet
-minionpro	Cyrillic	labelled	miniongreekng	225	yes	
 misupun2000	Latin	labelled	misupun2000	226	yes	lines
 mkhelvarmenian	Latin	labelled	mkhelvarmenian	224	yes	sheet
 mlaathira	Malayalam	ml	1.json	224	yes	
@@ -515,6 +512,7 @@ priyaankabold	Telugu	priya		211	yes
 priyaankaboldwebfont	Telugu	padma	PriyaankaBoldWebFont	215	yes	
 pslmethinee	Latin	labelled	pslmethinee	245	yes	sheet
 ptnarunima	Latin	labelled	ptnarunima	226	yes	lines
+rachana	Telugu	khm		253	no	
 raj10	Devanagari	labelled	raj10	225	yes	sheet
 rajexpress	Devanagari	padma	Bhaskar	221	yes	
 rajexpress2	Devanagari	padma	Bhaskar	221	yes	sheet
@@ -542,7 +540,7 @@ shreedev0714	Devanagari	padma	Shree-Dev-0714	218	yes
 shreekan0850	Kannada	padma	Shree-Kan-0850	221	yes	
 shreekan0850w	Kannada	padma	Shree-Kan-0850W	221	yes	
 shreekan70853	Kannada	padma	Shree-Kan-0850	222	yes	
-shreelipiodia	Latin	labelled	shreetelasmitha1642	224	yes	
+shreelipiodia	Devanagari	lipi	shree_lipi	224	no	
 shreepud77bl	Devanagari	padma	Shree-Pud-77BL	222	yes	
 shreepud77nl	Devanagari	padma	Shree-Pud-77NL	222	yes	
 shreepud77nw	Devanagari	padma	Shree-Pud-77NW	222	yes	
@@ -589,9 +587,7 @@ tibetanchogyalskt1	Tibetan	map	tibetan_chogyal	224	no
 tibetanchogyalskt2	Tibetan	map	tibetan_chogyal	224	no	
 tibetanchogyalskt3	Tibetan	map	tibetan_chogyal	224	no	
 tikkana	Telugu	padma	Tikkana	221	yes	
-times20new20roman	Arabic	labelled	timesarmenian	226	yes	
 timesarmenian	Armenian	labelled	timesarmenian	224	yes	lines
-timesnewroman	Kannada	labelled	timesarmenian	231	yes	
 titletwo	Gujarati	padma	Gopika	233	yes	
 tlgmith0	Telugu	padma	TLGmith0	210	yes	
 tltthemalatha	Telugu	padma	TL-TTHemalatha	207	yes	
@@ -655,7 +651,7 @@ vikaaswebfont	Telugu	padma	VikaasWebFont	215	yes
 vikatantam	Tamil	padma	Vikatan_TAM	224	yes	
 vilna	Hebrew	cp	cp1255	224	no	
 vyaghout	Latin	labelled	vyaghout	225	yes	lines
-walkmanchanakya902	Devanagari	padma	Kruti Dev 010	224	yes	
+walkmanchanakya902	Devanagari	lipi	walkman_chanakya	224	no	
 winkalaw	Myanmar	map	wininnwa	222	no	
 winresearcher	Myanmar	map	wininnwa	222	no	
 x6cc69014	Malayalam	padma	ML-TTKarthika	223	yes	

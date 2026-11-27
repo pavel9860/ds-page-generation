@@ -11,7 +11,7 @@ from dspages.multilang import linebank as LB
 from dspages.multilang.config import LINEBANK as C
 from dspages.multilang.config import TRANSLATE as T
 from dspages.multilang.gtranslate import google
-from dspages.multilang.paths import LANGDS, TRANSLATION, TABLES
+from dspages.multilang.paths import LANGDS, TABLES, TRANSLATION
 
 PARAS = TABLES / "paras"
 

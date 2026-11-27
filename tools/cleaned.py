@@ -26,8 +26,8 @@ sys.path.insert(0, os.path.dirname(__file__))
 import diverse_ds as D  # noqa: E402
 
 from dspages import paths as _P  # noqa: E402
-from dspages.ingest import embstore  # noqa: E402
 from dspages.hand.config import PATHS  # noqa: E402
+from dspages.ingest import embstore  # noqa: E402
 
 LAY = Path(PATHS.layouts)
 ARC = LAY / "archive"
@@ -156,7 +156,8 @@ def drop_embeddings(hashes):
 
 
 def cmd_flag(a):
-    folder = ARC / a.name
+    folder = ARC / a.name  # a.name may be a folder anywhere (an absolute path); the trace source is its name
+    a.name = Path(a.name).name
     ix = pd.read_csv(folder / "index.csv")
     kept = {f for f in os.listdir(folder) if f.endswith(".jpg")}
     rows = flag_rows(a.name, ix, kept, pd.Timestamp.now().strftime("%Y%m%d"))

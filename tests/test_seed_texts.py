@@ -60,7 +60,7 @@ def test_garbled_is_local_and_catches_broken_extractions():
     assert lang.garbled("some text \udf06 with a lone surrogate " * 5) is True
     assert lang.garbled("1234 .... ---- 5678") is True  # no letters
     for junk in ("\ufffc\n" * 80 + "Chapter one", "=\u2022\u2022\u2022\u00b0\u2022\u2022x\u2022 `\u2022\u2022OK\u2022 " * 12, "\uf012\uf01b\uf009 " * 40):
-        assert lang.garbled(junk) is True  # symbol / private-use / replacement characters 
+        assert lang.garbled(junk) is True  # symbol / private-use / replacement characters
     assert lang.garbled("A page of plain text, with a few \u2022 bullets of a list in it. " * 6) is False
     assert lang.garbled("日本語の文章がここにあります。" * 20) is False  # no spaces, few 'words': not a reason
     assert lang.junk_share("\u2022 first point\n\u2022 second point\n\u2022 third point of the list") < 0.1  # bullets of a real list are not junk

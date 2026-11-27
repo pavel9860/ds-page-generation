@@ -138,8 +138,9 @@ def make_sample(rng, layout, surf, P: Preset):
         sv, su = _nodes(nv, SHADOW_STEP), _nodes(nu, SHADOW_STEP)
         coarse = np.stack([X, Y, Z], -1)[sv][:, su].reshape(-1, 3)
         maps = photo.shadow_maps(light, coarse, grid_faces(len(sv), len(su)), centre)
-    lit = photo.shade(Pts, N, cam["eye"], light, maps) if shading else np.ones(len(Pts))
+    lit, glare = photo.shade(Pts, N, cam["eye"], light, maps, glare=True) if shading else (np.ones(len(Pts)), np.zeros(len(Pts)))
     uv, lf, zmap = rasterize(pix, depth, np.stack([uu.ravel(), vv.ravel(), lit], -1), faces, px)
+    gl = rasterize(pix, depth, np.stack([uu.ravel(), vv.ravel(), glare], -1), faces, px)[1] if shading else 0.0
     mask = np.isfinite(uv[..., 0])
     crop = _flat_part(pix, nv, nu, px, content)
     scale = 1.0 / max(crop[2] - crop[0], crop[3] - crop[1])
@@ -152,7 +153,8 @@ def make_sample(rng, layout, surf, P: Preset):
     lin = photo.SRGB_TO_LINEAR[page]
     mx = (np.nan_to_num(uv[..., 0]) * (pw - 1)).astype(np.float32)
     my = (np.nan_to_num(uv[..., 1]) * (ph - 1)).astype(np.float32)
-    img = _page_in_photo(lin, mx, my, mask) * lf
+    pg = _page_in_photo(lin, mx, my, mask)
+    img = (pg + gl * (1.0 - pg)) * lf  # ink (dark) glares toward the paper level where the light mirrors into the camera
     if c.background in ("texture", "gray") and rng.random() >= c.black_prob:
         ys, xs = np.nonzero(~mask)
         bg = np.zeros(mask.shape, np.float32)

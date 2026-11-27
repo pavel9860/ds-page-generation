@@ -1,17 +1,17 @@
 # Table coverage of the corpus fonts
 
-- published table: 87 families, 65.7 % of the glyph uses
-- hand-labelled / guessed table: 41 families, 17.5 % of the glyph uses
-- read from the rendered lines (tools/ocr_tables.py): 58 families, 10.2 % of the glyph uses
+- published table: 94 families, 66.7 % of the glyph uses
+- hand-labelled / guessed table: 31 families, 14.7 % of the glyph uses
+- read from the rendered lines (tools/ocr_tables.py): 55 families, 10.9 % of the glyph uses
 - symbol font, no text to recover: 0 families, 0.0 % of the glyph uses
-- own Unicode (ToUnicode right, see UNICODE_OK.json): 29 families, 5.1 % of the glyph uses
-- NO table: 47 families, 1.4 % of the glyph uses
+- own Unicode (ToUnicode right, see UNICODE_OK.json): 36 families, 5.9 % of the glyph uses
+- NO table: 46 families, 1.8 % of the glyph uses
 
 ## Missing (by use)
 
 | script | family | uses | codes |
 |---|---|---|---|
-| Khmer | lmnttf2 | 55 | 55 |
+| Cyrillic | macctimes | 143 | 67 |
 | Arabic | noorin81 | 41 | 32 |
 | Arabic | noorin82 | 31 | 28 |
 | Telugu | bapu | 27 | 25 |
@@ -44,7 +44,6 @@
 | Arabic | noorin15 | 2 | 2 |
 | Devanagari | symbol | 1 | 1 |
 | Telugu | zapfdingbatsbt | 1 | 1 |
-| Khmer | limonr3 | 1 | 1 |
 | Armenian | wingdings | 1 | 1 |
 | Georgian | wingdings | 1 | 1 |
 | Arabic | mtextra | 1 | 1 |
@@ -66,11 +65,9 @@
 | Gujarati | lmgrupen | 734 | 105 |
 | Tibetan | fzltskgbk10 | 664 | 664 |
 | Cyrillic | maccswiss | 456 | 70 |
-| Arabic | bnazanin | 396 | 136 |
-| Devanagari | dvbwttsurekh | 262 | 94 |
 | Telugu | anupama | 259 | 169 |
 | Gujarati | lmgarun | 241 | 88 |
-| Cyrillic | macctimes | 143 | 67 |
+| Tamil | baamini | 163 | 78 |
 | Ethiopic | vg2000main | 101 | 66 |
 | Gujarati | kinnari | 67 | 67 |
 | Cyrillic | ttcbeo00 | 64 | 64 |
@@ -96,11 +93,3 @@
 | Gurmukhi | deepboldaa | 20 | 20 |
 | Gujarati | kautilya | 18 | 18 |
 | Tamil | dlparas | 14 | 14 |
-| Cyrillic | timesnewroman | 13 | 13 |
-| Cyrillic | minionpro | 7 | 7 |
-| Telugu | helvetica | 5 | 5 |
-| Arabic | timesnewroman | 5 | 5 |
-| Arabic | times20new20roman | 3 | 3 |
-| Devanagari | dvbwttsurekhen | 2 | 1 |
-| Devanagari | timesnewroman | 1 | 1 |
-| Kannada | timesnewroman | 1 | 1 |

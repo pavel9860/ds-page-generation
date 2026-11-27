@@ -486,7 +486,7 @@ class CameraCfg:
     incidence_deg: float = 65.0  # max view angle to the surface normal, anywhere on the page
     view_dirs: int = 256  # view directions spread evenly over the tilts the offsets allow
     view_step: int = 4  # the views are worked out on every 4th node of the page grid
-    frames: tuple = (("page", 0.7), ("sides", 0.15), ("inside", 0.15))  # the plan's frame of a photo: the whole page,
+    frames: tuple = (("page", 1.0), ("sides", 0.0), ("inside", 0.0))  # the plan's frame of a photo: the whole page,
     # some sides cut, all four cut (the page edges barely in view)
     frame: str = "page"  # this photo's (sample_preset sets it)
     crop_margin: tuple = (0.0, 0.05)  # page in view beyond the content per cut side, share of the content box's side
@@ -501,6 +501,7 @@ class LightCfg:
     area_mm: tuple = (100.0, 600.0)
     specular: tuple = (0.0, 0.15)
     shininess: tuple = (8.0, 40.0)
+    ink_gloss: tuple = (0.0, 0.5)  # ink albedo rises toward the paper's by this share of the mirror lobe (glare along the light-camera direction)
 
 
 @dataclass(frozen=True)

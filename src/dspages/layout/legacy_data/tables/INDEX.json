@@ -376,7 +376,7 @@
    "pun": "awaze"
   },
   "baamini": {
-   "padma": "amudham"
+   "labelled": "bamini"
   },
   "bahunbad": {
    "preeti": "preeti"
@@ -385,7 +385,11 @@
    "cp": "cp1251"
   },
   "bamini": {
-   "padma": "amudham"
+   "labelled": {
+    "codes": 51,
+    "by_hand": 0,
+    "guessed": 51
+   }
   },
   "banderapro": {
    "cp": "cp1251"
@@ -2877,6 +2881,39 @@
   },
   "tt16a5o00": {
    "cp": "cp1251"
+  },
+  "tt228c2o00": {
+   "priya": "priya"
+  },
+  "tt22902o00": {
+   "priya": "priya"
+  },
+  "tt22942o00": {
+   "priya": "priya"
+  },
+  "tt22982o00": {
+   "priya": "priya"
+  },
+  "tt229c2o00": {
+   "priya": "priya"
+  },
+  "tt22a42o00": {
+   "priya": "priya"
+  },
+  "tt22ec2o00": {
+   "priya": "priya"
+  },
+  "tt231c2o00": {
+   "priya": "priya"
+  },
+  "tt23602o00": {
+   "priya": "priya"
+  },
+  "tt237c2o00": {
+   "priya": "priya"
+  },
+  "tt23ec2o00": {
+   "priya": "priya"
   },
   "tt2ee9o00": {
    "labelled": {

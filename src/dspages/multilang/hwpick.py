@@ -10,11 +10,11 @@ import numpy as np
 import pymupdf
 from sklearn.linear_model import LogisticRegression
 
+from ..paths import corpus_folder
 from . import realbank
 from .config import HWPICK as C
 from .config import LANGDS as D
 from .paths import LANGDS, UVTM
-from ..paths import corpus_folder
 
 _LANG = re.compile(r"_([a-z]{2,3})\.(pdf|png|jpe?g)$")
 
