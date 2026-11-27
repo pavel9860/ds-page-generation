@@ -6,7 +6,6 @@ datasets) and downloads the output (embeddings.npy, ids.npy, shards.json) with t
 import json
 import os
 import shutil
-import subprocess
 import sys
 import time
 from pathlib import Path
@@ -18,7 +17,7 @@ EMBED = f"{_P.CORPUS}/pagetype/embed_kaggle.py"
 
 def run(kernel, datasets, work, out, wait_h=4):
     """datasets: [(ref, number of files)]. Waits until their files are listed, makes them public, pushes the kernel, polls every 5 minutes."""
-    from dspages.kaggle_api import api
+    from dspages.kaggle_api import api, download_output, wait_kernels
 
     k = api()
     t0 = time.time()
@@ -74,19 +73,11 @@ def run(kernel, datasets, work, out, wait_h=4):
     )
     k.kernels_push(str(folder))
     print("kernel pushed", flush=True)
-    t1 = time.time()
-    while True:
-        st = str(k.kernels_status(kernel).status).lower()
-        print(f"[{int((time.time() - t1) / 60)} min] {st}", flush=True)
-        if "complete" in st or "error" in st or "cancel" in st:
-            break
-        time.sleep(300)
+    st = " ".join(wait_kernels([kernel], 300).values())
     out = Path(out)
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
-    subprocess.run(
-        [sys.executable, "-m", "kaggle", "kernels", "output", kernel, "-p", str(out)], check=False, timeout=3600
-    )
+    download_output(kernel, out)
     ok = (out / "embeddings.npy").exists() and (out / "embeddings.npy").stat().st_size > 1e5
     print(
         "output downloaded to", out, "| embeddings.npy", "ok" if ok else "MISSING or empty", "| kernel", st, flush=True

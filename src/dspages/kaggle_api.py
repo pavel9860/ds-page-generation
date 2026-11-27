@@ -59,3 +59,40 @@ def kernel_output(ref):
 
 def kernel_status(ref):
     return str(api().kernels_status(ref).status)
+
+
+DONE = ("complete", "error", "cancel")
+
+
+def kernel_states(refs):
+    """{ref: lower-case state} of kernels; a kernel that was never pushed is left out."""
+    k, out = api(), {}
+    for r in refs:
+        try:
+            out[r] = str(k.kernels_status(r).status).lower()
+        except Exception:
+            pass
+    return out
+
+
+def wait_kernels(refs, poll=60, hours=10):
+    """Waits until every kernel is complete, failed or cancelled; -> the states. Stops the run after `hours`."""
+    import time
+
+    t0 = time.time()
+    while True:
+        st = kernel_states(refs)
+        print(f"[{int((time.time() - t0) / 60)} min]", st, flush=True)
+        if all(any(d in s for d in DONE) for s in st.values()):
+            return st
+        if time.time() - t0 > hours * 3600:
+            raise SystemExit("time limit")
+        time.sleep(poll)
+
+
+def download_output(ref, out):
+    """The output of a kernel into `out` with the CLI (the API download once returned an empty file)."""
+    import subprocess
+    import sys
+
+    subprocess.run([sys.executable, "-m", "kaggle", "kernels", "output", ref, "-p", str(out)], check=False, timeout=3600)

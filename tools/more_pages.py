@@ -32,7 +32,7 @@ import pymupdf
 from dspages import paths as _P  # noqa: E402
 from dspages.hand.config import PATHS
 from dspages.ingest.litefeat import farthest_first  # noqa: F401  (pages_topup / pages_extra: M.farthest_first)
-from dspages.kaggle_api import api  # noqa: F401
+from dspages.kaggle_api import api, wait_kernels  # noqa: F401
 
 sys.path.insert(0, f"{_P.CORPUS}")  # pagetype.thumbs / pack_npz (the embedding side's code)
 
@@ -643,13 +643,7 @@ def run_kernel(datasets, kernel, out):
         )
     )
     k.kernels_push(str(folder))
-    t0 = time.time()
-    while True:
-        st = str(k.kernels_status(kernel).status).lower()
-        print(f"[{int(time.time() - t0)} s] {st}", flush=True)
-        if "complete" in st or "error" in st or "cancel" in st:
-            break
-        time.sleep(60)
+    st = " ".join(wait_kernels([kernel], 60).values())
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir()
     k.kernels_output(kernel, str(out))

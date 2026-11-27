@@ -81,8 +81,6 @@ combinations of a group.
 
 ```bash
 pytest                                  # geometry, layout, render, conditions (~20 s)
-python tools/analyze.py OUT             # distributions and limits -> OUT/report/
-python tools/gallery.py OUT             # contact sheet -> OUT/report/gallery.jpg
 ```
 
 Data preparation: `python -m dspages.prep.files` (the listing of the source folders, `LayoutCfg.sources`), then

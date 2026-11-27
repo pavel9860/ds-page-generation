@@ -3,15 +3,12 @@
 import json
 import shutil
 import sqlite3
-import subprocess
-import sys
-import time
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-from ..kaggle_api import api  # noqa: F401  (used by callers as <module>.api)
+from ..kaggle_api import api, download_output, wait_kernels  # noqa: F401  (api: used by callers as <module>.api)
 from .config import CONFIG
 from .paths import EMB, MANIFEST_DB, MODEL, PARQUET, PCT, WORK, doc_hash
 
@@ -85,16 +82,8 @@ def push(kernel, datasets, limit=0, only="", internet=False, cfg=CONFIG):
 
 def wait(kernels, hours=10, cfg=CONFIG):
     c = cfg.kaggle
-    k, t0 = api(), time.time()
-    while True:
-        st = {n: str(k.kernels_status(f"{c.user}/{n}").status).lower() for n in kernels}
-        print(f"[{int((time.time() - t0) / 60)} min]", st, flush=True)
-        if all(("complete" in s or "error" in s or "cancel" in s) for s in st.values()):
-            break
-        if time.time() - t0 > hours * 3600:
-            raise SystemExit("time limit")
-        time.sleep(c.poll_seconds)
-    if not all("complete" in s for s in st.values()):
+    st = wait_kernels([f"{c.user}/{n}" for n in kernels], c.poll_seconds, hours)
+    if not all("complete" in x for x in st.values()):
         raise SystemExit(1)
 
 
@@ -103,11 +92,7 @@ def fetch(kernels, cfg=CONFIG):
         out = PCT / "out" / n
         shutil.rmtree(out, ignore_errors=True)
         out.mkdir(parents=True)
-        subprocess.run(
-            [sys.executable, "-m", "kaggle", "kernels", "output", f"{cfg.kaggle.user}/{n}", "-p", str(out)],
-            check=False,
-            timeout=3600,
-        )
+        download_output(f"{cfg.kaggle.user}/{n}", out)
         print(n, len(list(out.glob("scan_pct_*.npz"))), "shard files", flush=True)
 
 

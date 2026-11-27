@@ -114,7 +114,7 @@ Other files under `legacy/`:
 | DocLayNet YOLOv11n ONNX | `~/.cache/dspages/yolov11n-doclaynet.onnx` (onnxruntime) | `layout.pictures` |
 | ResNet-18 ImageNet | `~/.cache/torch/hub/checkpoints` | |
 | SigLIP 2 embedding (on Kaggle, 2 x T4) | `corpus_collecting/pagetype/embed_kaggle.py` | `ds100k`, `kaggle_topup`, `shift_test embed` |
-| transformers models | | `diverse_ds`, `maps3d_emb` |
+| transformers models | | `diverse_ds` |
 | XGBoost | | `fillpic.detector`, `pagekind_eval`, `maps3d_*` |
 | Tesseract (tesserocr) | system | `legacy_evidence`, `hand.ocr` |
 

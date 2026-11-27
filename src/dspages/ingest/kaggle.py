@@ -5,13 +5,11 @@ fetch RUN  kernel output -> WORK/out/<run> (embeddings.npy, ids.npy, hw/*.npz, s
 
 import json
 import shutil
-import subprocess
-import sys
 import time
 from pathlib import Path
 
 from ..fillpic.config import CONFIG
-from ..kaggle_api import api
+from ..kaggle_api import api, download_output, kernel_states, wait_kernels
 from .paths import CORPUS, WORK
 
 USER = CONFIG.kaggle.user
@@ -127,25 +125,12 @@ def push_pct(run, k, ref):
 
 
 def status(run):
-    k, out = api(), []
-    for x in (kernel(run), pct_kernel(run)):
-        try:
-            out.append(str(k.kernels_status(x).status).lower())
-        except Exception:  # a kernel of this run that was never pushed
-            pass
-    return out
+    return list(kernel_states([kernel(run), pct_kernel(run)]).values())
 
 
 def wait(run, hours=10):
-    t0 = time.time()
-    while True:
-        st = " ".join(status(run))
-        print(f"[{int((time.time() - t0) / 60)} min] {st}", flush=True)
-        if all(any(x in s for x in ("complete", "error", "cancel")) for s in status(run)):
-            return st.count("complete") == len(status(run))
-        if time.time() - t0 > hours * 3600:
-            raise SystemExit("time limit")
-        time.sleep(CONFIG.kaggle.poll_seconds)
+    st = wait_kernels([kernel(run), pct_kernel(run)], CONFIG.kaggle.poll_seconds, hours)
+    return all("complete" in s for s in st.values()) and len(st) == 2
 
 
 def shard_files(run):
@@ -164,9 +149,7 @@ def fetch(run):
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
     for x in (kernel(run), pct_kernel(run)):
-        subprocess.run(
-            [sys.executable, "-m", "kaggle", "kernels", "output", x, "-p", str(out)], check=False, timeout=3600
-        )
+        download_output(x, out)
     miss = missing(run)
     print("output", out, "| complete" if not miss else f"| INCOMPLETE: missing {miss}")
     return not miss
