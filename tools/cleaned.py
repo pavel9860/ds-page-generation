@@ -6,7 +6,7 @@
   python tools/cleaned.py flag   200k_scans_warp_check [--no-move]
                                  the check folder -> the manifest table cleaned_trace (source = folder: kept jpg = clean, deleted = warped; the
                                  rows of the folder are replaced), the documents moved whole by `move` -> `moved` rows, their rows out of the
-                                 manifest tables (kept in _aside/forgotten_<folder>.sqlite) and their pages out of emb_out
+                                 manifest tables (kept in _aside/manifest_deleted_rows.sqlite) and their pages out of emb_out
   python tools/cleaned.py trace                   (old: all logs -> a tsv; the table in manifest.sqlite is the trace now, see flag)
 Verdicts: warped (page / doc out), clean (checked and kept), moved (file moved by a cleaning step: flyers / tables clean, distorted).
 """
@@ -172,7 +172,7 @@ def cmd_flag(a):
         'insert into cleaned_trace (source, verdict, doc, page, path, "when", extra) values (?,?,?,?,?,?,?)',
         [("distorted_moved_log", "moved", Path(r.moved_from).name.split("_")[0], str(r.page_idx), f"{r.moved_from} -> {r.moved_to}", rows[0][5], r.kind) for r in moved.itertuples()],
     )
-    db.execute(f"attach database '{ASIDE / ('forgotten_' + a.name + '.sqlite')}' as aside")
+    db.execute(f"attach database '{ASIDE / 'manifest_deleted_rows.sqlite'}' as aside")
     gone = forget(db, whole)
     db.commit()
     db.close()
