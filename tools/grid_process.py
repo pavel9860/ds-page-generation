@@ -5,22 +5,24 @@ where crossings are missing), `maps` (CPU: the lattice maps of its detections) a
                                                             # grid-crops-real, grid-detect-code (checkpoint, detector, map and train code)
     python tools/grid_process.py push sam|detect|maps|train # `maps` takes the output of `detect`
     python tools/grid_process.py status|fetch sam|detect|maps|train   # fetch: masks, dots, maps into processing/; train: the output folder
-Then locally: `grid_sam.py` (gray photos + masks), `build_real_crops.py` (crops of all maps).
+    python tools/grid_process.py run      # all stages for the photos without a mask, unattended: data, sam, masks, code, detect, maps, gray copies
+Then locally: `build_real_crops.py` (crops of all maps).
 """
 
 import argparse
 import json
 import shutil
+import time
 from pathlib import Path
 
 import cv2
-from grid_sam import MASKS, PHOTOS, PROC, SCRIPT
+from grid_sam import MASKS, PHOTOS, PROC, SCRIPT, gray
 
 from dspages.kaggle_api import USER, api, dataset_dir, kernel_output, kernel_status, publish
 
 ROOT = PROC.parent
 DOTS, MAPS = PROC / "dots", PROC / "maps"
-CKPT = ROOT / "tests" / "grid_train_v2" / "detector_hires" / "best.pt"
+CKPT = ROOT / "tests" / "grid_train_real" / "best.pt"
 SRC = Path("/run/media/p/D/BUISNESS/nn_cross_detection/src")
 CODE = {"tools": ["real_detect.py", "stretch_eval.py", "stretch_options.py", "grid_pipeline.py"], "train": ["model.py", "losses.py", "targets.py", "decode.py", "infer.py", "data.py", "optim.py", "train_grid.py"], "maps3d": ["build_maps.py", "index3d_pipeline.py"]}
 TMP = Path.home() / ".cache" / "grid_process"  # the staging needs ~4 GB (the crops and their zips); /tmp is a small tmpfs
@@ -50,7 +52,7 @@ shutil.rmtree(G)
 MAPS_KERNEL = FIND + '''
 maps, photo = find("/kaggle/input/**/maps3d/build_maps.py"), glob.glob("/kaggle/input/**/IMG_*.jpg", recursive=True)[0]
 dots = str(Path(find("/kaggle/input/**/dots/manifest.csv")).parent)
-subprocess.run([sys.executable, "-u", maps, dots, str(Path(photo).parent), "/kaggle/working/maps", "--workers", "4"], check=True)
+subprocess.run([sys.executable, "-u", maps, dots, str(Path(photo).parent), "/kaggle/working/maps", "--workers", "4", "--write-missing", "300"], check=True)
 '''
 TRAIN = FIND + '''
 src, ckpt = str(Path(find("/kaggle/input/**/train/train_grid.py")).parent), find("/kaggle/input/**/best.pt")
@@ -100,11 +102,11 @@ def push(which, hours=6.0):
     shutil.rmtree(d, ignore_errors=True)
     d.mkdir(parents=True)
     gpu = which != "maps"
-    sources = dict(sam=["grid-photos-new", "sam3-pt"], detect=["grid-photos-new", "grid-masks-new", "grid-detect-code"], maps=["grid-photos-new", "grid-detect-code"], train=["grid-crops-real", "grid-detect-code"])[which]
+    sources = dict(sam=["grid-photos-new"], detect=["grid-photos-new", "grid-masks-new", "grid-detect-code"], maps=["grid-photos-new", "grid-detect-code"], train=["grid-crops-real", "grid-detect-code"])[which]
     (d / "kernel.py").write_text({"sam": SCRIPT.format(min_area=0.45), "detect": DETECT, "maps": MAPS_KERNEL, "train": TRAIN.replace("{hours}", str(hours))}[which])
     meta = dict(id=f"{USER}/grid-{which}", title=f"grid-{which}", code_file="kernel.py", language="python", kernel_type="script", is_private=True,
                 enable_gpu=gpu, enable_tpu=False, enable_internet=which == "sam", keywords=[], kernel_sources=[f"{USER}/grid-detect"] * (which == "maps"),
-                dataset_sources=[f"{USER}/{n}" for n in sources], competition_sources=[], model_sources=[])
+                dataset_sources=[f"{USER}/{n}" for n in sources], competition_sources=[], model_sources=["pavel9860/sam3/pytorch/default/1"] * (which == "sam"))
     if gpu:
         meta["machine_shape"] = "NvidiaTeslaT4"
     (d / "kernel-metadata.json").write_text(json.dumps(meta))
@@ -137,12 +139,45 @@ def fetch(which):
     print(len(list(MASKS.glob("*.png"))), "masks,", len(list((DOTS / "csv").glob("*.csv"))), "detections,", len(list((MAPS / "csv").glob("*.csv"))), "maps")
 
 
+def wait_dataset(name):
+    while "ready" not in str(api().dataset_status(f"{USER}/{name}")).lower():
+        time.sleep(20)
+
+
+def wait_kernel(which):
+    while True:
+        status = kernel_status(f"{USER}/grid-{which}")
+        if "COMPLETE" in status:
+            return
+        if "ERROR" in status or "CANCEL" in status:
+            raise SystemExit(f"kernel grid-{which}: {status}")
+        time.sleep(60)
+
+
+def run():
+    """the whole chain for the photos without a mask: upload, SAM, detection, maps, gray copies; stops naming the stage that failed"""
+    data()
+    wait_dataset("grid-photos-new")
+    for which in ("sam", "detect", "maps"):
+        if which == "detect":
+            masks()
+            code()
+            wait_dataset("grid-masks-new")
+            wait_dataset("grid-detect-code")
+        push(which)
+        wait_kernel(which)
+        fetch(which)
+    gray()
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["data", "masks", "crops", "code", "push", "status", "fetch"])
+    ap.add_argument("cmd", choices=["data", "masks", "crops", "code", "push", "status", "fetch", "run"])
     ap.add_argument("which", nargs="?", choices=["sam", "detect", "maps", "train"])
     a = ap.parse_args()
-    if a.cmd in ("data", "masks", "crops", "code"):
+    if a.cmd == "run":
+        run()
+    elif a.cmd in ("data", "masks", "crops", "code"):
         {"data": data, "masks": masks, "crops": crops, "code": code}[a.cmd]()
     else:
         {"push": push, "fetch": fetch, "status": lambda w: print(kernel_status(f"{USER}/grid-{w}"))}[a.cmd](a.which)
