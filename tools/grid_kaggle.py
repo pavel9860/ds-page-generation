@@ -14,9 +14,8 @@ import shutil
 import tempfile
 from pathlib import Path
 
-from dspages.kaggle_api import api
+from dspages.kaggle_api import USER, api, kernel_status
 
-USER = "pavel9860"
 KERNEL = "grid-crops-{}"
 BUILD = Path(tempfile.gettempdir()) / "grid_kaggle" / "grid_src"  # staging, rebuilt by each command
 ROOT = Path(__file__).resolve().parents[1]
@@ -154,11 +153,10 @@ def push_train(hours):
 
 
 def status(seeds):
-    k = api()
     for s in seeds:
-        print(KERNEL.format(s), str(k.kernels_status(f"{USER}/{KERNEL.format(s)}").status))
+        print(KERNEL.format(s), kernel_status(f"{USER}/{KERNEL.format(s)}"))
     if not seeds:
-        print("grid-train", str(k.kernels_status(f"{USER}/grid-train").status))
+        print("grid-train", kernel_status(f"{USER}/grid-train"))
 
 
 if __name__ == "__main__":

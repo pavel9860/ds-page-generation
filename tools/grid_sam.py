@@ -1,30 +1,21 @@
-"""SAM 3 page masks of the real grid photos, on a Kaggle GPU kernel.
+"""SAM 3 page masks of the real grid photos: the kernel script (run as `grid-sam` by tools/grid_process.py) and the data folders.
 
-    python tools/grid_sam.py photos     # small copies of the photos (jpg only) -> private dataset grid-photos-v2
-    python tools/grid_sam.py push       # kernel grid-sam: SAM 3.0 (dataset sam3-pt), the recipe of nn_cross_detection/SAM3.0
-    python tools/grid_sam.py status
-    python tools/grid_sam.py fetch      # masks + manifest -> processing/masks/
 Recipe (segment_grid_sam31.ipynb): text "page with grid" + a positive point at the centre, the best-scored mask, largest
 component with holes filled, dilated 10 px; a mask under MIN_AREA of the image is redone with 2 then 3 points along the long
-axis and the largest result kept. Masks are PNG (255 = page) at the size of the small copy: processing/masks/<stem>.png, manifest.csv.
+axis and the largest result kept. Masks are PNG (255 = page) at the size of the 1536 px copy: processing/masks/<stem>.png, manifest.csv.
+
+    python tools/grid_sam.py     # processing/gray: the photos that have a mask, as gray JPEGs (quality 92) with their masks
 """
 
-import argparse
-import json
 import shutil
-import tempfile
 from pathlib import Path
 
 import cv2
 
-from dspages.kaggle_api import api
-
-USER = "pavel9860"
 PHOTOS = Path("/run/media/p/D/ML_DS/UVTM/GridPages_v2.0/grid_photos")
 ROOT = Path("/run/media/p/D/ML_DS/UVTM/GridPages_v2.0")
 PROC = ROOT / "processing"  # the data of the processing stages: masks, gray, dots, maps, crops
-MASKS, GRAY, LOG = PROC / "masks", PROC / "gray", ROOT / "tests" / "grid-sam.log"
-LONG = 1536  # long side of the copies (SAM works at ~1000 px)
+MASKS, GRAY = PROC / "masks", PROC / "gray"
 
 SCRIPT = '''import csv, glob, os, subprocess, sys, time
 from pathlib import Path
@@ -125,20 +116,6 @@ print("DONE", sum(r[4] > 0 for r in rows), "of", len(rows), "masked", flush=True
 '''
 
 
-def photos():
-    d = Path(tempfile.gettempdir()) / "grid_sam" / "grid-photos-v2"
-    shutil.rmtree(d, ignore_errors=True)
-    d.mkdir(parents=True)
-    fs = [f for f in sorted(PHOTOS.glob("*.jpg")) if not (MASKS / f"{f.stem}.png").exists()]  # the photos without a mask yet
-    for f in fs:
-        im = cv2.imread(str(f))
-        s = LONG / max(im.shape[:2])
-        cv2.imwrite(str(d / f.name), cv2.resize(im, None, fx=s, fy=s, interpolation=cv2.INTER_AREA), [cv2.IMWRITE_JPEG_QUALITY, 92])
-    (d / "dataset-metadata.json").write_text(json.dumps({"title": "grid-photos-v2", "id": f"{USER}/grid-photos-v2", "licenses": [{"name": "CC0-1.0"}]}))
-    print(len(fs), "photos", sum(p.stat().st_size for p in d.glob("*.jpg")) // 2**20, "MB", flush=True)
-    print(api().dataset_create_version(str(d), f"{len(fs)} photos without a mask", quiet=True), flush=True)
-
-
 def gray():
     """processing/gray: the photos that have a mask, as full-size gray JPEGs (quality 92) with their mask (<stem>_mask.png); only the new ones."""
     GRAY.mkdir(parents=True, exist_ok=True)
@@ -151,63 +128,5 @@ def gray():
     print(n, "new,", len(list(GRAY.glob("*.jpg"))), "photos in", GRAY)
 
 
-def push(min_area):
-    d = Path(tempfile.gettempdir()) / "grid_sam" / "grid-sam"
-    shutil.rmtree(d, ignore_errors=True)
-    d.mkdir(parents=True)
-    (d / "kernel.py").write_text(SCRIPT.format(min_area=min_area))
-    (d / "kernel-metadata.json").write_text(
-        json.dumps(
-            {
-                "id": f"{USER}/grid-sam",
-                "title": "grid-sam",
-                "code_file": "kernel.py",
-                "language": "python",
-                "kernel_type": "script",
-                "is_private": True,
-                "enable_gpu": True,
-                "enable_tpu": False,
-                "enable_internet": True,
-                "machine_shape": "NvidiaTeslaT4",
-                "keywords": [],
-                "dataset_sources": [f"{USER}/grid-photos-v2", f"{USER}/sam3-pt"],
-                "kernel_sources": [],
-                "competition_sources": [],
-                "model_sources": [],
-            }
-        )
-    )
-    print(api().kernels_push(str(d)), flush=True)
-
-
-def fetch():
-    """The kernel's output into a temporary folder; the masks go to processing/masks/, the log to tests/."""
-    tmp = Path(tempfile.mkdtemp())
-    api().kernels_output(f"{USER}/grid-sam", path=str(tmp), force=True, quiet=True)
-    MASKS.mkdir(exist_ok=True)
-    for f in (tmp / "masks").glob("*.png"):
-        shutil.move(str(f), MASKS / f.name)
-    new = (tmp / "manifest.csv").read_text().splitlines()
-    old = (MASKS / "manifest.csv").read_text().splitlines() if (MASKS / "manifest.csv").exists() else new[:1]
-    (MASKS / "manifest.csv").write_text("\n".join(old + [r for r in new[1:] if r.split(",")[0] not in {o.split(",")[0] for o in old}]) + "\n")
-    if (tmp / "grid-sam.log").exists():
-        shutil.move(str(tmp / "grid-sam.log"), LOG)
-    shutil.rmtree(tmp)
-    print(len(list(MASKS.glob("*.png"))), "masks ->", MASKS)
-
-
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["photos", "gray", "push", "status", "fetch"])
-    ap.add_argument("--min-area", type=float, default=0.45, help="a mask under this share of the image is redone with 2, then 3 points")
-    a = ap.parse_args()
-    if a.cmd == "photos":
-        photos()
-    elif a.cmd == "gray":
-        gray()
-    elif a.cmd == "push":
-        push(a.min_area)
-    elif a.cmd == "fetch":
-        fetch()
-    else:
-        print(api().kernels_status(f"{USER}/grid-sam").status)
+    gray()

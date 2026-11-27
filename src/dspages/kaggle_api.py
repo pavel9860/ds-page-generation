@@ -3,6 +3,11 @@
 The client's uploads (requests PUT) have no timeout: a connection that stalls after the last byte hangs the push for ever. Every request gets
 a timeout here; a timed-out upload is resumed by the client."""
 
+import json
+import shutil
+import tempfile
+from pathlib import Path
+
 TIMEOUT = (30, 120)  # connect, read; the client retries an upload 10 times, so this is multiplied
 
 
@@ -22,3 +27,35 @@ def api():
     k = KaggleApi()
     k.authenticate()
     return k
+
+
+USER = "pavel9860"
+
+
+def dataset_dir(root, name, user=USER):
+    """An empty staging folder for the private dataset `user/name`, with its metadata."""
+    d = Path(root) / name
+    shutil.rmtree(d, ignore_errors=True)
+    d.mkdir(parents=True)
+    (d / "dataset-metadata.json").write_text(json.dumps({"title": name, "id": f"{user}/{name}", "licenses": [{"name": "CC0-1.0"}]}))
+    return d
+
+
+def publish(d, note, mode="skip"):
+    """A new version of the dataset of the folder, or the dataset itself when it does not exist yet; mode "zip" keeps subfolders."""
+    k = api()
+    try:
+        print(k.dataset_create_version(str(d), note, quiet=True, dir_mode=mode), flush=True)
+    except Exception:
+        print(k.dataset_create_new(str(d), public=False, quiet=True, dir_mode=mode), flush=True)
+
+
+def kernel_output(ref):
+    """The output of the kernel `user/name` in a new temporary folder."""
+    tmp = Path(tempfile.mkdtemp())
+    api().kernels_output(ref, path=str(tmp), force=True, quiet=True)
+    return tmp
+
+
+def kernel_status(ref):
+    return str(api().kernels_status(ref).status)

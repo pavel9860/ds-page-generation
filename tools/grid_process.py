@@ -1,26 +1,22 @@
-"""The new real grid photos (v2.0) through the chain on two Kaggle kernels: `detect` (GPU: SAM 3 page masks, crossing detection with the
-2x stretch where crossings are missing) and `maps` (CPU: the lattice maps of its detections).
+"""The v2.0 real grid photos through the chain on Kaggle kernels: `sam` (GPU: page masks), `detect` (GPU: crossing detection, the 2x stretch
+where crossings are missing), `maps` (CPU: the lattice maps of its detections) and `train` (GPU: the detector fine-tuned on the real crops).
 
-    python tools/grid_process.py masks           # the masks of those photos -> dataset grid-masks-new (after `push sam` + `fetch sam`)
-    python tools/grid_process.py data            # gray full-size copies (JPEG 92) of the photos without a mask -> dataset grid-photos-new
-    python tools/grid_process.py code            # checkpoint + detector and map code -> dataset grid-detect-code
-    python tools/grid_process.py push detect     # kernel grid-detect (T4); then `push maps` once it is complete: kernel grid-maps (CPU, its output as input)
-    python tools/grid_process.py status detect|maps
-    python tools/grid_process.py fetch detect|maps   # detect: masks + dots -> processing/{masks,dots}; maps -> processing/maps
-Stages of grid-detect: grid_sam.SCRIPT (masks on a 1536 px copy) -> gray + mask folder -> src/tools/real_detect.py. grid-maps: src/maps3d/build_maps.py.
-Then locally: `grid_sam.py gray` (gray photos + masks), `build_real_crops.py` (crops of all maps).
+    python tools/grid_process.py data|masks|crops|code      # the datasets grid-photos-new (gray, photos without a mask), grid-masks-new,
+                                                            # grid-crops-real, grid-detect-code (checkpoint, detector, map and train code)
+    python tools/grid_process.py push sam|detect|maps|train # `maps` takes the output of `detect`
+    python tools/grid_process.py status|fetch sam|detect|maps|train   # fetch: masks, dots, maps into processing/; train: the output folder
+Then locally: `grid_sam.py` (gray photos + masks), `build_real_crops.py` (crops of all maps).
 """
 
 import argparse
 import json
 import shutil
-import tempfile
 from pathlib import Path
 
 import cv2
-from grid_sam import MASKS, PHOTOS, PROC, SCRIPT, USER
+from grid_sam import MASKS, PHOTOS, PROC, SCRIPT
 
-from dspages.kaggle_api import api
+from dspages.kaggle_api import USER, api, dataset_dir, kernel_output, kernel_status, publish
 
 ROOT = PROC.parent
 DOTS, MAPS = PROC / "dots", PROC / "maps"
@@ -64,24 +60,8 @@ subprocess.run([sys.executable, "-u", f"{src}/train_grid.py", "/kaggle/working/r
 '''
 
 
-def dataset(name):
-    d = TMP / name
-    shutil.rmtree(d, ignore_errors=True)
-    d.mkdir(parents=True)
-    (d / "dataset-metadata.json").write_text(json.dumps({"title": name, "id": f"{USER}/{name}", "licenses": [{"name": "CC0-1.0"}]}))
-    return d
-
-
-def publish(d, note, mode="skip"):
-    """a new version of the dataset, or the dataset itself when it does not exist yet; mode "zip" keeps subfolders"""
-    try:
-        print(api().dataset_create_version(str(d), note, quiet=True, dir_mode=mode), flush=True)
-    except Exception:
-        print(api().dataset_create_new(str(d), public=False, quiet=True, dir_mode=mode), flush=True)
-
-
 def data():
-    d = dataset("grid-photos-new")
+    d = dataset_dir(TMP, "grid-photos-new")
     fs = [f for f in sorted(PHOTOS.glob("*.jpg")) if not (MASKS / f"{f.stem}.png").exists()]
     for f in fs:
         cv2.imwrite(str(d / f.name), cv2.imread(str(f), cv2.IMREAD_GRAYSCALE), [cv2.IMWRITE_JPEG_QUALITY, 92])
@@ -90,7 +70,7 @@ def data():
 
 
 def masks():
-    d = dataset("grid-masks-new")
+    d = dataset_dir(TMP, "grid-masks-new")
     for f in sorted(MASKS.glob("IMG_*.png")):
         if not (DOTS / "csv" / f"{f.stem}.csv").exists():
             shutil.copy(f, d / f.name)
@@ -99,13 +79,13 @@ def masks():
 
 
 def crops():
-    d = dataset("grid-crops-real")
+    d = dataset_dir(TMP, "grid-crops-real")
     shutil.copytree(PROC / "crops", d, dirs_exist_ok=True)
     publish(d, "real crops", "zip")
 
 
 def code():
-    d = dataset("grid-detect-code")
+    d = dataset_dir(TMP, "grid-detect-code")
     shutil.copy(CKPT, d / "best.pt")
     for sub, names in CODE.items():
         (d / sub).mkdir()
@@ -137,8 +117,7 @@ def merge(new, old):
 
 
 def fetch(which):
-    tmp = Path(tempfile.mkdtemp())
-    api().kernels_output(f"{USER}/grid-{which}", path=str(tmp), force=True, quiet=True)
+    tmp = kernel_output(f"{USER}/grid-{which}")
     for sub, dst, table in (("masks", MASKS, "manifest.csv"), ("dots", DOTS, "manifest.csv"), ("maps", MAPS, "maps.csv")):
         if not (tmp / sub).exists():
             continue
@@ -150,6 +129,8 @@ def fetch(which):
             target = dst / f.relative_to(tmp / sub)
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.move(str(f), target)
+    if (tmp / "real").exists():  # the train stage: best.pt, last.pt, logs
+        shutil.move(str(tmp / "real"), ROOT / "tests" / "grid_train_real")
     if (tmp / "manifest.csv").exists():  # the SAM stage's manifest
         (MASKS / "manifest.csv").write_text(merge(tmp / "manifest.csv", MASKS / "manifest.csv"))
     shutil.rmtree(tmp)
@@ -164,4 +145,4 @@ if __name__ == "__main__":
     if a.cmd in ("data", "masks", "crops", "code"):
         {"data": data, "masks": masks, "crops": crops, "code": code}[a.cmd]()
     else:
-        {"push": push, "fetch": fetch, "status": lambda w: print(api().kernels_status(f"{USER}/grid-{w}").status)}[a.cmd](a.which)
+        {"push": push, "fetch": fetch, "status": lambda w: print(kernel_status(f"{USER}/grid-{w}"))}[a.cmd](a.which)
