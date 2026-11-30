@@ -158,13 +158,16 @@ def _water(rng, S, g, scale):
 
 
 def make_surface(rng, g: GeometryCfg, paper, cond, camera=None):
-    """make_page drawn again (up to view_tries) until a camera view of it is possible (camera: CameraCfg; None: once)."""
-    for _ in range(g.view_tries if camera is not None else 1):
+    """make_page drawn again (up to view_tries) until a camera view of it is possible (camera: CameraCfg; None: once) and its
+    strain is physical (box_strain <= max_strain; cockling can stretch the sheet). No physical cockled draw: the page dry."""
+    for _ in range(g.view_tries):
         state = rng.bit_generator.state
         s = make_page(rng, g, paper, cond)
         s["rng_state"] = state
-        if camera is None or seen(s, camera):
-            break
+        if s["box_strain"] <= g.max_strain and (camera is None or seen(s, camera)):
+            return s
+    if s["box_strain"] > g.max_strain and cond.get("water", 0.0) > 0:
+        return make_surface(rng, g, paper, dict(cond, water=0.0), camera)
     return s
 
 

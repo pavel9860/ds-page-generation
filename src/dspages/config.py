@@ -173,7 +173,8 @@ class GeometryCfg:
     bend_floor: float = 0.1  # cos(2 dir) + bend_floor; book pages: spine on the long side
     support_frac: tuple = (0.2, 1.0)
     shell_nodes: tuple = (21, 29)
-    view_tries: int = 5  # surfaces drawn until one has a possible camera view (CameraCfg)
+    view_tries: int = 5  # surfaces drawn until one has a possible camera view (CameraCfg) and box_strain <= max_strain
+    max_strain: float = 5e-3  # wet paper swells < ~0.5 %; cockled surfaces past it are redrawn, then made dry
     scene: SceneCfg = SceneCfg()
     shallow: ShallowCreaseCfg = ShallowCreaseCfg()
     deep: DeepCreaseCfg = DeepCreaseCfg()
