@@ -1,21 +1,16 @@
-"""SAM 3 page masks of the real grid photos: the kernel script (run as `grid-sam` by tools/grid_process.py) and the data folders.
+"""SAM 3 page masks of the real grid photos: the kernel script (run as `grid-sam` by tools/grid_process.py).
 
 Recipe (segment_grid_sam31.ipynb): text "page with grid" + a positive point at the centre, the best-scored mask, largest
 component with holes filled, dilated 10 px; a mask under MIN_AREA of the image is redone with 2 then 3 points along the long
-axis and the largest result kept. Masks are PNG (255 = page) at the size of the 1536 px copy: processing/masks/<stem>.png, manifest.csv.
-
-    python tools/grid_sam.py     # processing/gray: the photos that have a mask, as gray JPEGs (quality 92) with their masks
+axis and the largest result kept. Masks are PNG (255 = page) at the size of the 1536 px copy: sam_out/masks/<stem>.png, sam_out/manifest.csv.
 """
 
-import shutil
 from pathlib import Path
 
-import cv2
-
-PHOTOS = Path("/run/media/p/D/ML_DS/UVTM/GridPages_v2.0/grid_photos")
-ROOT = Path("/run/media/p/D/ML_DS/UVTM/GridPages_v2.0")
-PROC = ROOT / "processing"  # the data of the processing stages: masks, gray, dots, maps, crops
-MASKS, GRAY = PROC / "masks", PROC / "gray"
+ROOT = Path("/run/media/p/D/ML_DS/UVTM/GridPages_v3.0")
+PHOTOS = ROOT / "grid_photos"
+OUT = ROOT / "sam_out"
+MASKS = OUT / "masks"
 
 SCRIPT = '''import csv, glob, os, subprocess, sys, time
 from pathlib import Path
@@ -115,18 +110,3 @@ with open("/kaggle/working/manifest.csv", "w", newline="") as fh:
 print("DONE", sum(r[4] > 0 for r in rows), "of", len(rows), "masked", flush=True)
 '''
 
-
-def gray():
-    """processing/gray: the photos that have a mask, as full-size gray JPEGs (quality 92) with their mask (<stem>_mask.png); only the new ones."""
-    GRAY.mkdir(parents=True, exist_ok=True)
-    n = 0
-    for f in sorted(PHOTOS.glob("*.jpg")):
-        if (MASKS / f"{f.stem}.png").exists() and not (GRAY / f.name).exists():
-            cv2.imwrite(str(GRAY / f.name), cv2.imread(str(f), cv2.IMREAD_GRAYSCALE), [cv2.IMWRITE_JPEG_QUALITY, 92])
-            shutil.copy(MASKS / f"{f.stem}.png", GRAY / f"{f.stem}_mask.png")
-            n += 1
-    print(n, "new,", len(list(GRAY.glob("*.jpg"))), "photos in", GRAY)
-
-
-if __name__ == "__main__":
-    gray()
