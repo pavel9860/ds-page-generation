@@ -1,8 +1,8 @@
 """SAM 3 page masks of the real grid photos: the kernel script (run as `grid-sam` by tools/grid_process.py).
 
 Recipe (segment_grid_sam31.ipynb): text "page with grid" + a positive point at the centre, the best-scored mask, largest
-component with holes filled, dilated 10 px; a mask under MIN_AREA of the image is redone with 2 then 3 points along the long
-axis and the largest result kept. Masks are PNG (255 = page) at the size of the 1536 px copy: sam_out/masks/<stem>.png, sam_out/manifest.csv.
+component with holes filled (not dilated: the page edge as found); a mask under MIN_AREA of the image is redone with 2 then 3 points along the long
+axis and the largest result kept; a photo in <root>/marks.json gets its manual points instead. Masks are PNG (255 = page) at the size of the 1536 px copy: sam_out/masks/<stem>.png, sam_out/manifest.csv.
 """
 
 from pathlib import Path
@@ -48,7 +48,7 @@ torch.backends.cudnn.allow_tf32 = True
 torch.autocast("cuda", dtype=torch.bfloat16).__enter__()
 model = build_sam3_image_model(checkpoint_path=ckpt[0], load_from_HF=False, device="cuda")
 proc = Sam3Processor(model, confidence_threshold=0.5)
-PROMPT, BORDER, MIN_AREA = "page with grid", 10, {min_area}
+PROMPT, MIN_AREA, MARKS = "page with grid", {min_area}, {marks}
 
 def add_point(state, xy):
     if "language_features" not in state["backbone_out"]:
@@ -78,7 +78,6 @@ def segment(img, pts):
         return None, 0.0
     big = lab == (np.argmax(ndimage.sum(m[k], lab, np.arange(1, n + 1))) + 1)
     big = ndimage.binary_fill_holes(big)
-    big = cv2.dilate(big.astype(np.uint8), np.ones((2 * BORDER + 1,) * 2, np.uint8)).astype(bool)
     return big, float(s[k])
 
 out = Path("/kaggle/working/masks")
@@ -89,6 +88,8 @@ for i, f in enumerate(photos):
     img.thumbnail((1536, 1536))  # SAM works at ~1000 px
     w, h = img.size
     tries = [("1pt", [[0.5, 0.5]]), ("2pt", points(w, h, (0.4, 0.6))), ("3pt", points(w, h, (0.3, 0.5, 0.7)))]
+    if Path(f).stem in MARKS:  # the manual points of marks.json (fractions of w, h)
+        tries = [("manual", MARKS[Path(f).stem])]
     best = (None, 0.0, 0.0, "none")
     for name, pts in tries:
         m, sc = segment(img, pts)
