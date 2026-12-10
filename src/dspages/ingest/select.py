@@ -10,7 +10,7 @@ Table `selection_gaps`: distance to the nearest page, its 3 nearest pages, their
 Extension: `extend` takes EXTEND digital-born pages (a text layer, no handwriting yet, not selected) nearest to the gap points and to the border of the
 selection (its pages with the largest 10-NN distance), PER_TARGET each, to be written by hand where the gap is large (moves a page far) or filled in where it is small (moves it little); the pages lie around the gap, so the edited page can land in it. Table `extension`.
 
-python -m dspages.ingest.select head | pick [--n 100000] | pick --more --n 40000 [--scan-cap 4000] [--gen-cap 2000] | gaps | extend"""
+python -m dspages.ingest.select head | pick [--n 100000] | pick --more --n 40000 [--scan-cap 4000] [--gen-cap 2000] | pick --n 100000 --gen-cap 10000 | gaps | extend"""
 
 import argparse
 import json
@@ -359,8 +359,12 @@ def cmd_pick(a):
             R0 = pd.read_sql("select doc, page from selection", db)
         at = pd.Series(S.index, index=pd.MultiIndex.from_frame(S[["doc", "page"]]))
         seed = at.reindex(pd.MultiIndex.from_frame(R0)).dropna().astype(int).to_numpy()
-        rules["scan"][1][0], rules["generated"][1][0], lang_min = a.scan_cap, a.gen_cap, 0
+        rules["scan"][1][0], rules["generated"][1][0], lang_min = a.scan_cap or 4000, a.gen_cap or 2000, 0
         log(f"seeded with {len(seed)} of {len(R0)} selected pages (the rest left the scope); caps {[(k, c[0]) for k, (_, c) in rules.items() if k != 'lang']}")
+    if not a.more and a.gen_cap:
+        rules["generated"][1][0] = a.gen_cap
+    if not a.more and a.scan_cap:
+        rules["scan"][1][0] = a.scan_cap
     o = farthest(Z, S.scan.to_numpy(), rules, a.n, lang_min, seed)
     assert len(o) == a.n, f"only {len(o)} of {a.n} pages can be taken under the caps"
     R = S.iloc[o][["doc", "page", "path", "h", "type", "lang", "scan", "generated"]].reset_index(drop=True)
@@ -438,7 +442,7 @@ if __name__ == "__main__":
     ap.add_argument("cmd", choices=["head", "pick", "gaps", "extend"])
     ap.add_argument("--n", type=int, default=N)
     ap.add_argument("--more", action="store_true", help="pick: --n pages added to `selection` (not in it) -> table selection_more")
-    ap.add_argument("--scan-cap", type=int, default=4000, help="pick --more: scans among the new pages at most")
-    ap.add_argument("--gen-cap", type=int, default=2000, help="pick --more: generated pages among the new pages at most")
+    ap.add_argument("--scan-cap", type=int, help="pick: scans at most (default: CAPS scaled to --n; --more: 4000 among the new pages)")
+    ap.add_argument("--gen-cap", type=int, help="pick: generated pages at most (default: CAPS scaled to --n; --more: 2000 among the new pages)")
     args = ap.parse_args()
     {"head": cmd_head, "pick": cmd_pick, "gaps": cmd_gaps, "extend": cmd_extend}[args.cmd](args)

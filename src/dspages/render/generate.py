@@ -128,7 +128,7 @@ def make_sample(rng, layout, surf, P: Preset):
     Pts = np.stack([X, Y, Z], -1).reshape(-1, 3)
     N = vertex_normals(X, Y, Z).reshape(-1, 3)
     faces = grid_faces(nv, nu)
-    cam, view = make_camera(rng, Pts.reshape(nv, nu, 3), N.reshape(nv, nu, 3), px, c.camera, content)
+    cam, view = make_camera(rng, Pts.reshape(nv, nu, 3), N.reshape(nv, nu, 3), px, c.camera, content, surf.get("eye"))
     pix, depth = project(Pts, cam)
     uu, vv = np.meshgrid(np.linspace(0, 1, nu), np.linspace(0, 1, nv))
     shading = c.effects["shading"].prob > 0 and rng.random() < c.effects["shading"].prob
@@ -139,8 +139,12 @@ def make_sample(rng, layout, surf, P: Preset):
         coarse = np.stack([X, Y, Z], -1)[sv][:, su].reshape(-1, 3)
         maps = photo.shadow_maps(light, coarse, grid_faces(len(sv), len(su)), centre)
     lit, glare = photo.shade(Pts, N, cam["eye"], light, maps, glare=True) if shading else (np.ones(len(Pts)), np.zeros(len(Pts)))
-    uv, lf, zmap = rasterize(pix, depth, np.stack([uu.ravel(), vv.ravel(), lit], -1), faces, px)
-    gl = rasterize(pix, depth, np.stack([uu.ravel(), vv.ravel(), glare], -1), faces, px)[1] if shading else 0.0
+    if shading:  # light and glare in one pass
+        uv, a, zmap = rasterize(pix, depth, np.stack([uu.ravel(), vv.ravel(), lit, glare], -1), faces, px)
+        lf, gl = a[..., 0], a[..., 1]
+    else:
+        uv, lf, zmap = rasterize(pix, depth, np.stack([uu.ravel(), vv.ravel(), lit], -1), faces, px)
+        gl = 0.0
     mask = np.isfinite(uv[..., 0])
     crop = _flat_part(pix, nv, nu, px, content)
     scale = 1.0 / max(crop[2] - crop[0], crop[3] - crop[1])

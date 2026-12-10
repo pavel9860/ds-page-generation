@@ -34,7 +34,11 @@ sys.path.insert(0, root)
 os.environ["PYTHONPATH"] = root
 if __name__ == "__main__":
     subprocess.run([sys.executable, "-m", "pip", "install", "-q", *{pip!r}.split()], check=True)
-    sys.argv = ["grid_crops.py", "/kaggle/working/synth_{seed}", "--n", "{n}", "--seed", "{seed}", "--workers", "{workers}", "--jpeg", "{jpeg}"]
+    import glob
+
+    maps = os.path.dirname(glob.glob("/kaggle/input/**/manifest.csv", recursive=True)[0])  # the real 3D maps: csv/ and manifest.csv
+    subprocess.run([sys.executable, "-m", "dspages.prep.realmaps", "--src", maps, "--out", "/kaggle/temp/maps3d", "--plain", "--workers", "{workers}"], check=True)
+    sys.argv = ["grid_crops.py", "/kaggle/working/synth_{seed}", "--n", "{n}", "--seed", "{seed}", "--workers", "{workers}", "--jpeg", "{jpeg}", "--maps", "/kaggle/temp/maps3d", "--of", "2"]
     import grid_crops
 
     grid_crops.main()
@@ -58,6 +62,7 @@ def package():
     shutil.copytree(ROOT / "src" / "dspages", tree / "dspages", ignore=_keep)
     shutil.copytree(HW, tree / "hwsynth", ignore=_keep)
     shutil.copy(ROOT / "tools" / "grid_crops.py", tree / "grid_crops.py")
+    shutil.copy(TRAIN / "data.py", tree / "data.py")  # dihedral
     shutil.make_archive(str(BUILD / "src"), "zip", tree)
     print(f"{(BUILD / 'src.zip').stat().st_size / 1e6:.2f} MB", flush=True)
 
@@ -81,7 +86,7 @@ def push(seed, n):
                 "enable_tpu": False,
                 "enable_internet": True,
                 "keywords": [],
-                "dataset_sources": [],
+                "dataset_sources": [f"{USER}/grid-maps3d"],
                 "kernel_sources": [],
                 "competition_sources": [],
                 "model_sources": [],

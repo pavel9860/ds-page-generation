@@ -20,7 +20,9 @@ def test_variants_keep_the_sheet():
     rng = np.random.default_rng(0)
     for mode in ("full", "rot", "slide", "zoom"):
         for _ in range(3):
-            g = np.moveaxis(sample(G, draw_aug(rng, mode, *G.shape[:2])), 0, -1)
+            g, eye = sample(G, draw_aug(rng, mode, *G.shape[:2]), [105.0, 150.0, 400.0])
+            g = np.moveaxis(g, 0, -1)
+            assert np.isfinite(eye).all() and eye[2] > g[..., 2].max()  # the camera stays above the page
             assert g.shape == (MESH[1], MESH[0], 3) and np.isfinite(g).all()
             assert step_error(g)[1] < 0.01
             assert abs(g[..., 2].min()) < 1e-3 and g[..., 2].max() > 1.0

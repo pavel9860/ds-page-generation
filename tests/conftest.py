@@ -1,6 +1,9 @@
+import json
 from dataclasses import replace
 from pathlib import Path
 
+import cv2
+import numpy as np
 import pytest
 
 from dspages.config import get_preset
@@ -83,3 +86,36 @@ def fonts(full_small):
     from dspages.layout.refont import font_set
 
     return font_set(full_small.paths.font_dirs)
+
+
+def raster_manifest(tmp_path, n, missing=()):
+    """A manifest of n text-like raster pages written to tmp_path (the `missing` ones not written): pages the pipeline renders without the corpus."""
+    rng = np.random.default_rng(0)
+    out = []
+    for i in range(n):
+        p = tmp_path / f"page{i}.png"
+        if i not in missing:
+            img = np.full((420, 300), 250, np.uint8)
+            for y in range(40, 380, 14):
+                img[y : y + 6, 30 : 30 + int(rng.integers(150, 240))] = 20
+            cv2.imwrite(str(p), img)
+        out.append(
+            dict(
+                source_path=str(p),
+                page_index=0,
+                kind="raster",
+                language="en",
+                category="test",
+                rotate90=0,
+                deskew_deg=0.0,
+                used_h=420,
+                used_w=300,
+                window=[0.0, 0.0, 300.0, 420.0],
+                margin=0.05,
+                fill=0.8,
+                picture_share=0.0,
+            )
+        )
+    path = tmp_path / "manifest_pages.jsonl"
+    path.write_text("".join(json.dumps(e) + "\n" for e in out))
+    return path

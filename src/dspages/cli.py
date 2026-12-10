@@ -51,7 +51,7 @@ def load_plan(path):
         return [{k: _tuples(v) for k, v in json.loads(line).items()} for line in f]
 
 
-def _init(preset, out, seed, manifest=None, preview=False):
+def _init(preset, out, seed, manifest=None, preview=False, maps=None):
     import numba
     from threadpoolctl import threadpool_limits
 
@@ -67,6 +67,7 @@ def _init(preset, out, seed, manifest=None, preview=False):
         plan=load_plan(Path(out) / "plan.jsonl"),
         manifest=load_manifest(manifest or P.paths.manifest),
         fonts=refont.font_set(P.paths.font_dirs),
+        maps=Path(maps) if maps else None,
     )
 
 
@@ -114,7 +115,18 @@ def _layout(i, save):
 
 
 def _geometry(i, save):
+    """The page surface of sample i: its real 3D map when the spec names one (prep.realmaps output, _W maps), else a generated one."""
     P = sample_preset(_W["P"], _W["plan"][i])
+    if "map" in _W["plan"][i]:
+        from .prep.realmaps import surface
+
+        spec = _W["plan"][i]
+        s = surface(_W["maps"] / "maps" / f"{spec['map']}.npz", P.geometry.sheet_mm, *spec.get("variant", (False, False)))
+        if "damage" in _W["plan"][i]:  # synthetic crumple / water on the real map
+            from .geometry.surface import damaged
+
+            s = damaged(_rng(i, "geometry"), s, P.geometry, *_W["plan"][i]["damage"])
+        return s
     s = make_surface(_rng(i, "geometry"), P.geometry, P.paper, geometry_cond(_W["plan"][i]), P.render.camera)
     surf = {k: s[k].astype(np.float32) for k in ("X", "Y", "Z")} | {k: s[k] for k in ("u", "v", "W", "Wu", "Wv")}
     if save:

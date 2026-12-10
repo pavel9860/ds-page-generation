@@ -33,7 +33,8 @@ def _raster(px, py, iz, attr, faces, w, h, out_uv, out_a, zbuf):
                 w0, w1, w2 = b0 * iz[i0] / q, b1 * iz[i1] / q, b2 * iz[i2] / q
                 out_uv[y, x, 0] = w0 * attr[i0, 0] + w1 * attr[i1, 0] + w2 * attr[i2, 0]
                 out_uv[y, x, 1] = w0 * attr[i0, 1] + w1 * attr[i1, 1] + w2 * attr[i2, 1]
-                out_a[y, x] = w0 * attr[i0, 2] + w1 * attr[i1, 2] + w2 * attr[i2, 2]
+                for k in range(out_a.shape[2]):
+                    out_a[y, x, k] = w0 * attr[i0, 2 + k] + w1 * attr[i1, 2 + k] + w2 * attr[i2, 2 + k]
 
 
 def grid_faces(nv, nu):
@@ -43,11 +44,12 @@ def grid_faces(nv, nu):
 
 
 def rasterize(pix, depth, attrs, faces, size):
-    """pix (N, 2) pixel coords, depth (N,) along the optical axis, attrs (N, 3): the first two are the page
-    coordinates, the third any scalar. -> uv (h, w, 2) NaN off the page, attr (h, w), depth (h, w) inf off."""
+    """pix (N, 2) pixel coords, depth (N,) along the optical axis, attrs (N, 2 + k): the first two are the page
+    coordinates, the rest k scalars (one pass for all). -> uv (h, w, 2) NaN off the page, attr (h, w) (k = 1) or (h, w, k),
+    depth (h, w) inf off."""
     w, h = size
     uv = np.full((h, w, 2), np.nan, np.float32)
-    a = np.zeros((h, w), np.float32)
+    a = np.zeros((h, w, attrs.shape[1] - 2), np.float32)
     zbuf = np.zeros((h, w), np.float64)
     _raster(
         pix[:, 0].astype(np.float64),
@@ -62,4 +64,4 @@ def rasterize(pix, depth, attrs, faces, size):
         zbuf,
     )
     with np.errstate(divide="ignore"):
-        return uv, a, np.where(zbuf > 0, 1.0 / zbuf, np.inf).astype(np.float32)
+        return uv, a[..., 0] if a.shape[2] == 1 else a, np.where(zbuf > 0, 1.0 / zbuf, np.inf).astype(np.float32)

@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass, field, replace
 
-G = 9.81
+G = 9.81 * 1.5  # gravity, 1.5 x the real one: more sag
 from .paths import ROOT
 
 UVTM = str(ROOT)
@@ -78,15 +78,15 @@ class SceneCfg:
         (("book", 0, False, False), 0.3288),  # book page: 24% of all
         (("open", 0, False, False), 0.1395),
     )  # open book: 10% of all
-    book_deg: tuple = (10.0, 45.0)  # book page: spine edge angle; the rest lies on a plane of
+    book_deg: tuple = (10.0, 50.0)  # book page: spine edge angle; the rest lies on a plane of
     book_h: tuple = (0.0, 0.040)  # height book_h (<= book_reach of the rise to it) from
     book_plane: tuple = (0.4, 0.8)  # book_plane of the length on
     book_reach: float = 0.8
-    open_deg: tuple = (10.0, 60.0)  # open book: each half a book page from the spine (its angle there,
+    open_deg: tuple = (10.0, 65.0)  # open book: each half a book page from the spine (its angle there,
     open_h: tuple = (0.0, 0.020)  # its page block of height open_h beyond open_plane of the half),
     open_plane: tuple = (0.3, 0.9)  # drawn apart for the two halves; the angle at end b within
     open_side_b_deg: float = 20.0  # open_side_b_deg of end a's
-    clamp_deg: tuple = (5.0, 35.0)
+    clamp_deg: tuple = (5.0, 40.0)
     clamp_free_len: float = 0.03
     support_edge: float = 0.05
     support_min_gap: float = 0.04
@@ -484,7 +484,7 @@ class CameraCfg:
     side_offset: float = 0.5  # the offset allowed when no view within max_offset sees all the page
     shift: float = 0.3  # page centre offset, fraction of the free space
     max_tilt_deg: float = 20.0  # view direction to the table normal
-    incidence_deg: float = 65.0  # max view angle to the surface normal, anywhere on the page
+    incidence_deg: float = 70.0  # max view angle to the surface normal, anywhere on the page
     view_dirs: int = 256  # view directions spread evenly over the tilts the offsets allow
     view_step: int = 4  # the views are worked out on every 4th node of the page grid
     frames: tuple = (("page", 1.0), ("sides", 0.0), ("inside", 0.0))  # the plan's frame of a photo: the whole page,

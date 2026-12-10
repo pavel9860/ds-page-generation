@@ -5,7 +5,7 @@ from dataclasses import replace
 import cv2
 import numpy as np
 import pytest
-from conftest import fake_manifest
+from conftest import fake_manifest, raster_manifest
 
 from dspages import cli
 from dspages.conditions import factors, geometry_cond, plan, sample_preset
@@ -104,41 +104,9 @@ def test_page_points_are_the_grid_nodes_at_the_nodes(full_small):
         assert np.allclose(X, s["X"]) and np.allclose(Y, s["Y"]) and np.allclose(Z, s["Z"])
 
 
-def _raster_manifest(tmp_path, n, missing):
-    rng = np.random.default_rng(0)
-    out = []
-    for i in range(n):
-        p = tmp_path / f"page{i}.png"
-        if i not in missing:
-            img = np.full((420, 300), 250, np.uint8)
-            for y in range(40, 380, 14):
-                img[y : y + 6, 30 : 30 + int(rng.integers(150, 240))] = 20
-            cv2.imwrite(str(p), img)
-        out.append(
-            dict(
-                source_path=str(p),
-                page_index=0,
-                kind="raster",
-                language="en",
-                category="test",
-                rotate90=0,
-                deskew_deg=0.0,
-                used_h=420,
-                used_w=300,
-                window=[0.0, 0.0, 300.0, 420.0],
-                margin=0.05,
-                fill=0.8,
-                picture_share=0.0,
-            )
-        )
-    path = tmp_path / "manifest_pages.jsonl"
-    path.write_text("".join(json.dumps(e) + "\n" for e in out))
-    return path
-
-
 @pytest.mark.slow
 def test_a_failing_sample_is_logged_and_the_run_goes_on_and_resumes(tmp_path):
-    man = _raster_manifest(tmp_path, 4, missing={2})
+    man = raster_manifest(tmp_path, 4, missing={2})
     out = tmp_path / "run"
     cli.main(["all", "--preset", "demo", "--out", str(out), "--n", "4", "--workers", "1", "--manifest", str(man)])
     plan_ = [json.loads(l) for l in open(out / "plan.jsonl")]
@@ -154,7 +122,7 @@ def test_a_failing_sample_is_logged_and_the_run_goes_on_and_resumes(tmp_path):
 
 @pytest.mark.slow
 def test_a_stopped_run_goes_on_and_a_run_of_another_manifest_or_size_is_refused(tmp_path):
-    man = _raster_manifest(tmp_path, 4, missing=set())
+    man = raster_manifest(tmp_path, 4, missing=set())
     out = tmp_path / "run"
     args = ["all", "--preset", "demo", "--out", str(out), "--workers", "1", "--manifest", str(man)]
     cli.main(args + ["--n", "4", "--count", "2"])
@@ -185,7 +153,7 @@ def test_a_manifest_file_that_raises_is_rejected_with_its_error(tmp_path):
 def test_the_manifest_goes_on_from_its_partial_records(tmp_path):
     from dspages.prep import manifest
 
-    man = _raster_manifest(tmp_path, 6, missing=set())
+    man = raster_manifest(tmp_path, 6, missing=set())
     files = tmp_path / "files.jsonl"
     files.write_text(
         "".join(

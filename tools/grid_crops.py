@@ -21,15 +21,18 @@ import cv2
 import numpy as np
 import pandas as pd
 
+from data import dihedral  # nn_cross_detection/src/train/data.py, next to this file on Kaggle
 from dspages import cli
 from dspages.conditions import _bend_cdf, _canonical, _exact, _water, factors, geometry_cond, sample_preset
 from dspages.config import get_preset
 from dspages.geometry.surface import make_surface
+from dspages.prep import realmaps
 from dspages.render.generate import make_sample
 
 PATCH = 1024
-MIN_PAGE = 0.1  # a crop has at least this share of page pixels
-TRIES = 50  # crop positions tried per wanted crop
+STRIDES = (768, 640, 512, 448, 384, 320, 256)  # crop strides tried, coarse to fine
+AUG = (1, 2, 4, 6)  # data.dihedral: quarter turn, half turn, horizontal flip, vertical flip
+MIN_PAGE = 0.95  # a crop has at least this share of page pixels: almost a full frame of the page, no background
 DUMMY = dict(source_path="", page_index=0, kind="grid", language="en", category="grid")
 _S = {}
 
@@ -60,7 +63,14 @@ def split_of(i):
     return "val" if i % 50 == 1 else "test" if i % 50 == 2 else "train"
 
 
-def init(seed, n_photos, jpeg=0):
+def map_of(i):
+    """(maps dir, its maps.jsonl row) of photo i of this seed: the seeds 1..of take every `of`-th map from the seed-th, so
+    they use different maps; the photo's split is the map's (groups of one shape never cross splits)."""
+    d, rows = cli._W["maps"]
+    return d, rows[cli._W["seed"] - 1 + cli._W["of"] * i]
+
+
+def init(seed, n_photos, jpeg=0, maps=None, of=1):
     cv2.setNumThreads(1)
     import numba
     from threadpoolctl import threadpool_limits
@@ -68,7 +78,9 @@ def init(seed, n_photos, jpeg=0):
     numba.set_num_threads(1)
     threadpool_limits(1)
     P = get_preset("grid")
-    cli._W.update(P=P, plan=make_plan(P, n_photos, seed), manifest=[DUMMY], fonts=None, seed=seed, jpeg=jpeg)
+    cli._W.update(P=P, plan=make_plan(P, n_photos, seed), manifest=[DUMMY], fonts=None, seed=seed, jpeg=jpeg, maps=maps, of=of)
+    if maps:  # real 3D maps (prep.realmaps output) as the page geometry
+        cli._W["maps"] = (Path(maps), [json.loads(r) for r in (Path(maps) / "maps.jsonl").read_text().splitlines()])
 
 
 def render(i):
@@ -77,43 +89,58 @@ def render(i):
     spec = cli._W["plan"][i]
     Ps = sample_preset(P, spec)
     desc, _ = cli._layout(i, False)
-    s = make_surface(cli._rng(i, "geometry"), Ps.geometry, Ps.paper, geometry_cond(spec), Ps.render.camera)
-    surf = {a: s[a].astype(np.float32) for a in ("X", "Y", "Z")} | {a: s[a] for a in ("u", "v", "W", "Wu", "Wv")}
+    if cli._W["maps"]:
+        surf = realmaps.surface(map_of(i)[0] / "maps" / f"{map_of(i)[1]['id']}.npz", Ps.geometry.sheet_mm)
+    else:
+        s = make_surface(cli._rng(i, "geometry"), Ps.geometry, Ps.paper, geometry_cond(spec), Ps.render.camera)
+        surf = {a: s[a].astype(np.float32) for a in ("X", "Y", "Z")} | {a: s[a] for a in ("u", "v", "W", "Wu", "Wv")}
     o = make_sample(cli._rng(i, "render"), desc, surf, Ps)
     return o["warped"], o["cross"], o["mask"], o["meta"], spec
 
 
+def tiles(mask, stride):
+    """(y0, x0) of the crops with at least MIN_PAGE page, on a grid of `stride` from the page's corner."""
+    ys, xs = np.nonzero(mask)
+    h, w = mask.shape
+    ii = cv2.integral(mask.astype(np.uint8))
+    return [
+        (y0, x0)
+        for y0 in range(int(ys.min()), h - PATCH + 1, stride)
+        for x0 in range(int(xs.min()), w - PATCH + 1, stride)
+        if ii[y0 + PATCH, x0 + PATCH] - ii[y0, x0 + PATCH] - ii[y0 + PATCH, x0] + ii[y0, x0] >= MIN_PAGE * PATCH * PATCH
+    ]
+
+
 def photo(job):
-    """-> (photo index, crops written). Raises with the photo's index."""
+    """-> (photo index, crops written). The crops are cut as from a real photo (a stride grid over the page, with overlap, at
+    least MIN_PAGE page each: the finest stride with at most k crops); what is short of k is made by symmetries of them
+    (data.dihedral: quarter turn, half turn, flips). Raises with the photo's index."""
     i, k, out = job
     try:
         img, cross, mask, meta_, spec = render(i)
-        h, w = img.shape
         rng = np.random.default_rng([cli._W["seed"], i, 77])
         vis = cross[cross[:, 2] > 0, :2]
-        crops = []
-        for _ in range(k * TRIES):
-            if len(crops) == k:
-                break
-            x0, y0 = int(rng.integers(0, w - PATCH + 1)), int(rng.integers(0, h - PATCH + 1))
-            if mask[y0 : y0 + PATCH, x0 : x0 + PATCH].mean() < MIN_PAGE:
-                continue
-            crops.append((x0, y0))
-        if len(crops) < k:
-            raise RuntimeError(f"only {len(crops)} of {k} crops have {MIN_PAGE:.0%} page")
-        sp = split_of(i)
+        cuts = [tiles(mask, s) for s in STRIDES]
+        fit = [c for c in cuts if 0 < len(c) <= k]
+        base = fit[-1] if fit else next((c for c in cuts if c), [])[:k]
+        if not base:
+            raise RuntimeError(f"no crop has {MIN_PAGE:.0%} page")
+        sp = map_of(i)[1]["split"] if cli._W["maps"] else split_of(i)
+        todo = [(y0, x0, 0) for y0, x0 in base] + [
+            (*base[int(rng.integers(len(base)))], int(rng.choice(AUG))) for _ in range(k - len(base))
+        ]
         rows = []
-        for j, (x0, y0) in enumerate(crops):
+        for y0, x0, sym in todo:
             q = vis - [x0, y0]
             q = q[(q[:, 0] >= 0) & (q[:, 0] <= PATCH - 1) & (q[:, 1] >= 0) & (q[:, 1] <= PATCH - 1)]  # pixel centres inside the crop
-            stem = f"g{i:06d}_{j}"
-            crop = img[y0 : y0 + PATCH, x0 : x0 + PATCH]
+            crop, q = dihedral(img[y0 : y0 + PATCH, x0 : x0 + PATCH], q, sym)
+            stem = f"g{i:06d}_{y0}_{x0}" + (f"_a{sym}" if sym else "")
             if cli._W["jpeg"]:
                 cv2.imwrite(str(out / sp / "images" / f"{stem}.jpg"), crop, [cv2.IMWRITE_JPEG_QUALITY, cli._W["jpeg"]])
             else:
                 np.savez_compressed(out / sp / "images" / f"{stem}.npz", data=crop)
             pd.DataFrame(q, columns=["x", "y"]).to_csv(out / sp / "gt" / f"{stem}.csv", index=False, float_format="%.3f")
-            rows.append(dict(stem=stem, x0=x0, y0=y0, n=len(q)))
+            rows.append(dict(stem=stem, x0=x0, y0=y0, aug=sym, n=len(q)))
         meta = dict(photo=i, split=sp, spec=spec, crops=rows, page_frac=float(mask.mean()), effects=meta_["effects"])
         tmp = out / "meta" / f"{i:06d}.json.tmp"
         tmp.write_text(json.dumps(meta, default=str))
@@ -131,21 +158,26 @@ def main():
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--workers", type=int, default=10)
     ap.add_argument("--jpeg", type=int, default=0, help="save crops as JPEG of this quality, not npz")
+    ap.add_argument("--maps", help="prep.realmaps --plain output dir: its maps are the page geometry (one photo per map)")
+    ap.add_argument("--of", type=int, default=1, help="runs (seeds 1..of) sharing the maps: seed s takes every of-th map from the s-th")
     a = ap.parse_args()
     out = Path(a.out)
     n_photos = -(-a.n // a.per_photo)
+    if a.maps:  # one photo per map of this seed; the crops per photo reach n over them
+        n_photos = len(range(a.seed - 1, len((Path(a.maps) / "maps.jsonl").read_text().splitlines()), a.of))
+        a.per_photo = -(-a.n // n_photos)
     for sp in ("train", "val", "test"):
         for d in ("images", "gt"):
             (out / sp / d).mkdir(parents=True, exist_ok=True)
     (out / "meta").mkdir(exist_ok=True)
-    run = dict(n=a.n, per_photo=a.per_photo, seed=a.seed, photos=n_photos, jpeg=a.jpeg)
+    run = dict(n=a.n, per_photo=a.per_photo, seed=a.seed, photos=n_photos, jpeg=a.jpeg, maps=a.maps, of=a.of)
     if (out / "run.json").exists() and json.loads((out / "run.json").read_text()) != run:
         sys.exit(f"{out}/run.json was made with other settings than {run}")
     (out / "run.json").write_text(json.dumps(run))
     todo = [(i, a.per_photo, out) for i in range(n_photos) if not (out / "meta" / f"{i:06d}.json").exists()]
     print(f"{n_photos - len(todo)} photos done, {len(todo)} to do", flush=True)
     t, done = time.time(), 0
-    with Pool(a.workers, initializer=init, initargs=(a.seed, n_photos, a.jpeg)) as pool:
+    with Pool(a.workers, initializer=init, initargs=(a.seed, n_photos, a.jpeg, a.maps, a.of)) as pool:
         for i, k in pool.imap_unordered(photo, todo):
             done += 1
             if done % 200 == 0:

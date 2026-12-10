@@ -157,6 +157,35 @@ def _water(rng, S, g, scale):
     return S + 1e-3 * h[..., None] * n / np.linalg.norm(n, axis=-1, keepdims=True) * np.sign(n[..., 2:3] + 1e-12)
 
 
+def _relief(rng, S, g, cond, hmap, axes, u, v):
+    """The sheet S (rows, cols, 3) [m] at sheet coordinates u, v [m] with the crease heights hmap (on axes) along its normal, the
+    water cockling of cond["water"], then given equal steps (ISO_PASSES), on the table (z >= 0)."""
+    if hmap is not None:
+        h = _lerp2(axes, hmap, np.stack(np.meshgrid(v, u, indexing="ij"), -1))
+        n = np.cross(np.gradient(S, axis=1), np.gradient(S, axis=0))
+        S = S + h[..., None] * n / np.linalg.norm(n, axis=-1, keepdims=True) * np.sign(n[..., 2:3] + 1e-12)
+    if cond.get("water", 0.0) > 0:
+        S = _water(rng, S, g, cond["water"])
+    for _ in range(ISO_PASSES):
+        if cond["combo"][3]:
+            S[..., 2] -= S[..., 2].min()
+        S[..., 2] = np.maximum(S[..., 2], 0.0)
+        S = _spaced(_spaced(S, u, 1), v, 0)
+    S[..., 2] = np.maximum(S[..., 2], 0.0)
+    return S
+
+
+def damaged(rng, surf, g: GeometryCfg, deep="", water=0.0):
+    """A real map's surface (realmaps.surface: X, Y, Z [mm] on the page grid, mesh nodes) with synthetic damage: crumple creases of
+    deep level `deep` (light, medium, ...) and / or water cockling of scale `water`, as make_page puts them on its sheet."""
+    cond = dict(combo=(None, 0, False, bool(deep)), shallow=False, deep=deep, along_long=False, water=water)
+    u, v = (np.linspace(0.0, L * 1e-3, n) for L, n in zip(g.sheet_mm, g.mesh))
+    hmap, axes, _ = _crease_heights(rng, g, cond, [], lambda l_, m_: l_)
+    S = _relief(rng, 1e-3 * np.stack([surf["X"], surf["Y"], surf["Z"]], -1).astype(np.float64), g, cond, hmap, axes, u, v)
+    X, Y, Z = (1e3 * S[..., k] for k in range(3))
+    return dict(surf, X=X, Y=Y, Z=Z, W=np.stack([X, Y, Z]))
+
+
 def make_surface(rng, g: GeometryCfg, paper, cond, camera=None):
     """make_page drawn again (up to view_tries) until a camera view of it is possible (camera: CameraCfg; None: once) and its
     strain is physical (box_strain <= max_strain; cockling can stretch the sheet). No physical cockled draw: the page dry."""
@@ -263,19 +292,7 @@ def make_page(rng, g: GeometryCfg, paper, cond, strips=None, sag=None):
     hmap, axes, lines = _crease_heights(rng, g, cond, [f[0] for f in sa["folds"]], lm_to_p)
     z = np.maximum(z, 0.0)
     X, Y = _swap((x - p0) * cb - (qn - g0) * sn, (x - p0) * sn + (qn - g0) * cb, cond["along_long"])
-    S = np.stack([X, sh - Y, z], -1)
-    if hmap is not None:
-        h = _lerp2(axes, hmap, np.stack(np.meshgrid(v, u, indexing="ij"), -1))
-        n = np.cross(np.gradient(S, axis=1), np.gradient(S, axis=0))
-        S = S + h[..., None] * n / np.linalg.norm(n, axis=-1, keepdims=True) * np.sign(n[..., 2:3] + 1e-12)
-    if cond.get("water", 0.0) > 0:
-        S = _water(rng, S, g, cond["water"])
-    for _ in range(ISO_PASSES):
-        if cond["combo"][3]:
-            S[..., 2] -= S[..., 2].min()
-        S[..., 2] = np.maximum(S[..., 2], 0.0)
-        S = _spaced(_spaced(S, u, 1), v, 0)
-    S[..., 2] = np.maximum(S[..., 2], 0.0)
+    S = _relief(rng, np.stack([X, sh - Y, z], -1), g, cond, hmap, axes, u, v)
     W = 1e3 * np.moveaxis(S, -1, 0)
     work = dict(W=W, Wu=1e3 * u, Wv=1e3 * v)
     X, Y, Z = W[:, ::ws, ::ws]

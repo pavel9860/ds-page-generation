@@ -12,9 +12,9 @@ pages; the crop is cut at (256, 360) nodes again (the cropped page is the whole 
 
 python -m dspages.prep.realmaps [--src DIR] [--out DIR] [--total 10000] [--workers 6] [--plain] [--preview]
 
-OUT/maps/m<source>_<variant>.npz  grid3d (3, 360, 256) float32: X, Y, Z [mm]   (source numbers are shuffled: no category or shot time)
+OUT/maps/m<source>_<variant>.npz  grid3d (3, 360, 256) float32: X, Y, Z [mm]; eye (3): the photo's camera in that frame   (source numbers are shuffled: no category or shot time)
 OUT/maps.jsonl                    id, source, group, split, aug (flip, half, mode, theta, scale, centre)
-OUT/sources.jsonl                 source, group, split, variants, category, stem, qc; OUT/sources/s<source>.npz the unaugmented grid3d
+OUT/sources.jsonl                 source, group, split, variants, hf_mm (crumple), category, stem, qc; OUT/sources/s<source>.npz the unaugmented grid3d
 OUT/qc.json                       checks of the written maps (files, leakage between splits, step uniformity)
 """
 
@@ -35,6 +35,8 @@ from scipy.spatial import cKDTree
 
 from ..config import UVTM
 from .config import DUP_MM, MESH, ROUNDS, SHEET, SPLIT  # noqa: F401
+
+PITCH, PADR, PADC = 2.00699, 5, 4  # printed pitch along the long side [mm] (the maps' unit); nodes added past the lattice (rows, columns) to cover the sheet
 
 SRC = Path(f"{UVTM}/GridPages/3d_maps")
 OUT = Path(f"{UVTM}/GridPages/maps3d_256x360")
@@ -60,10 +62,35 @@ def load(path):
     return P, ok
 
 
-def frame(P, camera=None):
+def crumple(G, sigma_mm=10.0):
+    """High-frequency relief of a base grid G (360, 256, 3) [mm]: rms of Z minus Z smoothed at sigma_mm (crumples and creases;
+    bends, folds and bands are smoother and stay out)."""
+    step = SHEET[1] / (G.shape[0] - 1)
+    return float((G[..., 2] - ndimage.gaussian_filter(G[..., 2], sigma_mm / step)).std())
+
+
+def surface(path, sheet_mm, flip=False, half=False):
+    """A written map (OUT/maps/<id>.npz) as the generator's surface (geometry.surface.make_surface's keys): X, Y, Z on
+    the page grid, u, v [mm] the sheet's coordinates of its nodes, eye the photo's camera. flip: mirrored, half: turned half a
+    circle (as sample's aug; the grid keeps its equal steps)."""
+    m = np.load(path)
+    (X, Y, Z), eye = m["grid3d"], m["eye"]
+    if flip or half:
+        G, eye = np.moveaxis(m["grid3d"], 0, -1).astype(np.float64), eye.astype(np.float64)
+        if flip:
+            G, eye = (G * np.array([-1.0, 1.0, 1.0]))[:, ::-1], eye * np.array([-1.0, 1.0, 1.0])
+        if half:
+            G = G[::-1, ::-1]
+        G, eye = frame(G, eye=eye)
+        X, Y, Z = (G[..., k].astype(np.float32) for k in range(3))
+    u, v = np.linspace(0, sheet_mm[0], X.shape[1]), np.linspace(0, sheet_mm[1], X.shape[0])
+    return dict(X=X, Y=Y, Z=Z, u=u, v=v, W=np.stack([X, Y, Z]), Wu=u, Wv=v, eye=eye)
+
+
+def frame(P, camera=None, eye=None):
     """P (R, C, 3) in the page frame: Z along the page normal (mean cross of the row and column directions), X along the
     columns, Y up, rows going down; shifted to X, Y, Z >= 0. With `camera` (a point), the columns are reversed first when the
-    page is seen from behind."""
+    page is seen from behind. `eye` (a point of the same space) is carried along: returned as the second value."""
 
     def axes(P):
         du, dv = np.gradient(P, axis=1), np.gradient(P, axis=0)
@@ -76,7 +103,10 @@ def frame(P, camera=None):
         n, du = axes(P)
     ex = du - (du @ n) * n
     ex /= np.linalg.norm(ex)
-    Q = (P - P.mean((0, 1))) @ np.stack([ex, np.cross(n, ex), n], 1)
+    B = np.stack([ex, np.cross(n, ex), n], 1)
+    Q = (P - P.mean((0, 1))) @ B
+    if eye is not None:
+        return Q - Q.min((0, 1)), (eye - P.mean((0, 1))) @ B - Q.min((0, 1))
     return Q - Q.min((0, 1))
 
 
@@ -114,6 +144,19 @@ def fill(P, ok):
     return V
 
 
+def extend(B, axis, n_lo, n_hi, n):
+    """B (R, C, 3) with the nodes before / after the filled stretch (n nodes starting at n_lo along `axis`) put straight on: the
+    stretch's mean step over its end 3 nodes."""
+    B = B if axis == 1 else B.transpose(1, 0, 2)
+    a, b = n_lo, n_lo + n
+    lo, hi = (B[:, a + 2] - B[:, a]) / 2, (B[:, b - 1] - B[:, b - 3]) / 2
+    for k in range(1, n_lo + 1):
+        B[:, a - k] = B[:, a] - k * lo
+    for k in range(B.shape[1] - b):
+        B[:, b + k] = B[:, b - 1] + (k + 1) * hi
+    return B if axis == 1 else B.transpose(1, 0, 2)
+
+
 def spaced(G, axis):
     """Curves of G (H, W, 3) along `axis` walked to equal arc-length steps (each curve keeps its shape and its length)."""
     Q = np.moveaxis(G, axis, 1)
@@ -125,15 +168,15 @@ def spaced(G, axis):
     return np.moveaxis(out, 1, axis)
 
 
-def uniform(G, passes=3):
+def uniform(G, passes=3, eye=None):
     """G (H, W, 3) [any scale] with equal steps along every row and column (row and column passes, as in the generator's
     ISO_PASSES), scaled so that the mean row is the sheet width and the mean column its height, then in the page frame."""
     for _ in range(passes):
         G = spaced(spaced(G, 1), 0)
     w = np.linalg.norm(np.diff(G, axis=1), axis=-1).sum(1).mean()
     h = np.linalg.norm(np.diff(G, axis=0), axis=-1).sum(0).mean()
-    G = G * np.mean([SHEET[0] / w, SHEET[1] / h])
-    return frame(G)
+    k = np.mean([SHEET[0] / w, SHEET[1] / h])
+    return frame(G * k, eye=None if eye is None else eye * k)
 
 
 def step_error(G):
@@ -149,34 +192,41 @@ def step_error(G):
 
 def prepare(args):
     """(sources row, base page grid (360, 256, 3) [mm]) of one CSV (src, category, stem)."""
-    src, cat, stem = args
+    src, cat, stem, pitch_c = args  # pitch_c: mm between the columns (grid_102x144_fit.pdf: 1.98021, square: 2.00699)
     P, ok = load(Path(src) / cat / "csv" / f"{stem}.csv")
     if P.shape[0] < P.shape[1]:
         P, ok = np.rot90(P), np.rot90(ok)
     H, W = ok.shape
-    unit = np.mean([SHEET[0] / (W - 1), SHEET[1] / (H - 1)])  # mm per grid unit: the nodes span the sheet
+    unit = PITCH  # mm per map unit; the columns are pitch_c apart (the anti-aliased maps carry it)
     V = fill(np.where(ok[..., None], P, 0.0) * unit, ok)
     for _ in range(ROUNDS):
-        V = even(even(V, unit, 0), unit, 1)
-    V = frame(V, np.zeros(3))
-    rr, cc = np.meshgrid(np.linspace(0, H - 1, MESH[1]), np.linspace(0, W - 1, MESH[0]), indexing="ij")
-    G = uniform(np.stack([ndimage.map_coordinates(V[..., k], [rr, cc], order=3) for k in range(3)], -1), 1)
+        V = even(even(V, unit, 0), pitch_c, 1)  # rows PITCH apart, columns pitch_c
+    V, eye = frame(V, np.zeros(3), eye=np.zeros(3))  # the camera of the photo, in the page frame
+    # the printed grid, straight on past the lattice up to the sheet's edges
+    B = np.zeros((H + 2 * PADR, W + 2 * PADC, 3))  # 144 x 100: the crossings on the photos
+    B[PADR : PADR + H, PADC : PADC + W] = V
+    B = extend(extend(B, 1, PADC, PADC + W, W), 0, PADR, PADR, H)
+    xs, ys = (np.linspace(0, SHEET[0], MESH[0]) - (SHEET[0] - (W - 1) * pitch_c) / 2) / pitch_c + PADC, (np.linspace(0, SHEET[1], MESH[1]) - (SHEET[1] - (H - 1) * PITCH) / 2) / PITCH + PADR
+    rr, cc = np.meshgrid(ys, xs, indexing="ij")
+    G, eye = uniform(np.stack([ndimage.map_coordinates(B[..., k], [rr, cc], order=3) for k in range(3)], -1), 1, eye)
     err = step_error(G)
     return dict(
-        category=cat, stem=stem, missing=float(1 - ok.mean()), step_err=err, relief_mm=float(G[..., 2].max())
+        category=cat, stem=stem, missing=float(1 - ok.mean()), step_err=err, relief_mm=float(G[..., 2].max()), eye=eye.tolist()
     ), G.astype(np.float32)
 
 
-def sample(G, aug):
+def sample(G, aug, eye):
     """(3, 360, 256) float32 page grid of base grid G (360, 256, 3) [mm] under `aug`: flip, half (turn), theta [deg], scale
     (side of the crop / side of the page), centre (offsets as a share of the page, within the slack). The crop is the whole
-    sheet again: the surface is scaled up with it and given equal steps."""
+    sheet again: the surface is scaled up with it and given equal steps. `eye`: the photo's camera in the base grid's frame,
+    -> the grid and the camera in the frame of the variant."""
     G = G.astype(np.float64)
+    eye = np.asarray(eye, float)
     if aug["flip"]:
-        G = (G * np.array([-1.0, 1.0, 1.0]))[:, ::-1]
+        G, eye = (G * np.array([-1.0, 1.0, 1.0]))[:, ::-1], eye * np.array([-1.0, 1.0, 1.0])
     if aug["half"]:
         G = G[::-1, ::-1]
-    G = frame(G)
+    G, eye = frame(G, eye=eye)
     R, C = G.shape[:2]
     t, s = np.radians(aug["theta"]), aug["scale"]
     if s < 1.0 or t:
@@ -185,7 +235,8 @@ def sample(G, aug):
         col = (C - 1) / 2 + aug["centre"][0] * (C - 1) + i * np.cos(t) - j * np.sin(t)
         row = (R - 1) / 2 + aug["centre"][1] * (R - 1) + i * np.sin(t) + j * np.cos(t)
         G = np.stack([ndimage.map_coordinates(G[..., k], [row, col], order=3, mode="nearest") for k in range(3)], -1)
-    return np.moveaxis(uniform(G, 2), -1, 0).astype(np.float32)
+    G, eye = uniform(G, 2, eye)
+    return np.moveaxis(G, -1, 0).astype(np.float32), eye
 
 
 def max_scale(R, C, t):
@@ -258,8 +309,9 @@ def groups(grids, mm=DUP_MM):
 
 
 def write(args):
-    out, sid, k, aug, G = args
-    np.savez(out / "maps" / f"m{sid:04d}_{k:02d}.npz", grid3d=sample(G, aug))
+    out, sid, k, aug, G, eye = args
+    grid, eye = sample(G, aug, eye)
+    np.savez(out / "maps" / f"m{sid:04d}_{k:02d}.npz", grid3d=grid, eye=eye)
 
 
 def split_groups(grp, rng):
@@ -351,7 +403,11 @@ def main():
     out, rng = Path(a.out), np.random.default_rng(a.seed)
     for d in ("maps", "sources"):
         (out / d).mkdir(parents=True, exist_ok=True)
-    items = sorted((a.src, r["category"], r["stem"]) for r in csv.DictReader(open(Path(a.src) / "index_stats.csv")))
+    idx = Path(a.src) / "index_stats.csv"
+    if idx.exists():
+        items = sorted((a.src, r["category"], r["stem"], PITCH) for r in csv.DictReader(open(idx)))
+    else:  # one folder of maps (SRC/csv/<stem>.csv), the stems of the manifest.csv rows with status ok
+        items = sorted((a.src, ".", r["stem"], float(r.get("pitch_col_mm") or PITCH)) for r in csv.DictReader(open(Path(a.src) / "manifest.csv")) if r["status"] == "ok")
     with ProcessPoolExecutor(a.workers) as ex:
         res = list(ex.map(prepare, items, chunksize=8))
     res = [res[k] for k in rng.permutation(len(res))]  # source numbers carry no category or time
@@ -361,14 +417,14 @@ def main():
     jobs, maps, srcs = [], [], []
     for sid, ((r, G), g, sp, n) in enumerate(zip(res, grp, split, per)):
         np.savez(out / "sources" / f"s{sid:04d}.npz", grid3d=np.moveaxis(G, -1, 0))
-        srcs.append(dict(source=sid, group=int(g), split=sp, variants=int(n), **r))
+        srcs.append(dict(source=sid, group=int(g), split=sp, variants=int(n), hf_mm=crumple(G), **r))
         augs = (
             [dict(flip=False, half=False, mode="full", theta=0.0, scale=1.0, centre=[0.0, 0.0])]
             if a.plain
             else variants(rng, r["category"], int(n), *G.shape[:2])
         )
         for k, aug in enumerate(augs):
-            jobs.append((out, sid, k, aug, G))
+            jobs.append((out, sid, k, aug, G, r["eye"]))
             maps.append(dict(id=f"m{sid:04d}_{k:02d}", source=sid, group=int(g), split=sp, aug=aug))
     with ProcessPoolExecutor(a.workers) as ex:
         list(ex.map(write, jobs, chunksize=16))
