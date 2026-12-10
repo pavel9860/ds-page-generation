@@ -10,7 +10,7 @@ Table `selection_gaps`: distance to the nearest page, its 3 nearest pages, their
 Extension: `extend` takes EXTEND digital-born pages (a text layer, no handwriting yet, not selected) nearest to the gap points and to the border of the
 selection (its pages with the largest 10-NN distance), PER_TARGET each, to be written by hand where the gap is large (moves a page far) or filled in where it is small (moves it little); the pages lie around the gap, so the edited page can land in it. Table `extension`.
 
-python -m dspages.ingest.select head | pick [--n 100000] | gaps | extend"""
+python -m dspages.ingest.select head | pick [--n 100000] | pick --more --n 40000 [--scan-cap 4000] [--gen-cap 2000] | gaps | extend"""
 
 import argparse
 import json
@@ -210,49 +210,91 @@ def groups(S, n):
     }
 
 
-def farthest(Z, scan, rules, n, lang_min):
+def seed_dist(Z, seed, zc=256, xc=4096):
+    """Squared distance of every unit row of Z to its nearest seed row: 2 - 2 max cos, in tiles that stay in the cache (256 x 4096: 5x faster than 4096 x 8192)."""
+    X = Z[torch.from_numpy(seed)].T.contiguous()
+    out = torch.empty(len(Z))
+    for a in range(0, len(Z), zc):
+        q, m = Z[a : a + zc], torch.full((min(zc, len(Z) - a),), -2.0)
+        for c in range(0, X.shape[1], xc):
+            torch.maximum(m, (q @ X[:, c : c + xc]).amax(1), out=m)
+        out[a : a + zc] = m
+    return (2 - 2 * out).clamp_(min=0)
+
+
+def farthest(Z, scan, rules, n, lang_min, seed=None):
     """Pick order: each round takes the pages farthest from the set (scans count DIGITAL_BONUS x nearer); a full group leaves the pool.
-    First the languages are held to lang_min until no page is left; then languages are free and picking goes on from the same set."""
+    First the languages are held to lang_min until no page is left; then languages are free and picking goes on from the same set.
+    seed: rows already chosen (not picked again, not counted in the caps): the picks fill the space around them, sparsest first."""
     weight = torch.where(torch.from_numpy(scan), torch.tensor(1 / DIGITAL_BONUS**2), torch.tensor(1.0))
-    d = torch.full((len(Z),), float("inf"))
     alive = torch.ones(len(Z), dtype=torch.bool)
-    count = {k: np.zeros(len(c), int) for k, (_, c) in rules.items()}
-    lang_cap, rules["lang"][1][:] = list(rules["lang"][1]), [lang_min] * len(rules["lang"][1])
-    floor = True
-    pick, new, t0 = [], [int(((Z - Z.mean(0)) ** 2).sum(1).argmin())], time.time()
+    names = list(rules)
+    G = np.stack([rules[k][0] for k in names])  # (rules, pages) group of every page per rule, -1: none
+    count = [np.zeros(len(rules[k][1]), int) for k in names]
+    lang_cap = list(rules["lang"][1])
+    caps = [np.array(rules[k][1]) for k in names]
+    li = names.index("lang")
+    floor = lang_min > 0
+    if floor:
+        caps[li] = np.full(len(lang_cap), lang_min)
+
+    def block():  # pages of full groups leave the pool
+        for r in range(len(names)):
+            full = np.flatnonzero(count[r] >= caps[r])
+            if len(full):
+                alive.logical_and_(torch.from_numpy(~np.isin(G[r], full)))
+
+    if seed is not None and len(seed):
+        d = seed_dist(Z, seed)
+        alive[torch.from_numpy(seed)] = False
+        first = int((d * weight).where(alive, torch.tensor(-1.0)).argmax())
+    else:
+        d = torch.full((len(Z),), float("inf"))
+        first = int(((Z - Z.mean(0)) ** 2).sum(1).argmin())
+    pick, new, t0, nxt = [], [first], time.time(), 10_000
     while True:
         pick += new
-        for j in new:
-            alive[j] = False
-            for k, (g, _) in rules.items():
-                if g[j] >= 0:
-                    count[k][g[j]] += 1
-        for k, (g, cap) in rules.items():
-            full = np.flatnonzero(count[k] >= np.array(cap))
-            if len(full):
-                alive &= torch.from_numpy(~np.isin(g, full))
+        alive[new] = False
+        gn = G[:, new]
+        for r in range(len(names)):
+            ok = gn[r] >= 0
+            np.add.at(count[r], gn[r][ok], 1)
+            if ok.any() and (count[r][gn[r][ok]] >= caps[r][gn[r][ok]]).any():
+                full = np.unique(gn[r][ok][count[r][gn[r][ok]] >= caps[r][gn[r][ok]]])
+                alive.logical_and_(torch.from_numpy(~np.isin(G[r], full)))
         if floor and not alive.any():
-            floor, rules["lang"][1][:] = False, lang_cap
+            floor, caps[li] = False, np.array(lang_cap)
             log(f"language minimum done: {len(pick)} pages")
-            alive = torch.ones(len(Z), dtype=torch.bool)
+            alive.fill_(True)
             alive[pick] = False
-            for k, (g, cap) in rules.items():
-                alive &= torch.from_numpy(~np.isin(g, np.flatnonzero(count[k] >= np.array(cap))))
+            if seed is not None:
+                alive[torch.from_numpy(seed)] = False
+            block()
         if len(pick) >= n or not alive.any():
             return np.array(pick)
-        torch.minimum(d, (2 - 2 * Z @ Z[new].T).clamp_(min=0).min(1).values, out=d)
+        torch.minimum(d, (2 - 2 * (Z @ Z[new].T).amax(1)).clamp_(min=0), out=d)  # one pass: the largest cosine, not a distance matrix
         key = (d * weight).where(alive, torch.tensor(-1.0))
-        new, seen = [], {k: {} for k in rules}
-        for j in key.topk(min(4 * ROUND, len(Z))).indices.tolist():
-            if key[j] < 0 or len(new) == ROUND or len(pick) + len(new) == n:
+        kv, cand = key.topk(min(4 * ROUND, len(Z)))
+        cand, kv = cand.numpy(), kv.numpy()
+        Zc = Z[cand]
+        pair = (2 - 2 * Zc @ Zc.T).numpy()  # distances between the candidates, once per round
+        dc, gc = d[cand].numpy(), G[:, cand]
+        seen = [np.zeros_like(c) for c in count]
+        take = []
+        for i in range(len(cand)):
+            if kv[i] < 0 or len(take) == ROUND or len(pick) + len(take) == n:
                 break
-            room = all(g[j] < 0 or count[k][g[j]] + seen[k].get(g[j], 0) < cap[g[j]] for k, (g, cap) in rules.items())
-            if room and (not new or float((2 - 2 * Z[new] @ Z[j]).min()) >= float(d[j])):
-                new.append(j)
-                for k, (g, _) in rules.items():
-                    if g[j] >= 0:
-                        seen[k][g[j]] = seen[k].get(g[j], 0) + 1
-        if len(pick) % 10_000 < ROUND:
+            g = gc[:, i]
+            if all(g[r] < 0 or count[r][g[r]] + seen[r][g[r]] < caps[r][g[r]] for r in range(len(names))) and (
+                not take or pair[i, take].min() >= dc[i]
+            ):
+                take.append(i)
+                for r in range(len(names)):
+                    if g[r] >= 0:
+                        seen[r][g[r]] += 1
+        new = cand[take].tolist()
+        if len(pick) >= nxt:
+            nxt += 10_000
             log(f"{len(pick)} picked, spacing {float(d[alive].max()) ** 0.5:.4f}, {int(time.time() - t0)} s")
         assert new, "no page can be taken in this round"
 
@@ -311,12 +353,20 @@ def cmd_pick(a):
     S = P[P.scope].reset_index(drop=True)
     log(f"{len(P)} embedded pages, {len(S)} in scope")
     Z = space(S.row.to_numpy())
-    o = farthest(Z, S.scan.to_numpy(), groups(S, a.n), a.n, max(1, round(LANG_MIN * a.n / 200_000)))
+    rules, seed, lang_min = groups(S, a.n), None, max(1, round(LANG_MIN * a.n / 200_000))
+    if a.more:  # pages added to the selection: seeded with it, caps on the new pages only, no language minimum (the selection gave it)
+        with sqlite3.connect(f"file:{MANIFEST}?mode=ro", uri=True) as db:
+            R0 = pd.read_sql("select doc, page from selection", db)
+        at = pd.Series(S.index, index=pd.MultiIndex.from_frame(S[["doc", "page"]]))
+        seed = at.reindex(pd.MultiIndex.from_frame(R0)).dropna().astype(int).to_numpy()
+        rules["scan"][1][0], rules["generated"][1][0], lang_min = a.scan_cap, a.gen_cap, 0
+        log(f"seeded with {len(seed)} of {len(R0)} selected pages (the rest left the scope); caps {[(k, c[0]) for k, (_, c) in rules.items() if k != 'lang']}")
+    o = farthest(Z, S.scan.to_numpy(), rules, a.n, lang_min, seed)
     assert len(o) == a.n, f"only {len(o)} of {a.n} pages can be taken under the caps"
     R = S.iloc[o][["doc", "page", "path", "h", "type", "lang", "scan", "generated"]].reset_index(drop=True)
     R.insert(0, "pick", np.arange(len(R)))
     R["hw_class"] = HW_NAMES[S.hwc.to_numpy()[o]]
-    table = "selection"
+    table = "selection_more" if a.more else "selection"
     with sqlite3.connect(MANIFEST) as db:
         R.to_sql(table, db, if_exists="replace", index=False)
     log(f"{len(R)} pages -> {table}")
@@ -327,8 +377,9 @@ def cmd_pick(a):
     short = (want - have.reindex(want.index).fillna(0)).astype(int)
     log("languages below the minimum:", short[short > 0].to_dict())
     q = torch.from_numpy(np.random.default_rng(0).choice(len(S), 20_000, replace=False))
-    near = torch.cat([(2 - 2 * Z[q[a : a + 2048]] @ Z[o].T).clamp(min=0).min(1).values for a in range(0, len(q), 2048)]).sqrt()
-    log(f"distance of a scope page to the set: median {near.median():.4f}, p99 {near.quantile(0.99):.4f}, max {near.max():.4f}")
+    for name, X in (("set", Z[o]),) if seed is None else (("selection", Z[seed]), ("selection + more", Z[np.concatenate([seed, o])])):
+        near = torch.cat([(2 - 2 * Z[q[a : a + 2048]] @ X.T).clamp(min=0).min(1).values for a in range(0, len(q), 2048)]).sqrt()
+        log(f"distance of a scope page to the {name}: median {near.median():.4f}, p99 {near.quantile(0.99):.4f}, max {near.max():.4f}")
 
 
 def cmd_extend(_):
@@ -386,5 +437,8 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("cmd", choices=["head", "pick", "gaps", "extend"])
     ap.add_argument("--n", type=int, default=N)
+    ap.add_argument("--more", action="store_true", help="pick: --n pages added to `selection` (not in it) -> table selection_more")
+    ap.add_argument("--scan-cap", type=int, default=4000, help="pick --more: scans among the new pages at most")
+    ap.add_argument("--gen-cap", type=int, default=2000, help="pick --more: generated pages among the new pages at most")
     args = ap.parse_args()
     {"head": cmd_head, "pick": cmd_pick, "gaps": cmd_gaps, "extend": cmd_extend}[args.cmd](args)
