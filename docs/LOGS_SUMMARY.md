@@ -26,3 +26,11 @@ Dates are 2026. The data these runs wrote lives in `UVTM/Layouts/info` (manifest
 ## Logs deleted 2026-12-12 (older than a week)
 - `build_ds_100k` (12-01..02): 100 shards x 1,001 samples (uv-ds 3.1.0), the whole build 22,413 s; only MuPDF "No common ancestor in structure tree" and kaggle version warnings.
 - `build_ds_100k_upload` (12-02): 7 Kaggle datasets `pavel9860/uv-ds-100k-3-1-0-<0..6>`, one per ~1,500 s (last sent at 10,253 s, 10 files listed, done 10,298 s); no errors. `build_ds.pid` held a dead PID.
+
+## Stray logs deleted 2026-12-12 (UVTM data root)
+- `release_v2.log` (11-02): `build_3250` ds3k_3250_v2, 3,394 jobs, then `pack_ds` failed (CalledProcessError).
+- `labelset_pack.log` (11-05): 9,840 items (folder 9,040, notes_cand 800), 9,831 rendered, 1.66 GB, uploaded to Kaggle.
+- `labelled-embed`, `labelset-emb3`, `labelset-emb-hw` (10-20..11-05): Kaggle SigLIP embedding kernels (2 GPUs; 696 and 4,199 pages in the two labelset runs); results are in `Labels/`.
+- `grid-sam.log` (11-26): v2.0 SAM kernel, finished (~990 s).
+- `ds100k/seeds/ext/run/hw/errors_0.log` (11-24): 118 pages failed in `table_block` (`min()` of an empty sequence).
+- Also removed: zero-byte `cc_pdf_index/CC-MAIN-2026-17/*.tmp`, `__pycache__` dirs, empty dirs, empty `k.txt`.
