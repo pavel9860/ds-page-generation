@@ -33,7 +33,7 @@ from dspages.config import UVTM, Paths, get_preset  # noqa: E402
 from dspages.render.generate import make_sample  # noqa: E402
 
 PRESET, SEED = "full", 0
-SHARD, SHARDS_PER_DS = 1001, 17  # ~1.7 GB a shard (one file; 1001: 100010 pages in exactly 100 shards), ~29 GB and 17 files a dataset (Kaggle: at most 50 top-level files)
+SHARD, SHARDS_PER_DS = 1001, 20  # ~1.7 GB a shard (one file; 1001: 100 shards for 100K pages), 5 datasets of 20 shards, ~34 GB each (Kaggle: at most 50 top-level files)
 HOLDOUT = 2  # the last shards (val / test) also hold `flat`, which the evaluation reads
 DS_NAME, WORKERS = "pavel9860/uv-ds-100k-3-2-0", 12
 WORK = Path(os.environ.get("DS_WORK") or Path(UVTM) / "uv_ds_100k_3.2.0")

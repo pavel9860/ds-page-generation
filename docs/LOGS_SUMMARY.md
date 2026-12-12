@@ -22,3 +22,7 @@ Dates are 2026. The data these runs wrote lives in `UVTM/Layouts/info` (manifest
 
 ## Older (11-09..20)
 `sample100`, `pairs_*` (pairs plan / translate / embed), `regate`, `reread*`, `table_audit_*`, `refit_dvb_tt`, `garbled_google`, `decoded_pdf`, `fetch_gap*`, `wait_gap*`, `organize_moves.tsv` (26 MB move list), `cand_moves*.tsv`, `distorted_moved.tsv`: one-off runs of earlier stages, their results are in the corpus manifest. The distorted-document moves are recorded in `Layouts/distorted_moved_log_*.tsv` and `cleaned_trace`.
+
+## Logs deleted 2026-12-12 (older than a week)
+- `build_ds_100k` (12-01..02): 100 shards x 1,001 samples (uv-ds 3.1.0), the whole build 22,413 s; only MuPDF "No common ancestor in structure tree" and kaggle version warnings.
+- `build_ds_100k_upload` (12-02): 7 Kaggle datasets `pavel9860/uv-ds-100k-3-1-0-<0..6>`, one per ~1,500 s (last sent at 10,253 s, 10 files listed, done 10,298 s); no errors. `build_ds.pid` held a dead PID.

@@ -31,6 +31,7 @@ from dspages.render.generate import make_sample
 
 PATCH = 1024
 STRIDES = (768, 640, 512, 448, 384, 320, 256)  # crop strides tried, coarse to fine
+BORDER_MIN = 0.5  # --border-frac crops hold at least this share of page: the page edge and the table beyond it are in the crop
 AUG = (1, 2, 4, 6)  # data.dihedral: quarter turn, half turn, horizontal flip, vertical flip
 MIN_PAGE = 0.95  # a crop has at least this share of page pixels: almost a full frame of the page, no background
 DUMMY = dict(source_path="", page_index=0, kind="grid", language="en", category="grid")
@@ -70,7 +71,7 @@ def map_of(i):
     return d, rows[cli._W["seed"] - 1 + cli._W["of"] * i]
 
 
-def init(seed, n_photos, jpeg=0, maps=None, of=1):
+def init(seed, n_photos, jpeg=0, maps=None, of=1, border=0.0):
     cv2.setNumThreads(1)
     import numba
     from threadpoolctl import threadpool_limits
@@ -78,7 +79,7 @@ def init(seed, n_photos, jpeg=0, maps=None, of=1):
     numba.set_num_threads(1)
     threadpool_limits(1)
     P = get_preset("grid")
-    cli._W.update(P=P, plan=make_plan(P, n_photos, seed), manifest=[DUMMY], fonts=None, seed=seed, jpeg=jpeg, maps=maps, of=of)
+    cli._W.update(P=P, plan=make_plan(P, n_photos, seed), manifest=[DUMMY], fonts=None, seed=seed, jpeg=jpeg, maps=maps, of=of, border=border)
     if maps:  # real 3D maps (prep.realmaps output) as the page geometry
         cli._W["maps"] = (Path(maps), [json.loads(r) for r in (Path(maps) / "maps.jsonl").read_text().splitlines()])
 
@@ -98,8 +99,9 @@ def render(i):
     return o["warped"], o["cross"], o["mask"], o["meta"], spec
 
 
-def tiles(mask, stride):
-    """(y0, x0) of the crops with at least MIN_PAGE page, on a grid of `stride` from the page's corner."""
+def tiles(mask, stride, lo=None):
+    """(y0, x0) of the crops with at least `lo` (MIN_PAGE) page, on a grid of `stride` from the page's corner."""
+    lo = MIN_PAGE if lo is None else lo
     ys, xs = np.nonzero(mask)
     h, w = mask.shape
     ii = cv2.integral(mask.astype(np.uint8))
@@ -107,7 +109,7 @@ def tiles(mask, stride):
         (y0, x0)
         for y0 in range(int(ys.min()), h - PATCH + 1, stride)
         for x0 in range(int(xs.min()), w - PATCH + 1, stride)
-        if ii[y0 + PATCH, x0 + PATCH] - ii[y0, x0 + PATCH] - ii[y0 + PATCH, x0] + ii[y0, x0] >= MIN_PAGE * PATCH * PATCH
+        if ii[y0 + PATCH, x0 + PATCH] - ii[y0, x0 + PATCH] - ii[y0 + PATCH, x0] + ii[y0, x0] >= lo * PATCH * PATCH
     ]
 
 
@@ -120,6 +122,12 @@ def photo(job):
         img, cross, mask, meta_, spec = render(i)
         rng = np.random.default_rng([cli._W["seed"], i, 77])
         vis = cross[cross[:, 2] > 0, :2]
+        full = [(y0, x0) for y0, x0 in tiles(mask, 256, BORDER_MIN)]  # border crops: the 50-95% page tiles of the finest stride
+        inner = set(tiles(mask, 256))
+        edge = [t for t in full if t not in inner]
+        n_edge = min(round(k * cli._W["border"]), len(edge))
+        edge = [edge[j] for j in rng.permutation(len(edge))[:n_edge]]
+        k -= n_edge
         cuts = [tiles(mask, s) for s in STRIDES]
         fit = [c for c in cuts if 0 < len(c) <= k]
         base = fit[-1] if fit else next((c for c in cuts if c), [])[:k]
@@ -128,7 +136,7 @@ def photo(job):
         sp = map_of(i)[1]["split"] if cli._W["maps"] else split_of(i)
         todo = [(y0, x0, 0) for y0, x0 in base] + [
             (*base[int(rng.integers(len(base)))], int(rng.choice(AUG))) for _ in range(k - len(base))
-        ]
+        ] + [(y0, x0, 0) for y0, x0 in edge]
         rows = []
         for y0, x0, sym in todo:
             q = vis - [x0, y0]
@@ -140,7 +148,7 @@ def photo(job):
             else:
                 np.savez_compressed(out / sp / "images" / f"{stem}.npz", data=crop)
             pd.DataFrame(q, columns=["x", "y"]).to_csv(out / sp / "gt" / f"{stem}.csv", index=False, float_format="%.3f")
-            rows.append(dict(stem=stem, x0=x0, y0=y0, aug=sym, n=len(q)))
+            rows.append(dict(stem=stem, x0=x0, y0=y0, aug=sym, n=len(q), page=round(float(mask[y0 : y0 + PATCH, x0 : x0 + PATCH].mean()), 3)))
         meta = dict(photo=i, split=sp, spec=spec, crops=rows, page_frac=float(mask.mean()), effects=meta_["effects"])
         tmp = out / "meta" / f"{i:06d}.json.tmp"
         tmp.write_text(json.dumps(meta, default=str))
@@ -160,6 +168,7 @@ def main():
     ap.add_argument("--jpeg", type=int, default=0, help="save crops as JPEG of this quality, not npz")
     ap.add_argument("--maps", help="prep.realmaps --plain output dir: its maps are the page geometry (one photo per map)")
     ap.add_argument("--of", type=int, default=1, help="runs (seeds 1..of) sharing the maps: seed s takes every of-th map from the s-th")
+    ap.add_argument("--border-frac", type=float, default=0.0, help="share of each photo's crops that hold the page edge (50-95%% page: the table beyond it is a negative area)")
     a = ap.parse_args()
     out = Path(a.out)
     n_photos = -(-a.n // a.per_photo)
@@ -170,14 +179,14 @@ def main():
         for d in ("images", "gt"):
             (out / sp / d).mkdir(parents=True, exist_ok=True)
     (out / "meta").mkdir(exist_ok=True)
-    run = dict(n=a.n, per_photo=a.per_photo, seed=a.seed, photos=n_photos, jpeg=a.jpeg, maps=a.maps, of=a.of)
+    run = dict(n=a.n, per_photo=a.per_photo, seed=a.seed, photos=n_photos, jpeg=a.jpeg, maps=a.maps, of=a.of, border=a.border_frac)
     if (out / "run.json").exists() and json.loads((out / "run.json").read_text()) != run:
         sys.exit(f"{out}/run.json was made with other settings than {run}")
     (out / "run.json").write_text(json.dumps(run))
     todo = [(i, a.per_photo, out) for i in range(n_photos) if not (out / "meta" / f"{i:06d}.json").exists()]
     print(f"{n_photos - len(todo)} photos done, {len(todo)} to do", flush=True)
     t, done = time.time(), 0
-    with Pool(a.workers, initializer=init, initargs=(a.seed, n_photos, a.jpeg, a.maps, a.of)) as pool:
+    with Pool(a.workers, initializer=init, initargs=(a.seed, n_photos, a.jpeg, a.maps, a.of, a.border_frac)) as pool:
         for i, k in pool.imap_unordered(photo, todo):
             done += 1
             if done % 200 == 0:
