@@ -20,6 +20,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 import pandas as pd
+from scipy.spatial import cKDTree
 
 from data import dihedral  # nn_cross_detection/src/train/data.py, next to this file on Kaggle
 from dspages import cli
@@ -33,6 +34,7 @@ PATCH = 1024
 STRIDES = (768, 640, 512, 448, 384, 320, 256)  # crop strides tried, coarse to fine
 BORDER_MIN = 0.5  # --border-frac crops hold at least this share of page: the page edge and the table beyond it are in the crop
 AUG = (1, 2, 4, 6)  # data.dihedral: quarter turn, half turn, horizontal flip, vertical flip
+HARD_NN, HARD_MIN = 16.0, 0.05  # a point is squeezed when its nearest neighbour is closer than this; a hard crop has at least this share of them
 MIN_PAGE = 0.95  # a crop has at least this share of page pixels: almost a full frame of the page, no background
 DUMMY = dict(source_path="", page_index=0, kind="grid", language="en", category="grid")
 _S = {}
@@ -43,9 +45,12 @@ def make_plan(P, n, seed):
     rng = np.random.default_rng(seed)
     cols = {k: _exact(rng, v, n) for k, v in factors(P).items()}
     t, F = _bend_cdf(P.geometry)
+    closed = [j for j in range(n) if cols["combo"][j][0] != "open"]
     specs = []
     for i in range(n):
         s = _canonical({k: cols[k][i] for k in cols})
+        if s["combo"][0] == "open":  # an open book squeezes the page onto half a sheet: the lattice is 2:1 anisotropic over the whole crop (10 px rows, 22 px
+            s = _canonical({k: cols[k][int(rng.choice(closed))] for k in cols})  # columns), 10% of the crops, never seen on the real photos: a closed page
         book, opened = s["combo"][0] == "book", s["combo"][0] == "open"
         b = np.interp(s.pop("bend_bin"), t, F)
         s["bend_dir"] = float(np.interp(rng.uniform(*((0.0, 1.0) if book else b)), F, t))
@@ -71,7 +76,7 @@ def map_of(i):
     return d, rows[cli._W["seed"] - 1 + cli._W["of"] * i]
 
 
-def init(seed, n_photos, jpeg=0, maps=None, of=1, border=0.0):
+def init(seed, n_photos, jpeg=0, maps=None, of=1, border=0.0, hard=0.0):
     cv2.setNumThreads(1)
     import numba
     from threadpoolctl import threadpool_limits
@@ -79,7 +84,7 @@ def init(seed, n_photos, jpeg=0, maps=None, of=1, border=0.0):
     numba.set_num_threads(1)
     threadpool_limits(1)
     P = get_preset("grid")
-    cli._W.update(P=P, plan=make_plan(P, n_photos, seed), manifest=[DUMMY], fonts=None, seed=seed, jpeg=jpeg, maps=maps, of=of, border=border)
+    cli._W.update(P=P, plan=make_plan(P, n_photos, seed), manifest=[DUMMY], fonts=None, seed=seed, jpeg=jpeg, maps=maps, of=of, border=border, hard=hard)
     if maps:  # real 3D maps (prep.realmaps output) as the page geometry
         cli._W["maps"] = (Path(maps), [json.loads(r) for r in (Path(maps) / "maps.jsonl").read_text().splitlines()])
 
@@ -128,6 +133,12 @@ def photo(job):
         n_edge = min(round(k * cli._W["border"]), len(edge))
         edge = [edge[j] for j in rng.permutation(len(edge))[:n_edge]]
         k -= n_edge
+        # hard crops: where the lattice is locally squeezed (neighbour < HARD_NN px: folds, creases), the real misses; the tiles ranked by that share
+        near = cKDTree(vis).query(vis, k=2)[0][:, 1] < HARD_NN
+        score = lambda t: float(near[(vis[:, 0] >= t[1]) & (vis[:, 0] < t[1] + PATCH) & (vis[:, 1] >= t[0]) & (vis[:, 1] < t[0] + PATCH)].mean() if len(vis) else 0.0)
+        hard = sorted(((score(t), t) for t in tiles(mask, 256)), key=lambda z: -z[0])
+        hard = [t for sc, t in hard if sc >= HARD_MIN][: round(k * cli._W["hard"])]
+        k -= len(hard)
         cuts = [tiles(mask, s) for s in STRIDES]
         fit = [c for c in cuts if 0 < len(c) <= k]
         base = fit[-1] if fit else next((c for c in cuts if c), [])[:k]
@@ -136,7 +147,7 @@ def photo(job):
         sp = map_of(i)[1]["split"] if cli._W["maps"] else split_of(i)
         todo = [(y0, x0, 0) for y0, x0 in base] + [
             (*base[int(rng.integers(len(base)))], int(rng.choice(AUG))) for _ in range(k - len(base))
-        ] + [(y0, x0, 0) for y0, x0 in edge]
+        ] + [(y0, x0, 0) for y0, x0 in edge] + [(y0, x0, 0) for y0, x0 in hard]
         rows = []
         for y0, x0, sym in todo:
             q = vis - [x0, y0]
@@ -169,6 +180,7 @@ def main():
     ap.add_argument("--maps", help="prep.realmaps --plain output dir: its maps are the page geometry (one photo per map)")
     ap.add_argument("--of", type=int, default=1, help="runs (seeds 1..of) sharing the maps: seed s takes every of-th map from the s-th")
     ap.add_argument("--border-frac", type=float, default=0.0, help="share of each photo's crops that hold the page edge (50-95%% page: the table beyond it is a negative area)")
+    ap.add_argument("--hard-frac", type=float, default=0.0, help="share of each photo's crops taken where the lattice is squeezed (neighbour < 16 px), as many as the page has")
     a = ap.parse_args()
     out = Path(a.out)
     n_photos = -(-a.n // a.per_photo)
@@ -179,14 +191,14 @@ def main():
         for d in ("images", "gt"):
             (out / sp / d).mkdir(parents=True, exist_ok=True)
     (out / "meta").mkdir(exist_ok=True)
-    run = dict(n=a.n, per_photo=a.per_photo, seed=a.seed, photos=n_photos, jpeg=a.jpeg, maps=a.maps, of=a.of, border=a.border_frac)
+    run = dict(n=a.n, per_photo=a.per_photo, seed=a.seed, photos=n_photos, jpeg=a.jpeg, maps=a.maps, of=a.of, border=a.border_frac, hard=a.hard_frac)
     if (out / "run.json").exists() and json.loads((out / "run.json").read_text()) != run:
         sys.exit(f"{out}/run.json was made with other settings than {run}")
     (out / "run.json").write_text(json.dumps(run))
     todo = [(i, a.per_photo, out) for i in range(n_photos) if not (out / "meta" / f"{i:06d}.json").exists()]
     print(f"{n_photos - len(todo)} photos done, {len(todo)} to do", flush=True)
     t, done = time.time(), 0
-    with Pool(a.workers, initializer=init, initargs=(a.seed, n_photos, a.jpeg, a.maps, a.of, a.border_frac)) as pool:
+    with Pool(a.workers, initializer=init, initargs=(a.seed, n_photos, a.jpeg, a.maps, a.of, a.border_frac, a.hard_frac)) as pool:
         for i, k in pool.imap_unordered(photo, todo):
             done += 1
             if done % 200 == 0:

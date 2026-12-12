@@ -38,7 +38,7 @@ if __name__ == "__main__":
 
     maps = os.path.dirname(glob.glob("/kaggle/input/**/manifest.csv", recursive=True)[0])  # the real 3D maps: csv/ and manifest.csv
     subprocess.run([sys.executable, "-m", "dspages.prep.realmaps", "--src", maps, "--out", "/kaggle/temp/maps3d", "--plain", "--workers", "{workers}"], check=True)
-    sys.argv = ["grid_crops.py", "/kaggle/working/synth_{seed}", "--n", "{n}", "--seed", "{seed}", "--workers", "{workers}", "--jpeg", "{jpeg}", "--maps", "/kaggle/temp/maps3d", "--of", "2"]
+    sys.argv = ["grid_crops.py", "/kaggle/working/synth_{seed}", "--n", "{n}", "--seed", "{seed}", "--workers", "{workers}", "--jpeg", "{jpeg}", "--maps", "/kaggle/temp/maps3d", "--of", "2", "--border-frac", "0.3", "--hard-frac", "0.3"]
     import grid_crops
 
     grid_crops.main()
