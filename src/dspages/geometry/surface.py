@@ -158,16 +158,17 @@ def _water(rng, S, g, scale):
     return S + 1e-3 * h[..., None] * n
 
 
-def _relief(rng, S, g, cond, hmap, axes, u, v):
+def _relief(rng, S, g, cond, hmap, axes, u, v, passes=ISO_PASSES):
     """The sheet S (rows, cols, 3) [m] at sheet coordinates u, v [m] with the crease heights hmap (on axes) along its normal, the
-    water cockling of cond["water"], then given equal steps (ISO_PASSES), on the table (z >= 0)."""
+    water cockling of cond["water"], then given equal steps (`passes`), on the table (z >= 0)."""
     if hmap is not None:
         h = _lerp2(axes, hmap, np.stack(np.meshgrid(v, u, indexing="ij"), -1))
         n = np.cross(np.gradient(S, axis=1), np.gradient(S, axis=0))
-        S = S + h[..., None] * n / np.linalg.norm(n, axis=-1, keepdims=True) * np.sign(n[..., 2:3] + 1e-12)
+        n *= np.sign(n[..., 2].mean()) / np.linalg.norm(n, axis=-1, keepdims=True)  # one side of the sheet, not per node
+        S = S + h[..., None] * n
     if cond.get("water", 0.0) > 0:
         S = _water(rng, S, g, cond["water"])
-    for _ in range(ISO_PASSES):
+    for _ in range(passes):
         if cond["combo"][3]:
             S[..., 2] -= S[..., 2].min()
         S[..., 2] = np.maximum(S[..., 2], 0.0)
@@ -182,7 +183,14 @@ def damaged(rng, surf, g: GeometryCfg, deep="", water=0.0):
     cond = dict(combo=(None, 0, False, bool(deep)), shallow=False, deep=deep, along_long=False, water=water)
     u, v = (np.linspace(0.0, L * 1e-3, n) for L, n in zip(g.sheet_mm, g.mesh))
     hmap, axes, _ = _crease_heights(rng, g, cond, [], lambda l_, m_: l_)
-    S = _relief(rng, 1e-3 * np.stack([surf["X"], surf["Y"], surf["Z"]], -1).astype(np.float64), g, cond, hmap, axes, u, v)
+    from ..prep.realmaps import even
+
+    if hmap is not None:
+        hmap = hmap - hmap.mean()  # no offset of the whole sheet along its normal
+    S = _relief(rng, 1e-3 * np.stack([surf["X"], surf["Y"], surf["Z"]], -1).astype(np.float64), g, cond, hmap, axes, u, v, 0)
+    for _ in range(ISO_PASSES):  # equal steps again, each curve anchored where its nodes move least (_spaced anchors the
+        S = even(even(S, u[1], 1), v[1], 0)  # first node: the added length piled up at the far end, row / column steps)
+        S[..., 2] = np.maximum(S[..., 2] - (S[..., 2].min() if deep else 0.0), 0.0)
     X, Y, Z = (1e3 * S[..., k] for k in range(3))
     return dict(surf, X=X, Y=Y, Z=Z, W=np.stack([X, Y, Z]))
 

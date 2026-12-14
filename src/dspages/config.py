@@ -368,7 +368,7 @@ class RefontCfg:
 class LayoutCfg:
     sheet_mm: tuple = (210.0, 297.0)
     page_px: tuple = (1024, 1440)  # flat page and photo (width, height)
-    margin_frac: tuple = (0.0, 0.10)  # blank margin around the content, per side, of the sheet
+    margin_frac: tuple = (0.0, 0.0)  # blank margin around the content, per side, of the sheet: none (scans fill the sheet)
     cut_margin_frac: tuple = (
         0.12,
         0.20,

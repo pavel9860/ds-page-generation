@@ -510,7 +510,11 @@ def camera_effects(rng, img, depth, page_mask, c: RenderCfg):
         sd = 0.25 * np.sqrt(np.clip(img, 0, 1) * 0.0004 * g + (0.002 * g) ** 2)  # 0.25: a 12 MP sensor's noise downscaled
         # ~2.8x and the phone's denoise (v3 grid photos at 1440 px: no noise above 8-bit quantization at ISO <= 400)
         img = img + sd * rng.standard_normal(img.shape, dtype=np.float32)
-    tone = (np.linspace(0, 1, TONE_LEVELS) ** (gamma / 2.2) * 255 + 0.5).astype(np.uint8)
+    t = np.linspace(0, 1, TONE_LEVELS) ** (gamma / 2.2)
+    if "exposure" in fx and "black" in fx["exposure"].params:  # the camera's black level: shadows (ink) crushed
+        b = _u(rng, fx["exposure"].params["black"])
+        t = np.clip((t - b) / (1 - b), 0, 1)
+    tone = (t * 255 + 0.5).astype(np.uint8)
     out = tone[(np.clip(img, 0, 1) * (TONE_LEVELS - 1) + 0.5).astype(np.int32)]
     if "jpeg" in fx:
         q = int(rng.integers(*fx["jpeg"].params["quality"]))
