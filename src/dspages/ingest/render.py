@@ -1,4 +1,4 @@
-"""Pages as the 768 x 1024 JPEG shards of the corpus (tools/form_pages.py: no padding, q90, 4:2:0): scan pictures decoded at reduced scale, other pages
+"""Pages as the 768 x 1024 JPEG shards of the corpus (tools/form_pages.py: each page at its own aspect, landscape turned, padded white (fillpic.detector.fit), q90, 4:2:0): scan pictures decoded at reduced scale, other pages
 rendered by MuPDF, PIL / pdftoppm as fallbacks, a crash of the pool splits the jobs until the file that kills MuPDF is found."""
 
 import io
@@ -15,6 +15,7 @@ import numpy as np
 import pymupdf
 from PIL import Image
 
+from ..fillpic.detector import fit
 from .paths import CORPUS
 
 W, H, QUALITY = 768, 1024, 90
@@ -32,10 +33,7 @@ def _alarm(*_):
 
 
 def encode(rgb):
-    if rgb.shape[:2] != (H, W):
-        rgb = cv2.resize(
-            rgb, (W, H), interpolation=cv2.INTER_AREA if rgb.shape[0] * rgb.shape[1] > W * H else cv2.INTER_CUBIC
-        )
+    rgb = fit(np.ascontiguousarray(rgb))  # at the page's aspect, landscape turned, padded white
     buf = io.BytesIO()
     Image.fromarray(rgb).save(buf, "JPEG", quality=QUALITY)
     return buf.getvalue()
@@ -53,9 +51,7 @@ def fallback(path, d, p):
                         str(p + 1),
                         "-l",
                         str(p + 1),
-                        "-scale-to-x",
-                        str(W),
-                        "-scale-to-y",
+                        "-scale-to",
                         str(H),
                         path,
                         f"{tmp}/o",
@@ -99,7 +95,7 @@ def render_job(args):
                         rgb = T.scan_image(doc, pg, H)
                         if rgb is None:
                             pm = pg.get_pixmap(
-                                matrix=pymupdf.Matrix(W / pg.rect.width, H / pg.rect.height),
+                                matrix=pymupdf.Matrix(*(H / max(pg.rect.width, pg.rect.height),) * 2),
                                 colorspace=pymupdf.csRGB,
                                 alpha=False,
                             )

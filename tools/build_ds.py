@@ -1,8 +1,8 @@
-"""The training dataset from the layout selection (manifest.sqlite `selection` + `scan_pct`: nothing is detected again): render, shuffled
+"""The training dataset from the layout selection (manifest.sqlite `selection`, pages with a `scan_pct` row): render, shuffled
 shards, one Kaggle dataset per SHARDS_PER_DS shards (~25 GB), each uploaded (in the background) as soon as its shards are written.
 
-  python tools/build_ds.py manifest [--maps DIR]   # WORK/manifest.jsonl, plan.jsonl from the selection (sheet_window:
-                                          landscape pages turned onto the portrait sheet, windows of the sheet's aspect);
+  python tools/build_ds.py manifest [--maps DIR]   # WORK/manifest.jsonl, plan.jsonl from the selection (record: each page's
+                                          window on its own ink / picture masks, landscape pages turned onto the portrait sheet);
                                           --maps: every page on a real 3D map (prep.realmaps output, maps taken in turn from a seeded shuffle)
   python tools/build_ds.py build [--limit N] [--public] [--no-upload]
 
@@ -19,6 +19,7 @@ import sqlite3
 import sys
 import time
 import zlib
+from collections import Counter
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from pathlib import Path
 
@@ -28,7 +29,6 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).parent))
 from dspages import cli, io  # noqa: E402
 from dspages.conditions import plan, sample_preset  # noqa: E402
-from dspages.layout.content import place_window  # noqa: E402
 from dspages.config import UVTM, Paths, get_preset  # noqa: E402
 from dspages.render.generate import make_sample  # noqa: E402
 
@@ -41,41 +41,35 @@ SQL = """select s.path, s.page, s.lang, s.type, p.fill, p.pic, p.wx, p.wy, p.ww,
          join scan_pct p on p.hash = s.h and p.page = s.page where p.fill is not null and p.wx is not null group by s.path, s.page order by s.pick"""
 
 
-def _size(row):
+def record(r):
+    """Manifest entry of a selection row (path, page, lang, type, ...): the page rasterized at the check size (prep.manifest),
+    a landscape page turned a quarter clockwise (a landscape document is the portrait sheet turned sideways), its sheet window
+    placed on its own ink and picture masks (prep.manifest._page_record: fill and picture limits); a rejected record if none
+    meets them. scan_pct's window is not used: fillpic measures every page stretched to a 3:4 canvas, so on a page of another
+    aspect (a landscape page, a long web page) its window and fill are not the page's."""
     import pymupdf
-    from PIL import Image
+    from dspages.layout.deskew import rotate90
+    from dspages.prep.manifest import RASTER_ZOOM, _page_record
 
-    path = Paths().layouts + "/" + row[0]
+    path, L = Paths().layouts + "/" + r[0], get_preset(PRESET).layout
     if path.lower().endswith(".pdf"):
         with pymupdf.open(path) as d:
-            r = d[row[1]].rect
-        return round(r.width * 2), round(r.height * 2)  # RASTER_ZOOM
-    with Image.open(path) as im:
-        return im.size
-
-
-def sheet_window(win, w, h, L, pdf):
-    """(rotate90, window (x, y, w, h) px, page size (w, h)) of a page of w x h px with content box `win` (scan_pct's, px) on the
-    sheet of layout L: a landscape page is turned a quarter clockwise (a landscape document is the portrait sheet turned
-    sideways); the window is the regular manifest's (layout.content.place_window with its arguments), the content box as its ink."""
-    x, y, ww, wh = win
-    rot = 0
-    if w > h:
-        rot, (x, y, ww, wh), (w, h) = 90, (h - y - wh, x, wh, ww), (h, w)
-    s = 512 / max(w, h)
-    mask = np.zeros((round(h * s), round(w * s)), bool)
-    mask[int(y * s) : int(np.ceil((y + wh) * s)), int(x * s) : int(np.ceil((x + ww) * s))] = True
-    pw, ph = L.page_px
-    win, *_ = place_window(np.random.default_rng(0), (x, y, ww, wh), pw / ph, L.margin_frac[1], pw / (L.max_zoom if pdf else 1.0),
-                           mask, s, np.zeros_like(mask), L.min_fill, L.fill_grid, L.max_image)
-    return rot, [round(v, 1) for v in win], (w, h)
-
-
-def entry(r, w, h, L):
-    """Manifest entry of a selection row (path, page, lang, type, fill, pic, wx, wy, ww, wh) of a page of w x h px."""
-    rot, win, (w, h) = sheet_window((r[6] * w, r[7] * h, r[8] * w, r[9] * h), w, h, L, r[0].lower().endswith(".pdf"))
-    return dict(source_path=Paths().layouts + "/" + r[0], page_index=r[1], language=r[2], category=r[3], kind="raster", rotate90=rot,
-                deskew_deg=0.0, used_h=h, used_w=w, window=win, margin=0.0, fill=r[4], picture_share=r[5])
+            page = d[r[1]]
+            z = min(RASTER_ZOOM, L.check_px / max(page.rect.width, page.rect.height))
+            pix = page.get_pixmap(matrix=pymupdf.Matrix(z, z), colorspace=pymupdf.csRGB, alpha=False)
+        img, f = np.frombuffer(pix.samples, np.uint8).reshape(pix.height, pix.width, 3), RASTER_ZOOM / z
+    else:
+        img = cv2.imread(path, cv2.IMREAD_COLOR)
+        if img is None:
+            return dict(kind="rejected", reason="unreadable")
+        f = max(img.shape[:2]) / L.check_px
+        img = cv2.resize(cv2.cvtColor(img, cv2.COLOR_BGR2RGB), None, fx=1 / f, fy=1 / f, interpolation=cv2.INTER_AREA) if f > 1 else img
+        f = max(f, 1.0)
+    rot = 90 if img.shape[1] > img.shape[0] else 0
+    rec = _page_record(rotate90(img, rot), path, r[1], r[2], r[3], False, f)
+    if rec["kind"] != "rejected":
+        rec["rotate90"] = rot
+    return rec
 
 
 DAMAGE = (("light", 0.0), ("medium", 0.0), ("", 0.5), ("", 1.0))  # light / medium crumple (deep level), light / medium water (cockle scale)
@@ -109,10 +103,10 @@ def cmd_manifest(a):
     rows = c.execute(SQL).fetchall()
     gone = [r for r in rows if not os.path.exists(Paths().layouts + "/" + r[0])]  # moved to archive/rejected_distorted since the selection
     rows = [r for r in rows if r not in gone]
-    with ThreadPoolExecutor(16) as ex:
-        sizes = list(ex.map(_size, rows))
-    L = get_preset(PRESET).layout
-    man = [entry(r, *z, L) for r, z in zip(rows, sizes)]
+    with ProcessPoolExecutor(WORKERS) as ex:
+        recs = list(ex.map(record, rows, chunksize=16))
+    man = [m for m in recs if m["kind"] != "rejected"]
+    rej = Counter(m["reason"] for m in recs if m["kind"] == "rejected")
     WORK.mkdir(parents=True, exist_ok=True)
     cli._write_lines(WORK / "manifest.jsonl", man)
     specs = plan(get_preset(PRESET), len(man), SEED, man)
@@ -121,7 +115,7 @@ def cmd_manifest(a):
         real_maps(specs, Path(a.maps), a.real, a.flat)
         (WORK / "maps.txt").write_text(str(Path(a.maps).resolve()))
     cli._write_lines(WORK / "plan.jsonl", specs)
-    print(f"selection {n_sel} pages, manifest {len(man)} ({sum(e['rotate90'] > 0 for e in man)} landscape turned; no scan_pct or duplicate: {n_sel - len(man) - len(gone)}, file gone: {len(gone)}), plan {len(specs)} -> {WORK}", flush=True)
+    print(f"selection {n_sel} pages, manifest {len(man)} ({sum(e['rotate90'] > 0 for e in man)} landscape turned; rejected {dict(rej)}; no scan_pct or duplicate: {n_sel - len(recs) - len(gone)}, file gone: {len(gone)}), plan {len(specs)} -> {WORK}", flush=True)
 
 
 def _init():

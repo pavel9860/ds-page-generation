@@ -4,6 +4,7 @@ python -m dspages.prep.layout_model      (needs: pip install ultralytics)
 Downloads PictureCfg.weights_url (AGPL-3.0 weights, kept out of this repository) and writes PictureCfg.model.
 """
 
+import shutil
 import tempfile
 import urllib.request
 from pathlib import Path
@@ -20,7 +21,7 @@ def main():
     with tempfile.TemporaryDirectory() as d:
         pt = Path(d) / "yolov11n-doclaynet.pt"
         urllib.request.urlretrieve(c.weights_url, pt)
-        Path(YOLO(pt).export(format="onnx", imgsz=c.imgsz, opset=17, dynamic=True, simplify=True)).replace(out)
+        shutil.move(YOLO(pt).export(format="onnx", imgsz=c.imgsz, opset=17, dynamic=True, simplify=True), out)  # /tmp may be another device
     print(out)
 
 

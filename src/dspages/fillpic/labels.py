@@ -8,7 +8,7 @@ from ..layout import refont
 from .config import CONFIG
 from .detector import jpeg_roundtrip
 from .maps import ink, page_maps
-from .render import render_page
+from .render import page_image
 from .tiles import tile_cells, tile_mean, window
 from .util import time_limit
 
@@ -100,7 +100,7 @@ def sample(job, cfg=CONFIG):
         with time_limit(cfg.train.sample_seconds), pymupdf.open(path) as doc:
             src = refont.Source(doc)
             page = src[number]
-            clean = render_page(page, cfg)
+            clean = page_image(page, cfg)  # the page's own aspect: words and pictures map onto it as they are
             rects, big = picture_rects(page, src, number, cfg)
             wm = word_mask(src, page, number, clean.shape)
             ink0 = ink(clean, cfg)

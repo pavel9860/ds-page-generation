@@ -14,14 +14,16 @@ from .detector import fit
 pymupdf.TOOLS.mupdf_display_errors(False)
 
 
-def canvas_matrix(page, cfg=CONFIG):
-    return pymupdf.Matrix(cfg.geometry.canvas_w / page.rect.width, cfg.geometry.canvas_h / page.rect.height)
+def page_image(page, cfg=CONFIG):
+    """Grey image of an open MuPDF page at its own aspect, its longest side at the canvas height (the canvas's scale)."""
+    z = cfg.geometry.canvas_h / max(page.rect.width, page.rect.height)
+    pm = page.get_pixmap(matrix=pymupdf.Matrix(z, z), colorspace=pymupdf.csGRAY, alpha=False)
+    return np.frombuffer(pm.samples, np.uint8).reshape(pm.h, pm.w).copy()
 
 
 def render_page(page, cfg=CONFIG):
-    """Grey image of an open MuPDF page stretched to the canvas."""
-    pm = page.get_pixmap(matrix=canvas_matrix(page, cfg), colorspace=pymupdf.csGRAY, alpha=False)
-    return np.frombuffer(pm.samples, np.uint8).reshape(pm.h, pm.w).copy()
+    """The page on the canvas (detector.fit)."""
+    return fit(page_image(page, cfg), cfg)
 
 
 def render(path, number, cfg=CONFIG):
@@ -30,7 +32,7 @@ def render(path, number, cfg=CONFIG):
 
 
 def render_other(path, number, cfg=CONFIG):
-    """pdftoppm (a pdf; in its own process: MuPDF aborts the worker on some files) or PIL (an image, page 0), stretched to the canvas. None for page > 0 of an image;
+    """pdftoppm (a pdf; in its own process: MuPDF aborts the worker on some files) or PIL (an image, page 0), on the canvas (detector.fit). None for page > 0 of an image;
     raises when the file cannot be read."""
     k = cfg.kaggle
     if str(path).lower().endswith(".pdf"):
@@ -43,9 +45,7 @@ def render_other(path, number, cfg=CONFIG):
                     str(number + 1),
                     "-l",
                     str(number + 1),
-                    "-scale-to-x",
-                    str(cfg.geometry.canvas_w),
-                    "-scale-to-y",
+                    "-scale-to",
                     str(cfg.geometry.canvas_h),
                     str(path),
                     f"{tmp}/o",
@@ -54,7 +54,7 @@ def render_other(path, number, cfg=CONFIG):
                 timeout=k.local_pdf_seconds,
                 capture_output=True,
             )
-            return cv2.imread(str(sorted(Path(tmp).glob("o*"))[0]), cv2.IMREAD_GRAYSCALE)
+            return fit(cv2.imread(str(sorted(Path(tmp).glob("o*"))[0]), cv2.IMREAD_GRAYSCALE), cfg)
     if number == 0:
         from PIL import Image
 

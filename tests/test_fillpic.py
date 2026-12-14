@@ -86,10 +86,22 @@ def test_columns_match_derive():
     assert chosen(set(), {"page"}).sum() == 3
 
 
-def test_fit_stretches_to_the_canvas():
-    assert fit(np.zeros((500, 300), np.uint8)).shape == CONFIG.geometry.canvas
-    g = np.zeros(CONFIG.geometry.canvas, np.uint8)
+def test_fit_keeps_the_page_aspect():
+    """Pages on the canvas at their own aspect (white padding), a landscape page turned a quarter clockwise; never stretched."""
+    h, w = CONFIG.geometry.canvas
+    g = np.zeros((h, w), np.uint8)
     assert fit(g) is g
+    for shape in ((14229, 1684), (595, 842), (842, 595, 3)):  # a long web page, A4 landscape, A4 portrait RGB
+        img = np.full(shape, 200, np.uint8)  # the page, darker than the white padding
+        img[:8] = 0  # its top edge
+        out = fit(img)
+        assert out.shape == (h, w) + shape[2:]
+        ys, xs = np.nonzero((out < 255).reshape(h, w, -1).any(-1))
+        ph, pw = np.ptp(ys) + 1, np.ptp(xs) + 1
+        a = max(shape[:2]) / min(shape[:2])
+        assert abs(max(ph, pw) / min(ph, pw) - a) < 0.02 * a  # the page's aspect, not the canvas's
+        if shape[1] > shape[0]:  # landscape turned clockwise: its top edge is now the right column
+            assert out[:, xs.max()].reshape(h, -1).mean() < 50 and out[ys.min()].reshape(w, -1).mean() > 150
 
 
 def test_detector_blank_page_and_shapes(tmp_path):

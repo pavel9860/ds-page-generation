@@ -17,7 +17,7 @@ from .detector import Detector, fit
 from .labels import picture_rects, picture_tiles, text_tiles, word_mask
 from .maps import ink
 from .paths import LAYOUTS, MANIFEST_DB, MODEL, TESTS, doc_hash, doc_paths
-from .render import render, render_page
+from .render import page_image, render, render_page
 from .tiles import tile_mean, window
 from .train import train_pages
 
@@ -172,7 +172,7 @@ def label_image(path, number, title, cfg=CONFIG):
     with pymupdf.open(path) as doc:
         src = refont.Source(doc)
         page = src[number]
-        clean = render_page(page, cfg)
+        clean = page_image(page, cfg)  # as labels.sample: the page's own aspect
         rects, _ = picture_rects(page, src, number, cfg)
         wm = word_mask(src, page, number, clean.shape)
     ink_ = ink(clean, cfg)

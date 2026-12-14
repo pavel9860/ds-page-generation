@@ -34,14 +34,22 @@ def blank(cfg=CONFIG):
     return Result((0.0, 0.0, 1.0, 1.0), np.zeros((g, g), bool), np.zeros((g, g), np.float32))
 
 
-def fit(gray, cfg=CONFIG):
-    """A grey page stretched to the canvas (no padding)."""
+def fit(img, cfg=CONFIG):
+    """A page (grey or RGB) on the portrait canvas at its own aspect: a landscape page turned a quarter clockwise (as the
+    dataset turns it onto the portrait sheet), scaled to fit, centred on white. Never stretched: a stretched page (a
+    landscape page 1.9x, a long web page 18x) merges its lines into solid ink and its window is not the page's."""
     h, w = cfg.geometry.canvas
-    if gray.shape == (h, w):
-        return gray
-    return cv2.resize(
-        gray, (w, h), interpolation=cv2.INTER_AREA if gray.shape[0] * gray.shape[1] > h * w else cv2.INTER_CUBIC
-    )
+    if img.shape[1] > img.shape[0]:
+        img = cv2.rotate(img, cv2.ROTATE_90_CLOCKWISE)
+    if img.shape[:2] == (h, w):
+        return img
+    s = min(h / img.shape[0], w / img.shape[1])
+    ih, iw = max(1, round(img.shape[0] * s)), max(1, round(img.shape[1] * s))
+    img = cv2.resize(img, (iw, ih), interpolation=cv2.INTER_AREA if s < 1 else cv2.INTER_CUBIC)
+    out = np.full((h, w) + img.shape[2:], 255, img.dtype)
+    y, x = (h - ih) // 2, (w - iw) // 2
+    out[y : y + ih, x : x + iw] = img
+    return out
 
 
 def jpeg_roundtrip(gray, quality):

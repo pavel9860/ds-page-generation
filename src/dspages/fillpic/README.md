@@ -1,7 +1,7 @@
 # fillpic
 
 Fill / pic of a page image: a window around the content (widened to the canvas aspect), cut into `grid` x `grid` tiles; fill = share of tiles with ink, pic = mean
-picture share per tile. Pages are the 768 x 1024 grey canvas of the shards (stretched, JPEG q90). A page without ink is fill 0, pic 0, window (0, 0, 1, 1).
+picture share per tile. Pages are the 768 x 1024 grey canvas of the shards (each page at its own aspect, landscape turned, padded white: detector.fit; JPEG q90). A page without ink is fill 0, pic 0, window (0, 0, 1, 1).
 
     python -m dspages.fillpic gen | study | train        # training data, feature search, final models -> info/scan_detector/model
     python -m dspages.fillpic export                      # model + detector modules -> info/scan_detector/kaggle_detector
