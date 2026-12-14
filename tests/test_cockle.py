@@ -22,7 +22,8 @@ def _ratio(G, ts, seeds, scale=1.0):
 
 def test_flat_page_reaches_every_band():
     r = _ratio(_flat(), cockle.targets()[:8], range(3))
-    assert np.all(np.abs(np.sqrt((r**2).mean(0)) - 1) < 0.1), np.sqrt((r**2).mean(0))
+    m = np.sqrt((r**2).mean(0))
+    assert np.all(np.abs(m[:3] - 1) < 0.1) and 0.4 < m[3] < 1.1, m  # 8..16 nodes: partly the page's bend, not reached
     assert np.all(np.abs(r[:, :3] - 1) < 0.2)  # fine bands: many cycles per page, little scatter
 
 
@@ -36,13 +37,42 @@ def test_present_energy_is_kept_not_doubled():
 def test_scale_and_xy_shift():
     G = _flat()
     r = _ratio(G, cockle.targets()[3:4], range(4), scale=0.5)
-    assert np.all(np.abs(np.sqrt((r**2).mean(0)) - 0.5) < 0.07), np.sqrt((r**2).mean(0))
+    assert np.all(np.abs(np.sqrt((r[:, :3] ** 2).mean(0)) - 0.5) < 0.07), np.sqrt((r**2).mean(0))
     C = cockle.apply(G, np.random.default_rng(0), cockle.targets()[3])
     assert np.allclose(C[..., :2], G[..., :2]) and C[..., 2].min() == 0
 
 
+def test_only_local_shape():
+    """No page-scale waves (the real pages' own bend), no offset of the sheet, no amplification of the wet part."""
+    import cv2
+
+    t = cockle.targets()[0]
+    h = cockle.field((360, 256), np.random.default_rng(0), t)
+    coarse = cv2.GaussianBlur(h, (0, 0), 32, borderType=cv2.BORDER_REPLICATE)
+    assert coarse.std() < 0.35 * h.std() and abs(h.mean()) < 1e-9
+    w = cockle.local(h, np.random.default_rng(1), 0.3, 200, 0.3)
+    assert np.all(np.abs(w) <= np.abs(h) + 1e-12)
+
+
+def test_water_normal_one_side(monkeypatch):
+    """A sheet whose normal tilts past vertical (a steep fold) is displaced to one side, not flipped node by node."""
+    from dspages.config import GeometryCfg
+    from dspages.geometry.surface import _water
+
+    monkeypatch.setattr(cockle, "field", lambda shape, *a: np.ones(shape))  # unit push along the normal
+    monkeypatch.setattr(cockle, "local", lambda h, *a: h)
+    g = GeometryCfg()
+    v, u = np.meshgrid(np.linspace(0, 0.297, 360), np.linspace(0, 0.21, 256), indexing="ij")
+    a = np.linspace(0, 1.2 * np.pi, 256)[None]  # across: flat, then over the top (normal z < 0 at the end)
+    S = np.dstack([0.21 / (1.2 * np.pi) * np.sin(a) + 0 * v, v, 0.21 / (1.2 * np.pi) * (1 - np.cos(a)) + 0 * v])
+    W = _water(np.random.default_rng(0), S, g, 1.0)
+    d = W - S
+    assert np.isfinite(W).all()
+    assert np.linalg.norm(np.diff(d, axis=1), axis=-1).max() < 1e-4  # 1 mm push, no 2 mm jump where n_z changes sign
+
+
 def test_elongation_along_height():
-    t = dict(rms=np.full(6, 0.5), lx=np.full(6, 1.0), ly=np.full(6, 2.0))
+    t = dict(rms=np.full(len(cockle.BANDS), 0.5), lx=np.full(len(cockle.BANDS), 1.0), ly=np.full(len(cockle.BANDS), 2.0))
     m = cockle.measure(cockle.field((360, 256), np.random.default_rng(3), t), STEP)
     iso = cockle.measure(np.random.default_rng(0).standard_normal((360, 256)), STEP)
     assert m["ly"][3] / m["lx"][3] > 1.3 * iso["ly"][3] / iso["lx"][3]

@@ -25,10 +25,11 @@ from scipy.optimize import nnls
 from ..noise import smooth_noise
 from .config import MC, PAD  # noqa: F401
 
-BANDS = np.array(((1, 2), (2, 4), (4, 8), (8, 16), (16, 32), (32, 64)))  # Gaussian sigma, nodes
+BANDS = np.array(((1, 2), (2, 4), (4, 8), (8, 16)))  # Gaussian sigma, nodes: local only (coarser = the page's global bend)
 SIGMAS = np.unique(BANDS)
-NBUMP, W_BUMP = 16, 0.45  # power-spectrum bumps, log width
-F_BUMP = np.geomspace(1 / (2 * np.pi * 96), 0.35, NBUMP)  # cycles / node, below .. above the bands
+NBUMP, W_BUMP = 10, 0.45  # power-spectrum bumps, log width
+F_BUMP = np.geomspace(1 / (2 * np.pi * 96), 0.35, 16)[6:]  # cycles / node, from the coarsest band's centre up: a
+# bump below it is nearly invisible to the bands, so the fit pumped page-scale waves (the page's global shape) into it
 F_BAND = 1 / (2 * np.pi * np.sqrt(BANDS.prod(1)))  # band centres, cycles / node
 E_GRID = np.geomspace(1.0, 4.0, 7)  # elongations with a gain table
 
@@ -167,18 +168,15 @@ def field(shape, rng, target, present=None, scale=1.0):
     col = np.maximum(np.linalg.norm(A, axis=0), 1e-30)  # bump energies span decades
     c = nnls(A / col, d / r, maxiter=50 * NBUMP)[0] / col
     S = np.einsum("k,kyx->yx", c, _phi(P, E_GRID[ie]))
-    return _crop(np.fft.irfft2(np.fft.rfft2(rng.standard_normal(P)) * np.sqrt(S), s=P), shape)
+    h = _crop(np.fft.irfft2(np.fft.rfft2(rng.standard_normal(P)) * np.sqrt(S), s=P), shape)
+    return h - h.mean()  # no offset of the whole sheet
 
 
 def local(h, rng, cover, region, dry=0.0):
-    """h confined to a wet part (mask; the dry part keeps `dry` of the amplitude), its cockle band energy (bands
-    2..16 nodes) kept: the wet part carries the whole page's energy."""
+    """h confined to a wet part (mask; the dry part keeps `dry` of the amplitude)."""
     if cover >= 1:
         return h
-    w = dry + (1 - dry) * mask(h.shape, rng, cover, region)
-    hw = h * w
-    e = lambda x: float(np.sqrt((bands(x)[1:4] ** 2).sum(0).mean()))
-    return hw * e(h) / max(e(hw), 1e-12)
+    return h * (dry + (1 - dry) * mask(h.shape, rng, cover, region))
 
 
 def apply(G, rng, target=None, scale=1.0, level=None, cover=1.0, region=200, dry=0.0):

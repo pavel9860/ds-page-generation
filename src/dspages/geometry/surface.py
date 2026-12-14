@@ -154,7 +154,8 @@ def _water(rng, S, g, scale):
     h = cockle.local(h, rng, rng.uniform(*w.cover), w.region * shape[0] / 360, w.dry)
     h = cv2.resize(h, S.shape[1::-1], interpolation=cv2.INTER_AREA if h.shape[0] > S.shape[0] else cv2.INTER_LINEAR)
     n = np.cross(np.gradient(S, axis=1), np.gradient(S, axis=0))
-    return S + 1e-3 * h[..., None] * n / np.linalg.norm(n, axis=-1, keepdims=True) * np.sign(n[..., 2:3] + 1e-12)
+    n *= np.sign(n[..., 2].mean()) / np.linalg.norm(n, axis=-1, keepdims=True)  # one side of the sheet, not per node
+    return S + 1e-3 * h[..., None] * n
 
 
 def _relief(rng, S, g, cond, hmap, axes, u, v):
