@@ -37,6 +37,8 @@ from ..config import UVTM
 from .config import DUP_MM, MESH, ROUNDS, SHEET, SPLIT  # noqa: F401
 
 CUT_ROWS = 140  # a map with fewer rows is a window cut from the page (build_maps.py), not the 144 x 100 lattice
+TANGENT = 8  # steps the margin's direction is taken over (extend)
+UNIFORM_PASSES = 3  # row and column passes to equal steps of a base grid (1 left the margins of 35 % of the maps > 3 % off)
 PITCH, PADR, PADC = 2.00699, 5, 4  # printed pitch along the long side [mm] (the maps' unit); nodes added past the lattice (rows, columns) to cover the sheet
 
 SRC = Path(f"{UVTM}/GridPages/3d_maps")
@@ -111,20 +113,34 @@ def frame(P, camera=None, eye=None):
     return Q - Q.min((0, 1))
 
 
+def _arc(Q):
+    """(n, m) arc length from the first node along each curve of Q (n, m, 3)."""
+    t = np.zeros(Q.shape[:2])
+    np.cumsum(np.linalg.norm(np.diff(Q, axis=1), axis=-1), axis=1, out=t[:, 1:])
+    return t
+
+
+def _walk(Q, t, u):
+    """Points at arc lengths u (n, k) along the curves of Q (n, m, 3) whose nodes are at arc lengths t (n, m): all curves
+    at once, each point on the segment its arc length falls in (one searchsorted over the curves laid end to end); before
+    the first node and past the last, straight on along the end segment."""
+    n, m = t.shape
+    span = max(float(t[:, -1].max() - min(u.min(), 0.0)), 0.0) + float(np.abs(u).max()) + 1.0
+    off = np.arange(n)[:, None] * 2 * span  # curve i laid on [off_i, off_i + its length], far from the next
+    i1 = np.searchsorted((t + off).ravel(), (u + off).ravel(), side="right").reshape(u.shape) - np.arange(n)[:, None] * m
+    i1 = np.clip(i1, 1, m - 1)
+    t0, t1 = np.take_along_axis(t, i1 - 1, 1), np.take_along_axis(t, i1, 1)
+    w = np.divide(u - t0, t1 - t0, out=np.zeros_like(u), where=t1 > t0)[..., None]  # < 0, > 1: past the ends
+    q0, q1 = np.take_along_axis(Q, (i1 - 1)[..., None], 1), np.take_along_axis(Q, i1[..., None], 1)
+    return q0 + w * (q1 - q0)
+
+
 def even(V, d, axis):
     """V (H, W, 3) with every curve along `axis` moved along itself to steps of d (anchored where the nodes move least;
     past the curve's ends it goes straight on). The curve keeps its shape: nodes shift along it only."""
-    V = V if axis == 1 else V.transpose(1, 0, 2)
-    out, j = np.empty_like(V), np.arange(V.shape[1])
-    for i, q in enumerate(V):
-        s = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))]
-        t = j * d + np.mean(s - j * d)
-        out[i] = np.stack([np.interp(t, s, q[:, k]) for k in range(3)], -1)
-        lo, hi = t < 0.0, t > s[-1]
-        tl, th = q[1] - q[0], q[-1] - q[-2]
-        out[i][lo] = q[0] + t[lo][:, None] * tl / np.linalg.norm(tl)
-        out[i][hi] = q[-1] + (t[hi] - s[-1])[:, None] * th / np.linalg.norm(th)
-    return out if axis == 1 else out.transpose(1, 0, 2)
+    Q = np.moveaxis(V, axis, 1)
+    s, j = _arc(Q), np.arange(Q.shape[1]) * d
+    return np.moveaxis(_walk(Q, s, j + (s - j).mean(1, keepdims=True)), 1, axis)
 
 
 def fill(P, ok):
@@ -145,12 +161,13 @@ def fill(P, ok):
     return V
 
 
-def extend(B, axis, n_lo, n_hi, n):
-    """B (R, C, 3) with the nodes before / after the filled stretch (n nodes starting at n_lo along `axis`) put straight on: the
-    stretch's mean step over its end 3 nodes."""
+def extend(B, axis, n_lo, n):
+    """B (R, C, 3), in place, with the nodes before / after the filled stretch (n nodes starting at n_lo along `axis`) put
+    straight on: the stretch's mean step over its end TANGENT steps (over fewer, the detection noise at the lattice's edge
+    turns the margin and stretches it)."""
     B = B if axis == 1 else B.transpose(1, 0, 2)
     a, b = n_lo, n_lo + n
-    lo, hi = (B[:, a + 2] - B[:, a]) / 2, (B[:, b - 1] - B[:, b - 3]) / 2
+    lo, hi = (B[:, a + TANGENT] - B[:, a]) / TANGENT, (B[:, b - 1] - B[:, b - 1 - TANGENT]) / TANGENT
     for k in range(1, n_lo + 1):
         B[:, a - k] = B[:, a] - k * lo
     for k in range(B.shape[1] - b):
@@ -161,12 +178,8 @@ def extend(B, axis, n_lo, n_hi, n):
 def spaced(G, axis):
     """Curves of G (H, W, 3) along `axis` walked to equal arc-length steps (each curve keeps its shape and its length)."""
     Q = np.moveaxis(G, axis, 1)
-    out = np.empty_like(Q)
-    for i, q in enumerate(Q):
-        t = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=-1))]
-        u = np.linspace(0.0, t[-1], len(q))
-        out[i] = np.stack([np.interp(u, t, q[:, k]) for k in range(3)], -1)
-    return np.moveaxis(out, 1, axis)
+    t = _arc(Q)
+    return np.moveaxis(_walk(Q, t, t[:, -1:] * np.linspace(0.0, 1.0, Q.shape[1])), 1, axis)
 
 
 def uniform(G, passes=3, eye=None):
@@ -205,15 +218,16 @@ def prepare(args):
     V, eye = frame(V, np.zeros(3), eye=np.zeros(3))  # the camera of the photo, in the page frame
     if H < CUT_ROWS:  # a window cut at a missing corner or edge (build_maps.py): the part of the page the photo holds is the whole sheet, zoomed
         rr, cc = np.meshgrid(np.linspace(0, H - 1, MESH[1]), np.linspace(0, W - 1, MESH[0]), indexing="ij")
-        G, eye = uniform(np.stack([ndimage.map_coordinates(V[..., k], [rr, cc], order=3) for k in range(3)], -1), 1, eye)
+        G, eye = uniform(np.stack([ndimage.map_coordinates(V[..., k], [rr, cc], order=3, mode="nearest") for k in range(3)], -1), UNIFORM_PASSES, eye)
         return dict(category=cat, stem=stem, missing=float(1 - ok.mean()), step_err=step_error(G), relief_mm=float(G[..., 2].max()), eye=eye.tolist()), G.astype(np.float32)
     # the printed grid, straight on past the lattice up to the sheet's edges
     B = np.zeros((H + 2 * PADR, W + 2 * PADC, 3))  # 144 x 100: the crossings on the photos
     B[PADR : PADR + H, PADC : PADC + W] = V
-    B = extend(extend(B, 1, PADC, PADC + W, W), 0, PADR, PADR, H)
+    extend(B[PADR : PADR + H], 1, PADC, W)  # the lattice's rows (the margin rows are made from them next)
+    extend(B, 0, PADR, H)
     xs, ys = (np.linspace(0, SHEET[0], MESH[0]) - (SHEET[0] - (W - 1) * pitch_c) / 2) / pitch_c + PADC, (np.linspace(0, SHEET[1], MESH[1]) - (SHEET[1] - (H - 1) * PITCH) / 2) / PITCH + PADR
     rr, cc = np.meshgrid(ys, xs, indexing="ij")
-    G, eye = uniform(np.stack([ndimage.map_coordinates(B[..., k], [rr, cc], order=3) for k in range(3)], -1), 1, eye)
+    G, eye = uniform(np.stack([ndimage.map_coordinates(B[..., k], [rr, cc], order=3, mode="nearest") for k in range(3)], -1), UNIFORM_PASSES, eye)
     err = step_error(G)
     return dict(
         category=cat, stem=stem, missing=float(1 - ok.mean()), step_err=err, relief_mm=float(G[..., 2].max()), eye=eye.tolist()

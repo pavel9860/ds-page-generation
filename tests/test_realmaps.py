@@ -51,3 +51,46 @@ def test_prepare_takes_a_cut_window_as_the_whole_sheet(tmp_path):
         r, G = prepare((str(tmp_path), ".", stem, PITCH))
         assert G.shape == (MESH[1], MESH[0], 3) and np.isfinite(G).all() and step_error(G)[1] < 0.02
     assert r["missing"] == 0.0  # the filled cells with a Z count as nodes
+
+
+def test_margin_past_a_noisy_lattice_edge_keeps_equal_steps(tmp_path):
+    """The margin put past the lattice (extend) follows the edge's direction over TANGENT steps: detection noise on the last
+    nodes of a curled page barely turn or stretch it (p99 step within 2 % of nominal; the worst, at a corner, within 30 %)."""
+    from dspages.prep.realmaps import PITCH, prepare
+
+    H, W = 144, 100
+    rng = np.random.default_rng(0)
+    r, c = np.meshgrid(np.arange(H), np.arange(W), indexing="ij")
+    a = (c - W / 2) / W * 1.2  # curled across: an arc of 1.2 rad
+    X, Z = W / 1.2 * np.sin(a), 140 + W / 1.2 * (1 - np.cos(a))
+    Y = (r - H / 2).astype(float)
+    edge = (r < 2) | (r >= H - 2) | (c < 2) | (c >= W - 2)
+    X, Y, Z = (v + edge * rng.normal(0, 0.15, v.shape) for v in (X, Y, Z))  # the last two nodes: 0.3 px of noise
+    rows = ["x,y,conf,X,Y,Z,row,col,kept,filled"] + [f"0,0,1,{X[i, j]:.4f},{Y[i, j]:.4f},{Z[i, j]:.4f},{i},{j},1,0" for i, j in zip(r.ravel(), c.ravel())]
+    (tmp_path / "csv").mkdir()
+    (tmp_path / "csv" / "a.csv").write_text("\n".join(rows))
+    _, G = prepare((str(tmp_path), ".", "a", PITCH))
+    assert step_error(G)[1] < 0.02 and step_error(G)[0] < 0.3, step_error(G)
+
+
+def test_curves_walked_to_equal_steps_keep_shape_and_go_straight_on():
+    """spaced: every curve at equal steps, same ends and length, nodes on the curve (a circle stays a circle). even: steps
+    of d, past the ends straight on along the end segment; a repeated node (zero-length step) is harmless."""
+    from dspages.prep.realmaps import even, spaced
+
+    a = np.sort(np.random.default_rng(0).uniform(0, np.pi, (3, 40)), 1)
+    a[:, 0], a[:, -1] = 0.0, np.pi
+    a[1, 5] = a[1, 4]  # a repeated node
+    Q = np.stack([np.cos(a), np.sin(a), np.zeros_like(a)], -1) * 50.0
+    line = np.stack([a * 10, 2 * a, np.zeros_like(a)], -1)  # uneven nodes on a straight line: exactly equal steps
+    st = np.linalg.norm(np.diff(spaced(line, 1), axis=1), axis=-1)
+    assert np.allclose(st, st.mean(1, keepdims=True), rtol=1e-9)
+    S = spaced(Q, 1)  # on the arc: on the polyline (within its sagitta), ends kept
+    r, sag = np.linalg.norm(S[..., :2], axis=-1), 50.0 * np.cos(np.diff(a, axis=1).max() / 2)
+    assert np.all((r <= 50.0 + 1e-9) & (r >= sag - 1e-9)) and np.allclose(S[:, [0, -1]], Q[:, [0, -1]])
+    L = np.linalg.norm(np.diff(Q, axis=1), axis=-1).sum(1)
+    E = even(Q, 1.1 * L[0] / 39, 1)  # longer steps: the ends are passed
+    assert np.allclose(np.linalg.norm(np.diff(E[0, 2:-2], axis=0), axis=-1), 1.1 * L[0] / 39, rtol=1e-2)
+    d0, d1 = E[0, 1] - E[0, 0], Q[0, 1] - Q[0, 0]  # before the first node: along the first segment
+    assert abs(np.dot(d0, d1) / np.linalg.norm(d0) / np.linalg.norm(d1)) > 0.999
+    assert np.allclose(even(Q.transpose(1, 0, 2), 1.0, 0), even(Q, 1.0, 1).transpose(1, 0, 2))
