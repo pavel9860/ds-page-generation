@@ -2,6 +2,7 @@
 rendered by MuPDF, PIL / pdftoppm as fallbacks, a crash of the pool splits the jobs until the file that kills MuPDF is found."""
 
 import io
+import os
 import signal
 import subprocess
 import sys
@@ -15,11 +16,11 @@ import numpy as np
 import pymupdf
 from PIL import Image
 
-from ..fillpic.detector import fit
+from ..fillpic.detector import fit, zoom
 from .paths import CORPUS
 
 W, H, QUALITY = 768, 1024, 90
-WORKERS, DOC_SECONDS = 6, 120
+WORKERS, DOC_SECONDS = os.cpu_count() or 6, 120
 pymupdf.TOOLS.mupdf_display_errors(False)
 cv2.setNumThreads(1)
 
@@ -95,7 +96,7 @@ def render_job(args):
                         rgb = T.scan_image(doc, pg, H)
                         if rgb is None:
                             pm = pg.get_pixmap(
-                                matrix=pymupdf.Matrix(*(H / max(pg.rect.width, pg.rect.height),) * 2),
+                                matrix=pymupdf.Matrix(*(zoom(pg.rect.width, pg.rect.height),) * 2),  # fit then only pads
                                 colorspace=pymupdf.csRGB,
                                 alpha=False,
                             )
@@ -117,7 +118,7 @@ def render_job(args):
 def run_jobs(jobs, workers=WORKERS):
     try:
         with ProcessPoolExecutor(workers if len(jobs) > 1 else 1) as ex:
-            return [x for r in ex.map(render_job, jobs, chunksize=8) for x in r]
+            return [x for r in ex.map(render_job, jobs) for x in r]  # a job is a whole document: one per task keeps every worker busy
     except BrokenProcessPool:
         if len(jobs) == 1:
             print("skipped (crash):", jobs[0][0], flush=True)

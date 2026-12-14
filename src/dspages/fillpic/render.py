@@ -9,14 +9,14 @@ import numpy as np
 import pymupdf
 
 from .config import CONFIG
-from .detector import fit
+from .detector import fit, zoom
 
 pymupdf.TOOLS.mupdf_display_errors(False)
 
 
 def page_image(page, cfg=CONFIG):
-    """Grey image of an open MuPDF page at its own aspect, its longest side at the canvas height (the canvas's scale)."""
-    z = cfg.geometry.canvas_h / max(page.rect.width, page.rect.height)
+    """Grey image of an open MuPDF page at its own aspect, at the scale it has on the canvas (detector.zoom)."""
+    z = zoom(page.rect.width, page.rect.height, cfg)
     pm = page.get_pixmap(matrix=pymupdf.Matrix(z, z), colorspace=pymupdf.csGRAY, alpha=False)
     return np.frombuffer(pm.samples, np.uint8).reshape(pm.h, pm.w).copy()
 

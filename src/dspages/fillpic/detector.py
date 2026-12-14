@@ -45,11 +45,18 @@ def fit(img, cfg=CONFIG):
         return img
     s = min(h / img.shape[0], w / img.shape[1])
     ih, iw = max(1, round(img.shape[0] * s)), max(1, round(img.shape[1] * s))
-    img = cv2.resize(img, (iw, ih), interpolation=cv2.INTER_AREA if s < 1 else cv2.INTER_CUBIC)
+    if (ih, iw) != img.shape[:2]:  # a page rendered at zoom() only needs the padding
+        img = cv2.resize(img, (iw, ih), interpolation=cv2.INTER_AREA if s < 1 else cv2.INTER_CUBIC)
     out = np.full((h, w) + img.shape[2:], 255, img.dtype)
     y, x = (h - ih) // 2, (w - iw) // 2
     out[y : y + ih, x : x + iw] = img
     return out
+
+
+def zoom(width, height, cfg=CONFIG):
+    """Render zoom of a page (width x height, any unit) at which it fits the canvas once turned to portrait: fit then only pads."""
+    h, w = cfg.geometry.canvas
+    return min(h / max(width, height), w / min(width, height))
 
 
 def jpeg_roundtrip(gray, quality):
