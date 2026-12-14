@@ -36,7 +36,7 @@ from scipy.spatial import cKDTree
 from ..config import UVTM
 from .config import DUP_MM, MESH, ROUNDS, SHEET, SPLIT  # noqa: F401
 
-CUT_ROWS = 140  # a map with fewer rows is a window cut from the page (build_maps.py), not the 144 x 100 lattice
+LATTICE = (144, 100)  # crossings of the printed page on the photos; any other shape is a window cut from it (build_maps.py rect: scale 0.98 is 141 x 98)
 TANGENT = 8  # steps the margin's direction is taken over (extend)
 UNIFORM_PASSES = 3  # row and column passes to equal steps of a base grid (1 left the margins of 35 % of the maps > 3 % off)
 PITCH, PADR, PADC = 2.00699, 5, 4  # printed pitch along the long side [mm] (the maps' unit); nodes added past the lattice (rows, columns) to cover the sheet
@@ -216,7 +216,7 @@ def prepare(args):
     for _ in range(ROUNDS):
         V = even(even(V, unit, 0), pitch_c, 1)  # rows PITCH apart, columns pitch_c
     V, eye = frame(V, np.zeros(3), eye=np.zeros(3))  # the camera of the photo, in the page frame
-    if H < CUT_ROWS:  # a window cut at a missing corner or edge (build_maps.py): the part of the page the photo holds is the whole sheet, zoomed
+    if (H, W) != LATTICE:  # a window cut at a missing corner or edge (build_maps.py): the part of the page the photo holds is the whole sheet, zoomed
         rr, cc = np.meshgrid(np.linspace(0, H - 1, MESH[1]), np.linspace(0, W - 1, MESH[0]), indexing="ij")
         G, eye = uniform(np.stack([ndimage.map_coordinates(V[..., k], [rr, cc], order=3, mode="nearest") for k in range(3)], -1), UNIFORM_PASSES, eye)
         return dict(category=cat, stem=stem, missing=float(1 - ok.mean()), step_err=step_error(G), relief_mm=float(G[..., 2].max()), eye=eye.tolist()), G.astype(np.float32)

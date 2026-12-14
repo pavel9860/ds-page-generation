@@ -94,3 +94,24 @@ def test_curves_walked_to_equal_steps_keep_shape_and_go_straight_on():
     d0, d1 = E[0, 1] - E[0, 0], Q[0, 1] - Q[0, 0]  # before the first node: along the first segment
     assert abs(np.dot(d0, d1) / np.linalg.norm(d0) / np.linalg.norm(d1)) > 0.999
     assert np.allclose(even(Q.transpose(1, 0, 2), 1.0, 0), even(Q, 1.0, 1).transpose(1, 0, 2))
+
+
+def test_a_window_cut_at_scale_098_is_zoomed_to_the_sheet(tmp_path):
+    """build_maps.py's rect() cuts 141 x 98 at scale 0.98: a window zoomed to the whole sheet, so a page curled across keeps its curl
+    out to the sheet's edge (the 144 x 100 lattice instead gets straight margins past it)."""
+    from dspages.prep.realmaps import PITCH, prepare
+
+    def curled(H, W):
+        r, c = np.meshgrid(np.arange(H), np.arange(W), indexing="ij")
+        a = (c - W / 2) / W * 1.2
+        X, Z, Y = W / 1.2 * np.sin(a), 140 + W / 1.2 * (1 - np.cos(a)), (r - H / 2).astype(float)
+        return ["x,y,conf,X,Y,Z,row,col,kept,filled"] + [f"0,0,1,{X[i, j]:.4f},{Y[i, j]:.4f},{Z[i, j]:.4f},{i},{j},1,0" for i, j in zip(r.ravel(), c.ravel())]
+
+    (tmp_path / "csv").mkdir()
+    bend = {}
+    for stem, (H, W) in (("cut", (141, 98)), ("full", (144, 100))):
+        (tmp_path / "csv" / f"{stem}.csv").write_text("\n".join(curled(H, W)))
+        _, G = prepare((str(tmp_path), ".", stem, PITCH))
+        d = np.diff(G[180, :6], axis=0)  # the first steps of the middle row, at the sheet's edge
+        bend[stem] = np.degrees(np.arccos(np.clip((d[0] @ d[-1]) / np.linalg.norm(d[0]) / np.linalg.norm(d[-1]), -1, 1)))
+    assert bend["cut"] > 2.5 * bend["full"], bend  # measured 0.99 against 0.32 deg (the spline rounds the margin's start)
