@@ -507,10 +507,9 @@ def camera_effects(rng, img, depth, page_mask, c: RenderCfg):
     img = img * gain
     if "iso_noise" in fx:
         g = float(np.exp(rng.uniform(*np.log(fx["iso_noise"].params["iso"])))) / 100.0
-        sd = np.sqrt(np.clip(img, 0, 1) * 0.0004 * g + (0.002 * g) ** 2)
+        sd = 0.25 * np.sqrt(np.clip(img, 0, 1) * 0.0004 * g + (0.002 * g) ** 2)  # 0.25: a 12 MP sensor's noise downscaled
+        # ~2.8x and the phone's denoise (v3 grid photos at 1440 px: no noise above 8-bit quantization at ISO <= 400)
         img = img + sd * rng.standard_normal(img.shape, dtype=np.float32)
-        if g > 8:
-            img = cv2.bilateralFilter(img, 5, 0.05 * g / 8, 3)
     tone = (np.linspace(0, 1, TONE_LEVELS) ** (gamma / 2.2) * 255 + 0.5).astype(np.uint8)
     out = tone[(np.clip(img, 0, 1) * (TONE_LEVELS - 1) + 0.5).astype(np.int32)]
     if "jpeg" in fx:

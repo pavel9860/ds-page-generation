@@ -460,7 +460,8 @@ class LayoutCfg:
                 cloud_mm=(2.0, 80.0),
                 fleck_prob=0.2,
                 fleck_amp=(0.03, 0.15),
-                grain_amp=(0.0, 0.012),
+                grain_amp=(0.012, 0.025),  # relative sd; with grain_px: the v3 grid photos at 1.5 MP, paper bands
+                grain_px=(0.6, 1.2),  # 0.5-4 px sd 0.4-0.7 / 255 (correlated: rises with scale)
             ),
             "yellowing": _fx(0.15, strength=(0.02, 0.08), edge_mm=(5.0, 40.0)),
             "print_spread": _fx(0.5, sigma_px=(0.3, 1.0), gain=(-0.2, 0.2)),
@@ -519,8 +520,8 @@ class RenderCfg:
             "defocus": _fx(0.5, coc_px=(0.3, 1.0)),
             "motion_blur": _fx(0.12, length_px=(1.0, 4.0)),  # text stays readable
             "exposure": _fx(1.0, ev=(-0.6, 0.4), gamma=(0.85, 1.2)),
-            "iso_noise": _fx(0.9, iso=(50.0, 3200.0)),
-            "jpeg": _fx(0.8, quality=(45, 95)),
+            "iso_noise": _fx(0.9, iso=(50.0, 400.0)),  # a modern phone camera, page in good light
+            "jpeg": _fx(0.8, quality=(80, 95)),  # a phone camera's own JPEG
         }
     )
 

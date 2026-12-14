@@ -88,7 +88,8 @@ def _logu(rng, r):
 def paper_texture(rng, h, w, px_per_mm, p, k, kp=1.0):
     """Zero-mean paper structure (h, w): fibres (fractal noise stretched along a random direction), formation
     clouds (fractal noise of random scale, octaves and roughness, sometimes domain-warped), sometimes recycled
-    flecks (cellular noise), and pixel grain (of the sheet at page_px: kp of its pixels per pixel); every scale and
+    flecks (cellular noise), and grain (white noise smoothed to grain_px of the sheet at page_px, kp of its pixels per pixel: the fine structure
+    of real paper in a 1.5 MP photo); every scale and
     amplitude drawn per page, the feature sizes times k."""
     sd = int(rng.integers(1 << 30))
     th, stretch = rng.uniform(0, np.pi), _logu(rng, p["fiber_stretch"])
@@ -108,10 +109,8 @@ def paper_texture(rng, h, w, px_per_mm, p, k, kp=1.0):
         t -= _u(rng, p["fleck_amp"]) * fleck_mask(
             sd + 40, h, w, k * _logu(rng, (0.5, 4.0)) * px_per_mm, rng.uniform(0.04, 0.12), rng.uniform(0.1, 0.5)
         )
-    grain = rng.standard_normal((max(round(h / kp), 2), max(round(w / kp), 2)), dtype=np.float32)
-    return t + _u(rng, p["grain_amp"]) * (
-        grain if grain.shape == (h, w) else cv2.resize(grain, (w, h), interpolation=cv2.INTER_LINEAR)
-    )
+    grain = cv2.GaussianBlur(rng.standard_normal((h, w), dtype=np.float32), (0, 0), kp * _u(rng, p["grain_px"]))
+    return t + _u(rng, p["grain_amp"]) * grain / max(float(grain.std()), 1e-6)
 
 
 def apply(rng, gray, px_per_mm, c: LayoutCfg, sc: ShallowCreaseCfg):

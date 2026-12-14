@@ -116,3 +116,21 @@ def test_rotate180_turns_the_finished_layout_half_a_circle(full_small, manifest,
     assert not a["meta"]["rotate180"] and b["meta"]["rotate180"]
     (pa, ga, _), (pb, gb, _) = (draw_layout(L["desc"], 1.0, full_small) for L in (a, b))
     assert (gb == ga[::-1, ::-1]).all() and (pb == pa[::-1, ::-1]).all()
+
+
+def test_paper_grain_is_correlated_and_scale_free():
+    """Paper grain: sd grain_amp, smoothed to grain_px of the photo (kp sheet px per photo px): the same structure in the
+    photo whatever the drawing scale, not white pixel noise the photo's sampling averages away."""
+    import cv2
+
+    from dspages.layout.paper import paper_texture
+
+    p = dict(fiber_amp=(0.0, 0.0), fiber_mm=(1.0, 1.0), fiber_stretch=(1.0, 1.0), cloud_amp=(0.0, 0.0), cloud_mm=(10.0, 10.0),
+             fleck_prob=0.0, fleck_amp=(0.0, 0.0), grain_amp=(0.02, 0.02), grain_px=(1.0, 1.0))
+    sd = []
+    for kp in (1.0, 2.0):
+        t = paper_texture(np.random.default_rng(0), int(400 * kp), int(400 * kp), 5.0 * kp, p, 1.0, kp)
+        t = cv2.resize(t, (400, 400), interpolation=cv2.INTER_AREA)  # as the photo sees it
+        assert abs(t.std() - 0.02) < 0.004, t.std()
+        sd.append((t - cv2.GaussianBlur(t, (0, 0), 0.5)).std() / t.std())  # share above 0.5 px: small for smooth grain
+    assert max(sd) < 0.45 and abs(sd[0] - sd[1]) < 0.1, sd
