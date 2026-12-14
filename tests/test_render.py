@@ -59,3 +59,19 @@ def test_samples_in_frame_readable_consistent(name, demo, full_small):
         assert o["flat"].shape == o["warped"].shape
         if name == "demo":
             assert abs(o["warped"][mask].mean() - page.mean()) < 20
+
+
+def test_page_in_photo_sharp_and_unaliased():
+    """1:1 view: the page itself, no blur. Steep view (3 page px per photo px across): fine lines along the shrink
+    averaged (no aliasing), lines across it kept at full contrast (no blur along the page)."""
+    from dspages.render.generate import _page_in_photo
+
+    y, x = np.mgrid[0:200, 0:600].astype(np.float32)
+    mask = np.ones(y.shape, bool)
+    page = (x.astype(int) % 2).astype(np.float32) * ((y.astype(int) // 2) % 2)  # 1 px stripes in x, 2 px in y
+    assert np.allclose(_page_in_photo(page, x, y, mask)[2:-2, 2:-2], page[2:-2, 2:-2])
+    xs, ys = x[:, :200] * 3, y[:, :200]
+    out = _page_in_photo(page, xs, ys, mask[:, :200])[2:-2, 2:-2]
+    rows = (y[2:-2, 2:198].astype(int) // 2) % 2
+    assert np.abs(out[rows == 0]).max() < 1e-6  # dark rows stay dark: not blurred along y
+    assert np.abs(out[rows == 1] - 0.5).max() < 0.2  # 1 px stripes, 3 a pixel: a box mean (1/3, 2/3), not 0 / 1

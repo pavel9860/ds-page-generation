@@ -3,9 +3,8 @@
 # generate
 BG_STEP = 4
 SHADOW_STEP = 2  # shadow maps from every 2nd node: the 384 px maps cannot resolve the full grid
-MIP_LEVELS = (0.0, 0.5, 1.0, 2.0)  # px, page blurs blended by how much a photo pixel shrinks the page
+SS = 4  # taps per photo pixel along its footprint's long axis: no aliasing up to 4 page px per photo px
 FLAT_ROUNDS = 6  # _flat_part rounds at most
-MIP_STEP = 4  # the shrink is measured on every 4th pixel (it changes slowly)
 
 # photo
 AREA_SAMPLES = 6

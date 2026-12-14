@@ -470,7 +470,7 @@ class LayoutCfg:
             "show_through": _fx(0.15, strength=(0.01, 0.05), blur_px=(1.0, 5.0)),
             "stains": _fx(0.1, n=(1, 3), size_mm=(5.0, 60.0), strength=(0.02, 0.08)),
             "old_creases": _fx(0.25, darken=(0.01, 0.05), shade=(0.01, 0.06), ink_loss=(0.0, 0.2)),
-            "local_blur": _fx(0.25, n=(1, 3), size_mm=(15.0, 70.0), sigma_px=(0.8, 3.5)),
+            "local_blur": _fx(0.25, n=(1, 3), size_mm=(15.0, 70.0), sigma_px=(0.5, 1.5)),  # text stays readable
         }
     )
 
@@ -517,7 +517,7 @@ class RenderCfg:
             "shading": _fx(1.0),
             "vignetting": _fx(0.5, strength=(0.05, 0.35)),
             "defocus": _fx(0.5, coc_px=(0.3, 1.0)),
-            "motion_blur": _fx(0.12, length_px=(2.0, 10.0)),
+            "motion_blur": _fx(0.12, length_px=(1.0, 4.0)),  # text stays readable
             "exposure": _fx(1.0, ev=(-0.6, 0.4), gamma=(0.85, 1.2)),
             "iso_noise": _fx(0.9, iso=(50.0, 3200.0)),
             "jpeg": _fx(0.8, quality=(45, 95)),

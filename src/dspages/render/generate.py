@@ -23,7 +23,7 @@ from ..layout.generate import draw_layout
 from ..layout.grid import crossings
 from . import photo
 from .camera import make_camera, project, vertex_normals
-from .config import BG_STEP, CROSS_DEPTH_MM, FLAT_ROUNDS, MIP_LEVELS, MIP_STEP, SHADOW_STEP  # noqa: F401
+from .config import BG_STEP, CROSS_DEPTH_MM, FLAT_ROUNDS, SHADOW_STEP, SS  # noqa: F401
 from .raster import grid_faces, rasterize
 
 
@@ -32,29 +32,21 @@ def _nodes(n, step):
 
 
 def _page_in_photo(lin, mx, my, mask):
-    """The page at photo pixels (mx, my in page px): prefiltered where a photo pixel covers more than one page pixel
-    (sigma 0.5 sqrt(s^2 - 1) for s page px per photo px along the most shrunk direction), blended between MIP_LEVELS."""
-    q = MIP_STEP
-    sx, sy = mx[::q, ::q] / q, my[::q, ::q] / q
-    a, b = np.gradient(sx, axis=1), np.gradient(sx, axis=0)
-    c, d = np.gradient(sy, axis=1), np.gradient(sy, axis=0)
-    s2 = 0.5 * (a * a + b * b + c * c + d * d + np.sqrt(((a - d) ** 2 + (b + c) ** 2) * ((a + d) ** 2 + (b - c) ** 2)))
-    inner = cv2.erode(mask[::q, ::q].astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool)
-    sigma = np.where(inner, 0.5 * np.sqrt(np.maximum(s2 - 1, 0)), 0.0)
-    if sigma.max() <= 0:
-        return cv2.remap(lin, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
-    pos = cv2.resize(
-        np.interp(sigma, MIP_LEVELS, np.arange(len(MIP_LEVELS))).astype(np.float32),
-        mx.shape[::-1],
-        interpolation=cv2.INTER_LINEAR,
-    )
+    """The page at photo pixels (mx, my in page px): each pixel the mean of bilinear taps (one per page px, at most SS) spread over its footprint
+    on the page along the footprint's long axis (the major axis of the local Jacobian of mx, my; across it the
+    footprint is at most ~1 page px, which the bilinear tap covers): no aliasing on steep views, no blur along the page."""
+    inner = cv2.erode(mask.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool)  # edge pixels: one tap
+    (b, a), (d, c) = np.gradient(mx), np.gradient(my)  # a = dmx/dx, b = dmx/dy, c = dmy/dx, d = dmy/dy
+    m11, m12, m22 = a * a + b * b, a * c + b * d, c * c + d * d  # J J^T: the footprint ellipse on the page
+    lam = 0.5 * (m11 + m22 + np.sqrt((m11 - m22) ** 2 + 4 * m12 * m12))  # its long half-axis^2
+    ex, ey = np.where(m11 >= m22, lam - m22, m12), np.where(m11 >= m22, m12, lam - m11)
+    k = np.where(inner, np.sqrt(lam / np.maximum(ex * ex + ey * ey, 1e-12)), 0)
+    ex, ey = (ex * k).astype(np.float32), (ey * k).astype(np.float32)  # the long axis, one pixel's length
+    n = int(np.clip(np.ceil(np.sqrt(lam[inner].max(initial=1.0))), 1, SS))  # taps: one per page px of the longest footprint
     out = np.zeros(mx.shape, np.float32)
-    for k, s in enumerate(MIP_LEVELS):
-        if pos.min() < k + 1 and pos.max() > k - 1:
-            wk = np.clip(1 - np.abs(pos - k), 0, 1)
-            src = lin if s == 0 else cv2.GaussianBlur(lin, (0, 0), s)
-            out += wk * cv2.remap(src, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
-    return out
+    for t in [(i + 0.5) / n - 0.5 for i in range(n)]:
+        out += cv2.remap(lin, mx + t * ex, my + t * ey, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+    return out / n
 
 
 def _in_view(inside, span, content):
