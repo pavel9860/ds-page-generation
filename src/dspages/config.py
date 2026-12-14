@@ -368,7 +368,7 @@ class RefontCfg:
 class LayoutCfg:
     sheet_mm: tuple = (210.0, 297.0)
     page_px: tuple = (1024, 1440)  # flat page and photo (width, height)
-    margin_frac: tuple = (0.0, 0.0)  # blank margin around the content, per side, of the sheet: none (scans fill the sheet)
+    margin_frac: tuple = (0.05, 0.10)  # blank margin around the content, per side, of the sheet (digital-born pages; scans: none)
     cut_margin_frac: tuple = (
         0.12,
         0.20,
@@ -448,7 +448,7 @@ class LayoutCfg:
     open_font_pt: tuple = (12.0, 18.0)  # sizes, only the fonts change); on an open book
     noise_scale: tuple = (0.6, 1.5)  # factor of the paper and photo noise feature sizes, one per page
     paper_tone: tuple = (0.88, 0.97)  # paper reflectance
-    ink_tone: tuple = (0.04, 0.18)
+    ink_tone: tuple = (0.02, 0.10)
     effects: dict = field(
         default_factory=lambda: {
             "paper_texture": _fx(
@@ -460,11 +460,12 @@ class LayoutCfg:
                 cloud_mm=(2.0, 80.0),
                 fleck_prob=0.2,
                 fleck_amp=(0.03, 0.15),
-                grain_amp=(0.012, 0.025),  # relative sd; with grain_px: the v3 grid photos at 1.5 MP, paper bands
+                grain_amp=(0.0, 0.015),  # relative sd; with grain_px: web page photos at 1.5 MP, paper bands 0.5-8 px
                 grain_px=(0.6, 1.2),  # 0.5-4 px sd 0.4-0.7 / 255 (correlated: rises with scale)
             ),
             "yellowing": _fx(0.15, strength=(0.02, 0.08), edge_mm=(5.0, 40.0)),
-            "print_spread": _fx(0.5, sigma_px=(0.3, 1.0), gain=(-0.2, 0.2)),
+            "print_spread": _fx(1.0, sigma_px=(0.1, 0.4), light_px=(4.0, 6.0), light_w=(0.05, 0.12)),  # ink spread, light
+            # spread in the paper: the web page photos' paper darkens 5 -> 1 levels at 2 -> 8 px from ink
             "ink_fade": _fx(0.3, strength=(0.03, 0.2), scale_mm=(5.0, 100.0)),
             "toner_speckle": _fx(0.3, density=(1e-5, 1e-4), size_px=(1, 3)),
             "banding": _fx(0.15, period_mm=(1.0, 20.0), amp=(0.005, 0.03)),
@@ -496,12 +497,12 @@ class CameraCfg:
 
 @dataclass(frozen=True)
 class LightCfg:
-    ambient: tuple = (0.05, 0.35)
+    ambient: tuple = (0.3, 0.6)  # web page photos: page shading p5/p95 0.91 (median)
     dist_mm: tuple = (300.0, 2000.0)
     elev_deg: tuple = (20.0, 80.0)
-    sharp_prob: float = 0.4  # point light with hard cast shadows, else area light
+    sharp_prob: float = 0.25  # point light with hard cast shadows, else area light
     area_mm: tuple = (100.0, 600.0)
-    specular: tuple = (0.0, 0.15)
+    specular: tuple = (0.0, 0.08)
     shininess: tuple = (8.0, 40.0)
     ink_gloss: tuple = (0.0, 0.5)  # ink albedo rises toward the paper's by this share of the mirror lobe (glare along the light-camera direction)
 
@@ -519,9 +520,9 @@ class RenderCfg:
             "vignetting": _fx(0.5, strength=(0.05, 0.35)),
             "defocus": _fx(0.5, coc_px=(0.3, 1.0)),
             "motion_blur": _fx(0.12, length_px=(1.0, 4.0)),  # text stays readable
-            "exposure": _fx(1.0, ev=(-0.6, 0.4), gamma=(0.85, 1.2)),
-            "iso_noise": _fx(0.9, iso=(50.0, 400.0)),  # a modern phone camera, page in good light
-            "jpeg": _fx(0.8, quality=(80, 95)),  # a phone camera's own JPEG
+            "exposure": _fx(1.0, ev=(-0.3, 0.4), gamma=(0.85, 1.2), black=(0.05, 0.2)),  # black: ink crushed as a phone does
+            "iso_noise": _fx(0.3, iso=(50.0, 400.0)),  # most web photos denoised  # a modern phone camera, page in good light
+            "jpeg": _fx(0.15, quality=(92, 98)),  # the camera JPEG of a 12 MP photo seen at 1.5 MP: no 8 px blocks left
         }
     )
 

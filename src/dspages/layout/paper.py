@@ -124,7 +124,7 @@ def apply(rng, gray, px_per_mm, c: LayoutCfg, sc: ShallowCreaseCfg):
 
     if "print_spread" in fx:
         p = fx["print_spread"].params
-        a = np.clip(cv2.GaussianBlur(a, (0, 0), kp * _u(rng, p["sigma_px"])) * (1 + _u(rng, p["gain"])), 0, 1)
+        a = cv2.GaussianBlur(a, (0, 0), kp * _u(rng, p["sigma_px"]))
     if "ink_fade" in fx:
         p = fx["ink_fade"].params
         a *= 1 - _u(rng, p["strength"]) * np.clip(
@@ -161,7 +161,11 @@ def apply(rng, gray, px_per_mm, c: LayoutCfg, sc: ShallowCreaseCfg):
         p = fx["show_through"].params
         back = cv2.GaussianBlur(a[:, ::-1], (0, 0), kp * _u(rng, p["blur_px"]))
         tex -= _u(rng, p["strength"]) * back
-    lum = paper * tex * (1 - a * (1 - ink / paper))
+    t = 1 - a * (1 - ink / paper)  # ink transmittance
+    lum = paper * tex * t
+    if "print_spread" in fx:  # optical dot gain: light entering the paper beside ink spreads under it and is absorbed
+        p = fx["print_spread"].params  # (Yule-Nielsen), so paper darkens over ~1 mm around ink, as in real page photos
+        lum *= 1 - _u(rng, p["light_w"]) * (1 - cv2.GaussianBlur(t, (0, 0), kp * _u(rng, p["light_px"])))
 
     if "yellowing" in fx:
         p = fx["yellowing"].params
