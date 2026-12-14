@@ -29,16 +29,12 @@ def _raster_sheet(entry, pw, ph, c, image=None):
     x, y, w, h = entry["window"]
     k = min(pw / w, c.max_zoom) if is_pdf(entry) else 1.0
     src = raster_page(entry, k) if image is None else image
+    paper = int(np.percentile(src, 95))
     exact = k == pw / w  # rendered at the sheet's size: cut to it
-    crop = _crop(
-        src,
-        round(x * k),
-        round(y * k),
-        *((pw, ph) if exact else (round(w * k), round(h * k))),
-        int(np.percentile(src, 95)),
-    )
+    crop = _crop(src, round(x * k), round(y * k), *((pw, ph) if exact else (round(w * k), round(h * k))), paper)
     if crop.shape != (ph, pw):
         crop = cv2.resize(crop, (pw, ph), interpolation=cv2.INTER_AREA if crop.shape[1] >= pw else cv2.INTER_CUBIC)
+    crop[round(entry.get("cut", 1.0) * ph) :] = paper  # content cut at the bottom: the margin blank
     return crop, dict(window=(x, y, w, h), zoom=k, upscale=float(pw / round(w * k)))
 
 
@@ -46,7 +42,9 @@ def _raster_ink(entry, src, k):
     """Ink box of a raster page's window (src: the page at k x its manifest size), shares of the window (x0, y0, x1,
     y1); a band of INK_BORDER along the window's edges (scan borders, dark page edges) is left out."""
     x, y, w, h = entry["window"]
-    crop = _crop(src, *(round(v * k) for v in (x, y, w, h)), int(np.percentile(src, 95)))
+    paper = int(np.percentile(src, 95))
+    crop = _crop(src, *(round(v * k) for v in (x, y, w, h)), paper)
+    crop[round(entry.get("cut", 1.0) * crop.shape[0]) :] = paper
     mask, _ = content_mask(crop)
     by, bx = (max(1, round(INK_BORDER * n)) for n in mask.shape)
     b = bbox(mask[by:-by, bx:-bx])

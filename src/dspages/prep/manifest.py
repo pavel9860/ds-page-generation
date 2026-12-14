@@ -1,11 +1,12 @@
 """Source manifest: one JSON line per usable page of the layout corpora (PDF pages, images).
 
+Every page is checked the same way (_page_check): its content (content_mask) fills at least min_fill of its grid
+patches and pictures cover at most max_image of it, both measured on the content kept on the sheet.
 Raster fields: source_path, page_index, language, category, kind, rotate90, deskew_deg, used_h, used_w (raster
-size), window (x, y, w, h in page px: the window that passed the checks), margin, fill, picture_share.
-Restyled pages (kind "refont": pages of text set in the PDF, set again in other fonts, sizes and margins drawn per
-sample at generation, their sheet filled to min_fill with pictures up to max_image, else rasterized): source_path, page_index, language, category,
-fill. Rejected pages (and the check they failed) go to
-<out>.rejected.jsonl.
+size), window (x, y, w, h in page px), cut (the sheet blank from this share of its height down), margin (the widest),
+fill, picture_share. Restyled pages (kind "refont": text set in the PDF, set again in other fonts, sizes and margins
+drawn per sample at generation): source_path, page_index, language, category, fill, body_pt. Rejected pages (and the
+check they failed) go to <out>.rejected.jsonl.
 
 python -m dspages.prep.manifest --out <paths.manifest>
 """
@@ -27,7 +28,7 @@ import pymupdf as fitz
 from ..conditions import script
 from ..config import Paths, get_preset
 from ..layout import refont
-from ..layout.content import bbox, content_mask, place_window, window_limits, window_stats
+from ..layout.content import bbox, content_mask, place_window, window_stats
 from ..layout.deskew import detect_rotation, estimate_deskew_angle, needs_deskew, rotate90
 from ..layout.pictures import picture_area
 from ..layout.sources import RASTER_ZOOM
@@ -58,20 +59,39 @@ _JPEG = {}  # path -> xrefs of its images with strong JPEG artifacts (_init read
 WHOLE_FILE = ("unreadable", "crashed", "error")  # rejections of a whole file: not tried again
 
 
+def render(page):
+    """RGB render of a PDF page at the check size (at most RASTER_ZOOM px per pt) -> (img, z px per pt)."""
+    z = min(RASTER_ZOOM, _LAYOUT.check_px / max(page.rect.width, page.rect.height))
+    pix = page.get_pixmap(matrix=fitz.Matrix(z, z), colorspace=fitz.csRGB, alpha=False)
+    return np.frombuffer(pix.samples, np.uint8).reshape(pix.height, pix.width, 3), z
+
+
+def read_image(path):
+    """RGB image file reduced to the check size -> (img, f page px per img px), or None if unreadable."""
+    img = cv2.imread(path, cv2.IMREAD_COLOR)
+    if img is None:
+        return None
+    f = max(1.0, max(img.shape[:2]) / _LAYOUT.check_px)
+    img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
+    return (cv2.resize(img, None, fx=1 / f, fy=1 / f, interpolation=cv2.INTER_AREA) if f > 1 else img), f
+
+
 def _reject(path, pi, language, reason, **kw):
     return dict(kind="rejected", source_path=path, page_index=pi, language=language, reason=reason, **kw)
 
 
 def _page_record(img, path, pi, language, category, scan, f=1.0):
     """Manifest record of a rasterized page (RASTER_ZOOM for PDFs), or a rejected record naming the first failed
-    check: rotation (scans only), content box, size and fill of a sheet window (cropped or padded with margins),
+    check: rotation (a landscape page turned onto the portrait sheet), content box, size and fill of a sheet window (cropped or padded with margins),
     pictures (the detector runs only on pages that passed the rest). An accepted scan's skew angle is then
     estimated and stored (raster_page replays rotation and deskew). img (RGB) may be a reduced render: f page px per
     img px; sizes are stored in page px."""
     c = _LAYOUT
     pw, ph = c.page_px
     gray = cv2.cvtColor(img, cv2.COLOR_RGB2GRAY)
-    rot = detect_rotation(gray) if scan else 0
+    rot = 0
+    if gray.shape[1] > gray.shape[0]:  # a landscape page onto the portrait sheet: the way that sets a scan's text upright
+        rot = (detect_rotation(gray) if scan else 0) or 90  # if it is sideways, else clockwise (the document sideways)
     if rot:
         img, gray = rotate90(img, rot), rotate90(gray, rot)
     mask, s = content_mask(gray)
@@ -81,31 +101,18 @@ def _page_record(img, path, pi, language, category, scan, f=1.0):
     s /= f
     box = _box(b, s)
     cap = c.max_zoom if path.lower().endswith(".pdf") else 1.0
-    if window_limits(box[2], box[3], pw / ph, c.margin_frac[1])[1] * cap < pw:
+    if scan:  # the sheet is the page as scanned, no margin: the full page cut to the sheet's aspect, centred at the top
+        W, H = gray.shape[1] * f, gray.shape[0] * f
+        w = min(W, H * pw / ph)
+        win, cut = ((W - w) / 2, 0.0, w, w * ph / pw), 1.0
+    else:  # digital-born: the content box with margins drawn around it, cut at the bottom if too tall
+        win, cut = place_window(np.random.default_rng(_seed(f"{path}:{pi}")), box, pw / ph, c.margin_frac, pw / cap)
+    if win[2] * cap < pw:  # the window, at the zoom cap, under the sheet's width
         return _reject(path, pi, language, "too small")
-
-    def window(pics, max_image):
-        return place_window(
-            np.random.default_rng(0),
-            box,
-            pw / ph,
-            c.margin_frac[1],
-            pw / cap,
-            mask,
-            s,
-            pics,
-            c.min_fill,
-            c.fill_grid,
-            max_image,
-        )
-
-    _, fill, _, ok = window(np.zeros_like(mask), 1.0)
-    if not ok:
-        return _reject(path, pi, language, "fill", fill=round(fill, 3))
-    pics = picture_area(img, mask.shape, c.pictures) if category != "sheet_music" else np.zeros_like(mask)  # staves
-    win, fill, share, ok = window(pics, c.max_image)
-    if not ok:
-        return _reject(path, pi, language, "pictures", fill=round(fill, 3), picture_share=round(share, 3))
+    kept = (*box[:3], min(box[3], win[1] + win[3] * cut - box[1]))  # the content on the sheet: what the checks measure
+    fill, share, reason = _page_check(img, mask, s, kept, category)
+    if reason:
+        return _reject(path, pi, language, reason, fill=round(fill, 3), picture_share=round(share, 3))
     angle = estimate_deskew_angle(gray) if scan else 0.0
     return dict(
         source_path=path,
@@ -118,9 +125,18 @@ def _page_record(img, path, pi, language, category, scan, f=1.0):
         used_h=round(gray.shape[0] * f),
         used_w=round(gray.shape[1] * f),
         window=[round(v, 1) for v in win],
+        cut=round(cut, 4),
         margin=round(_margin(box, win), 4),
         fill=round(fill, 3),
         picture_share=round(share, 3),
+    )
+
+
+def is_scan(page):
+    """A PDF page that is a scan: no text, or one image over (nearly) all of it (a scan with an OCR text layer)."""
+    area = page.rect.width * page.rect.height
+    return not page.get_text().strip() or any(
+        fitz.Rect(i["bbox"]).get_area() >= 0.9 * area for i in page.get_image_info()
     )
 
 
@@ -145,21 +161,17 @@ def _bbox_keep(b, h, w):
     )
 
 
-def _restyled_ok(img, box, z):
-    """Whether the sheet a restyled page makes (its content box (pt) width-fitted and top-aligned on a window of the
-    sheet's aspect, measured on the RGB img at z px per pt) has the fill and picture share of a raster window;
-    -> (ok, fill). Pictures are looked for only on pages that fill."""
+def _page_check(img, mask, s, kept, category):
+    """Fill and picture share of the content kept (x0, y0, w, h in page px; mask: content_mask of img at scale s page
+    px), and the check it fails ("fill", "pictures") or None. Pictures are looked for only on content that fills."""
     c = _LAYOUT
-    pw, ph = c.page_px
-    w = max(box.width, box.height * pw / ph)
-    win = [((box.x0 + box.x1 - w) / 2 * z, box.y0 * z, w * z, w * ph / pw * z)]
-    mask, s = content_mask(cv2.cvtColor(img, cv2.COLOR_RGB2GRAY))
     ink = cv2.integral(mask.astype(np.uint8)).astype(np.int64)
-    fill = float(window_stats(ink, np.zeros_like(ink), s, win, c.fill_grid)[0][0])
+    fill = float(window_stats(ink, ink, s, kept, c.fill_grid)[0][0])
     if fill < c.min_fill:
-        return False, fill
-    pics = cv2.integral(picture_area(img, mask.shape, c.pictures).astype(np.uint8)).astype(np.int64)
-    return bool(window_stats(ink, pics, s, win, c.fill_grid)[1][0] <= c.max_image), fill
+        return fill, 0.0, "fill"
+    pics = picture_area(img, mask.shape, c.pictures) if category != "sheet_music" else np.zeros_like(mask)  # staves
+    share = float(window_stats(ink, cv2.integral(pics.astype(np.uint8)).astype(np.int64), s, kept, c.fill_grid)[1][0])
+    return fill, share, "pictures" if share > c.max_image else None
 
 
 def _body_pt(src, pi, box):
@@ -196,17 +208,18 @@ def _job_pdf(args):
             if _JPEG.get(path, set()) & {im[0] for im in page.get_images()}:
                 recs.append(_reject(path, pi, language, "jpeg artifacts"))
                 continue
-            z = min(RASTER_ZOOM, c.check_px / max(page.rect.width, page.rect.height))
-            pix = page.get_pixmap(matrix=fitz.Matrix(z, z), colorspace=fitz.csRGB, alpha=False)
-            img = np.frombuffer(pix.samples, dtype=np.uint8).reshape(pix.height, pix.width, 3)
+            img, z = render(page)
             box = refont.content_box(page)
             body = (
                 _body_pt(src, pi, box)
                 if digital and category not in c.raster_only and refont.usable(src, pi, latin)
                 else 0.0
             )
-            ok, fill = _restyled_ok(img, box, z) if body else (False, 0.0)
-            if ok:
+            reason = "raster"
+            if body:  # a restyled page is checked on its content box (img px), as a raster page on the content it keeps
+                mask, s = content_mask(cv2.cvtColor(img, cv2.COLOR_RGB2GRAY))
+                fill, _, reason = _page_check(img, mask, s, (box.x0 * z, box.y0 * z, box.width * z, box.height * z), category)
+            if not reason:
                 rec = dict(
                     source_path=path,
                     page_index=pi,
@@ -217,7 +230,7 @@ def _job_pdf(args):
                     body_pt=round(body, 1),
                 )
             else:
-                rec = _page_record(img, path, pi, language, category, not page.get_text().strip(), RASTER_ZOOM / z)
+                rec = _page_record(img, path, pi, language, category, is_scan(page), RASTER_ZOOM / z)
             recs.append(rec)
             n += rec["kind"] != "rejected"
             if n == cap:
@@ -227,10 +240,8 @@ def _job_pdf(args):
 
 def _job_image(args):
     path, language, category, *_ = args
-    img = cv2.imread(path, cv2.IMREAD_COLOR)
-    if img is None:
-        return [_reject(path, 0, language, "unreadable")]
-    return [_page_record(cv2.cvtColor(img, cv2.COLOR_BGR2RGB), path, 0, language, category, True)]
+    r = read_image(path)
+    return [_reject(path, 0, language, "unreadable") if r is None else _page_record(r[0], path, 0, language, category, True, r[1])]
 
 
 # ---------------------------------------------------------------------------
@@ -382,7 +393,6 @@ def main(out_path, workers, pages=None, exclude=(), files=None):
         while batch := _allocate(tree, {g: max(q - got[g], 0) for g, q in quota.items()}):
             _records(batch, workers, sink)
             print(f"entries={len(recs)} elapsed={time.time() - t0:.0f}s", flush=True)
-    Path(out_path).parent.mkdir(parents=True, exist_ok=True)
     with open(out_path, "w", encoding="utf-8") as f:
         f.writelines(json.dumps(r) + "\n" for r in recs)
     with open(Path(out_path).with_suffix(".rejected.jsonl"), "w", encoding="utf-8") as f:

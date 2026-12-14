@@ -42,34 +42,25 @@ SQL = """select s.path, s.page, s.lang, s.type, p.fill, p.pic, p.wx, p.wy, p.ww,
 
 
 def record(r):
-    """Manifest entry of a selection row (path, page, lang, type, ...): the page rasterized at the check size (prep.manifest),
-    a landscape page turned a quarter clockwise (a landscape document is the portrait sheet turned sideways), its sheet window
+    """Manifest entry of a selection row (path, page, lang, type, ...): the page rasterized at the check size (prep.manifest;
+    a landscape page turned onto the portrait sheet there), its sheet window
     placed on its own ink and picture masks (prep.manifest._page_record: fill and picture limits); a rejected record if none
     meets them. scan_pct's window is not used: fillpic measures every page stretched to a 3:4 canvas, so on a page of another
     aspect (a landscape page, a long web page) its window and fill are not the page's."""
     import pymupdf
-    from dspages.layout.deskew import rotate90
-    from dspages.prep.manifest import RASTER_ZOOM, _page_record
+    from dspages.prep.manifest import RASTER_ZOOM, _page_record, is_scan, read_image, render
 
-    path, L = Paths().layouts + "/" + r[0], get_preset(PRESET).layout
+    path = Paths().layouts + "/" + r[0]
     if path.lower().endswith(".pdf"):
         with pymupdf.open(path) as d:
-            page = d[r[1]]
-            z = min(RASTER_ZOOM, L.check_px / max(page.rect.width, page.rect.height))
-            pix = page.get_pixmap(matrix=pymupdf.Matrix(z, z), colorspace=pymupdf.csRGB, alpha=False)
-        img, f = np.frombuffer(pix.samples, np.uint8).reshape(pix.height, pix.width, 3), RASTER_ZOOM / z
+            (img, z), scan = render(d[r[1]]), is_scan(d[r[1]])
+        f = RASTER_ZOOM / z
     else:
-        img = cv2.imread(path, cv2.IMREAD_COLOR)
-        if img is None:
+        got = read_image(path)
+        if got is None:
             return dict(kind="rejected", reason="unreadable")
-        f = max(img.shape[:2]) / L.check_px
-        img = cv2.resize(cv2.cvtColor(img, cv2.COLOR_BGR2RGB), None, fx=1 / f, fy=1 / f, interpolation=cv2.INTER_AREA) if f > 1 else img
-        f = max(f, 1.0)
-    rot = 90 if img.shape[1] > img.shape[0] else 0
-    rec = _page_record(rotate90(img, rot), path, r[1], r[2], r[3], False, f)
-    if rec["kind"] != "rejected":
-        rec["rotate90"] = rot
-    return rec
+        (img, f), scan = got, True
+    return _page_record(img, path, r[1], r[2], r[3], scan, f)
 
 
 DAMAGE = (("light", 0.0), ("medium", 0.0), ("", 0.5), ("", 1.0))  # light / medium crumple (deep level), light / medium water (cockle scale)

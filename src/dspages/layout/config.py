@@ -4,9 +4,8 @@
 SCAN_MAX_SIDE = 512
 LINE_KSIZE = 15
 LINE_THRESH = 36
+EDGE_STREAK = 0.02  # ink touching the page border no thicker than this share of the short side: a scan's edge shadow, not content
 PATCH_INK_EPS = 0.01
-WIDTHS = 6
-POSITIONS = 9
 
 # deskew
 _DOWNSCALE_PX = 800

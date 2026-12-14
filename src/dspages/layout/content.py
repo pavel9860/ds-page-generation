@@ -3,16 +3,25 @@
 import cv2
 import numpy as np
 
-from .config import LINE_KSIZE, LINE_THRESH, PATCH_INK_EPS, POSITIONS, SCAN_MAX_SIDE, WIDTHS  # noqa: F401
+from .config import EDGE_STREAK, LINE_KSIZE, LINE_THRESH, PATCH_INK_EPS, SCAN_MAX_SIDE  # noqa: F401
 
 
 def content_mask(gray, max_side=SCAN_MAX_SIDE):
-    """Ink (dark or light strokes on a local background) on a copy downscaled to max_side, and that scale."""
+    """Ink (dark or light strokes on a local background) on a copy downscaled to max_side, and that scale. Thin marks
+    along the page border (a scan's edge shadow, the page's own border line) are not ink: they stretched the content box
+    to the whole page."""
     s = min(1.0, max_side / max(gray.shape))
     small = cv2.resize(gray, None, fx=s, fy=s, interpolation=cv2.INTER_AREA) if s < 1 else gray
     k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (LINE_KSIZE, LINE_KSIZE))
     hat = cv2.max(cv2.morphologyEx(small, cv2.MORPH_BLACKHAT, k), cv2.morphologyEx(small, cv2.MORPH_TOPHAT, k))
-    return hat > LINE_THRESH, s
+    mask = hat > LINE_THRESH
+    n, lab, st, _ = cv2.connectedComponentsWithStats(mask.astype(np.uint8), connectivity=8)
+    x, y, w, h = st[1:, 0], st[1:, 1], st[1:, 2], st[1:, 3]
+    H, W = mask.shape
+    edge = (x == 0) | (y == 0) | (x + w == W) | (y + h == H)
+    streak = edge & (st[1:, 4] / np.maximum(w, h) <= EDGE_STREAK * min(H, W))  # mean thickness: a scan's edge shadow, a border line
+    mask[np.isin(lab, 1 + np.flatnonzero(streak))] = False
+    return mask, s
 
 
 def bbox(mask):
@@ -26,13 +35,6 @@ def bbox(mask):
         int(cols.argmax()),
         len(cols) - 1 - int(cols[::-1].argmax()),
     )
-
-
-def window_limits(bw, bh, aspect, max_margin):
-    """Widths [lo, hi] of a window of aspect w/h around a content box bw x bh: lo contains all of it; hi keeps the
-    margins <= max_margin of the window on the axis where the content is relatively narrower (the other axis is
-    cropped when lo > hi)."""
-    return max(bw, bh * aspect), min(bw, bh * aspect) / (1 - 2 * max_margin)
 
 
 def window_stats(ink, pics, s, wins, grid):
@@ -55,36 +57,16 @@ def window_stats(ink, pics, s, wins, grid):
     return fill, p / np.maximum(w * h, 1.0)
 
 
-def _axis(c0, cn, d, max_margin):
-    """Window starts along one axis: around the content with margins <= max_margin when it fits, else crops."""
-    if d >= cn:
-        m = min(max_margin * d, d - cn)
-        a = max(0.0, d - cn - m)
-        return c0 - np.linspace(a, m, POSITIONS) if a <= m else np.array([c0 - (d - cn) / 2])
-    return c0 + np.linspace(0, cn - d, POSITIONS)
-
-
-def place_window(rng, box, aspect, max_margin, min_w, mask, s, pics, min_fill, grid, max_image):
-    """Window (x, y, w, h) in page px of aspect w/h for a content box (x0, y0, bw, bh) in page px, never narrower than
-    the content (only its height is cropped), drawn among the candidates (WIDTHS widths in [max(lo, min_w, bw), hi], lo down to hi when the content is taller, POSITIONS starts per cropped or margin axis) with fill >=
-    min_fill and picture share <= max_image (masks at scale s). The window may reach past the page: those parts
-    are padded and count as empty. -> window, fill, picture share, whether it meets both limits (else the
-    candidate of highest fill among the lowest picture share)."""
+def place_window(rng, box, aspect, margin, min_w):
+    """Window (x, y, w, h) in page px of aspect w/h around a content box (x0, y0, bw, bh) in page px: its four margins drawn
+    in margin (min, max), share of the window; the width is the content's with the left and right ones (at least min_w),
+    the height follows from the aspect. Content taller than the window leaves is cut at the bottom: the sheet is blank
+    from `cut` (share of the window's height) down, so the bottom margin stays. -> window, cut."""
     x0, y0, bw, bh = box
-    lo, hi = window_limits(bw, bh, aspect, max_margin)
-    a, hi = max(min(lo, hi), min_w, bw), max(hi, bw)
-    widths = np.linspace(a, hi, WIDTHS) if a <= hi else np.array([a])
-    ink = cv2.integral(mask.astype(np.uint8)).astype(np.int64)
-    pic = cv2.integral(pics.astype(np.uint8)).astype(np.int64)
-    wins = np.array(
-        [
-            (x, y, w, w / aspect)
-            for w in widths
-            for x in _axis(x0, bw, w, max_margin)
-            for y in _axis(y0, bh, w / aspect, max_margin)
-        ]
-    )
-    fill, share = window_stats(ink, pic, s, wins, grid)
-    ok = np.flatnonzero((fill >= min_fill) & (share <= max_image))
-    k = int(ok[rng.integers(len(ok))]) if ok.size else int(np.lexsort((-fill, np.maximum(share - max_image, 0)))[0])
-    return tuple(float(v) for v in wins[k]), float(fill[k]), float(share[k]), bool(ok.size)
+    left, right, top, bottom = rng.uniform(*margin, 4)
+    w = max(bw / (1 - left - right), min_w)
+    h = w / aspect
+    x, y = x0 - left * w - (w - bw / (1 - left - right)) / 2, y0 - top * h
+    kept = min(bh, h * (1 - top - bottom))
+    cut = (top * h + kept) / h if kept < bh else 1.0
+    return (float(x), float(y), float(w), float(h)), float(cut)

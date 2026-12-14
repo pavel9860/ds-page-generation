@@ -373,7 +373,7 @@ class LayoutCfg:
         0.12,
         0.20,
     )  # the margin of restyled pages whose frame cuts the page (room around the content)
-    min_fill: float = 0.75  # fraction of the content window's patches with ink
+    min_fill: float = 0.70  # fraction of the content window's patches with ink
     fill_grid: int = 16
     max_image: float = 0.25  # max share of the window covered by pictures
     pictures: PictureCfg = PictureCfg()

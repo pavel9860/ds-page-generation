@@ -129,33 +129,3 @@ def test_speed_of_each_operation(setup):
     print("s/page:", {k: round(v, 3) for k, v in per.items()})
     slow = {k: round(v, 3) for k, v in per.items() if v > BUDGET[k]}
     assert not slow, f"over budget (s/page): {slow}, budget {BUDGET}"
-
-
-
-def _build_ds():
-    import sys
-
-    sys.path.insert(0, str(Path(__file__).parents[1] / "tools"))
-    import build_ds
-
-    return build_ds
-
-
-L = get_preset("full").layout
-ASPECT, MARGIN = L.page_px[0] / L.page_px[1], L.margin_frac[1]
-WINDOWS = {  # content window (x, y, w, h), page (w, h), turned
-    "portrait": ((60, 50, 880, 1300), (1000, 1400), False),
-    "landscape": ((50, 40, 1300, 900), (1400, 1000), True),
-    "wide content": ((50, 40, 900, 400), (1000, 1400), False),
-    "tall narrow page": ((200, 30, 500, 3800), (900, 3900), False),  # a web newsletter: 1 x 5
-}
-
-
-@pytest.mark.parametrize("case", list(WINDOWS))
-def test_sheet_window(case):
-    """Landscape pages turned onto the portrait sheet; the window is the regular manifest's: sheet aspect, the content's whole width."""
-    win, (w, h), turned = WINDOWS[case]
-    rot, (x, y, ww, wh), (W, H) = _build_ds().sheet_window(win, w, h, L, False)
-    cx, cy, cw, ch = (h - win[1] - win[3], win[0], win[3], win[2]) if turned else win  # the content on the turned page
-    assert (rot == 90) == turned and W <= H and abs(ww / wh - ASPECT) < 2e-2
-    assert x <= cx + 1 and x + ww >= cx + cw - 1
