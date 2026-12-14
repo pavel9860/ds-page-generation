@@ -266,7 +266,7 @@ def maps(s):
     """lattice index (build_maps.py), pages under MIN_AREA dropped, then the line pattern off + 3D (alias_correct.py)"""
     py, raw, out = sys.executable, s.root / "maps_raw", s.root / "maps3d"
     env = dict(__import__("os").environ, OMP_NUM_THREADS="1")
-    subprocess.run([py, "-u", NN / "src/maps3d/build_maps.py", s.dots, s.photos, raw, "--masks", s.masks, "--max-missing", "10", "--workers", str(WORKERS)],
+    subprocess.run([py, "-u", NN / "src/maps3d/build_maps.py", s.dots, s.photos, raw, "--masks", s.masks, "--max-missing", "100", "--workers", str(WORKERS)],
                    check=True, env=env)
     area = s.sam_rows()
     small = [f for f in (raw / "csv").glob("*.csv") if area.get(f.stem, 0) < MIN_AREA]

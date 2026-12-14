@@ -29,3 +29,25 @@ def test_variants_keep_the_sheet():
             du, dv = np.gradient(g, axis=1), np.gradient(g, axis=0)
             assert (np.cross(du, -dv)[..., 2] > 0).mean() > 0.99  # face up, right-handed
             assert g[0, :, 1].mean() > g[-1, :, 1].mean()  # row 0 at the top
+
+
+def _csv(path, H, W, hole=None):
+    """a tilted flat page of H x W crossings as build_maps.py writes it (X, Y, Z in pitch units), a hole of filled cells"""
+    r, c = np.meshgrid(np.arange(H), np.arange(W), indexing="ij")
+    rows = ["x,y,conf,X,Y,Z,row,col,kept,filled"]
+    for i, j in zip(r.ravel(), c.ravel()):
+        f = hole is not None and hole[0] <= i < hole[1] and hole[2] <= j < hole[3]
+        rows.append(f"0,0,{0.5 if f else 1.0},{j - W / 2:.4f},{(i - H / 2) * 0.98:.4f},{140 + (i - H / 2) * 0.2:.4f},{i},{j},{int(not f)},{int(f)}")
+    path.write_text("\n".join(rows))
+
+
+def test_prepare_takes_a_cut_window_as_the_whole_sheet(tmp_path):
+    from dspages.prep.realmaps import PITCH, prepare
+
+    (tmp_path / "csv").mkdir()
+    _csv(tmp_path / "csv" / "a.csv", 144, 100)
+    _csv(tmp_path / "csv" / "b.csv", 101, 70, hole=(20, 24, 30, 35))  # a window cut at scale 0.7, with a filled hole
+    for stem in "ab":
+        r, G = prepare((str(tmp_path), ".", stem, PITCH))
+        assert G.shape == (MESH[1], MESH[0], 3) and np.isfinite(G).all() and step_error(G)[1] < 0.02
+    assert r["missing"] == 0.0  # the filled cells with a Z count as nodes
