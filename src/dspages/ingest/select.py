@@ -10,7 +10,7 @@ Table `selection_gaps`: distance to the nearest page, its 3 nearest pages, their
 Extension: `extend` takes EXTEND digital-born pages (a text layer, no handwriting yet, not selected) nearest to the gap points and to the border of the
 selection (its pages with the largest 10-NN distance), PER_TARGET each, to be written by hand where the gap is large (moves a page far) or filled in where it is small (moves it little); the pages lie around the gap, so the edited page can land in it. Table `extension`.
 
-python -m dspages.ingest.select head | pick [--n 100000] | pick --more --n 40000 [--scan-cap 4000] [--gen-cap 2000] | pick --n 100000 --gen-cap 10000 | gaps | extend"""
+python -m dspages.ingest.select head | pick [--n 100000] | pick --more --n 40000 [--scan-cap 4000] [--gen-cap 2000] | pick --n 100000 --gen-cap 10000 | pick --n 158000 --table selection_v33 | gaps | extend"""
 
 import argparse
 import json
@@ -30,7 +30,7 @@ HEAD = INFO / "select" / "head.pt"  # data (trained weights), not code
 LABELS = INFO.parents[1] / "Labels" / "labelset"
 EMB = INFO / "emb_out"
 MANIFEST = INFO / "manifest.sqlite"
-PAGE_FILL, PIC, DIGITAL_BONUS = 0.6, 0.2, 1.6
+PAGE_FILL, PIC, DIGITAL_BONUS = 0.6, 0.3, 1.6  # as the manifest check (config min_fill, max_image)
 OUT_TYPES = ("maps", "blueprints", "receipts")
 CORPUS_DIRS = ("pdf/", "jpg/")  # the corpus; archive/ (extra_pictures, distorted, _part.pdf ...) is not part of it
 N = 100_000  # pages of the selection; the caps below are for 200 000 and scale with it
@@ -370,7 +370,7 @@ def cmd_pick(a):
     R = S.iloc[o][["doc", "page", "path", "h", "type", "lang", "scan", "generated"]].reset_index(drop=True)
     R.insert(0, "pick", np.arange(len(R)))
     R["hw_class"] = HW_NAMES[S.hwc.to_numpy()[o]]
-    table = "selection_more" if a.more else "selection"
+    table = "selection_more" if a.more else a.table
     with sqlite3.connect(MANIFEST) as db:
         R.to_sql(table, db, if_exists="replace", index=False)
     log(f"{len(R)} pages -> {table}")
@@ -441,6 +441,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("cmd", choices=["head", "pick", "gaps", "extend"])
     ap.add_argument("--n", type=int, default=N)
+    ap.add_argument("--table", default="selection", help="pick: the table written (tools/build_ds.py TABLE reads it)")
     ap.add_argument("--more", action="store_true", help="pick: --n pages added to `selection` (not in it) -> table selection_more")
     ap.add_argument("--scan-cap", type=int, help="pick: scans at most (default: CAPS scaled to --n; --more: 4000 among the new pages)")
     ap.add_argument("--gen-cap", type=int, help="pick: generated pages at most (default: CAPS scaled to --n; --more: 2000 among the new pages)")

@@ -130,3 +130,42 @@ def test_frame_levels_a_tilted_page_rigidly():
     i, j = np.random.default_rng(0).integers(0, G.shape[0] * G.shape[1], (2, 200))
     d = lambda A: np.linalg.norm(A.reshape(-1, 3)[i] - A.reshape(-1, 3)[j], axis=1)
     assert np.allclose(d(Q), d(G), atol=1e-6)
+
+
+
+def test_surface_upside_down_keeps_the_sheet(tmp_path):
+    from dspages.prep.realmaps import surface
+
+    G = _page()
+    np.savez(tmp_path / "m.npz", grid3d=np.moveaxis(G, -1, 0).astype(np.float32), eye=np.array([105.0, 150.0, 400.0]))
+    for flip in (False, True):
+        for half in (False, True):
+            s = surface(tmp_path / "m.npz", SHEET, flip, half, True)
+            g = np.stack([s["X"], s["Y"], s["Z"]], -1).astype(np.float64)
+            assert s["eye"] is None and step_error(g)[1] < 0.01  # the camera of the photo would be under the table
+            assert abs(g[..., 2].min()) < 1e-3 and np.ptp(g[..., 2]) > 19  # the arch is a trough: same relief, upside down
+            assert g[[0, -1], :, 2][:, [0, -1]].min() > 19 and g[180, 128, 2] < 1  # edges up, middle on the table
+    assert surface(tmp_path / "m.npz", SHEET, True, False, False)["eye"] is not None
+
+
+def test_collect_keeps_usable_maps(tmp_path):
+    import csv
+    import json
+
+    from dspages.prep.realmaps import collect
+
+    sets = []
+    for name, rows in (("GridPages_v2.0", [dict(stem="a"), dict(stem="b", usable=0), dict(stem="c", usable=1)]), ("GridPages_v3.0", [dict(stem="d", usable=1), dict(stem="gone")])):
+        d = tmp_path / name / "maps3d"
+        (d / "csv").mkdir(parents=True)
+        for r in rows:
+            if r["stem"] != "gone":
+                (d / "csv" / f"{r['stem']}.csv").write_text("x\n")
+        (d / "report.json").write_text(json.dumps(dict(rows=rows)))
+        (d / "pitch.json").write_text(json.dumps(dict(pitch_short_mm=2.0)))
+        sets.append(tmp_path / name)
+    src = tmp_path / "src"
+    collect(sets, src)
+    m = {r["stem"]: r for r in csv.DictReader(open(src / "manifest.csv"))}
+    assert {k: (r["status"], r["set"]) for k, r in m.items()} == {"a": ("ok", "GridPages_v2.0"), "b": ("unusable", "GridPages_v2.0"), "c": ("ok", "GridPages_v2.0"), "d": ("ok", "GridPages_v3.0")}
+    assert sorted(f.stem for f in (src / "csv").glob("*.csv")) == ["a", "c", "d"]

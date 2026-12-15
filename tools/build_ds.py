@@ -6,7 +6,7 @@ shards, one Kaggle dataset per SHARDS_PER_DS shards (~25 GB), each uploaded (in 
                                           --maps: every page on a real 3D map (prep.realmaps output, maps taken in turn from a seeded shuffle)
   python tools/build_ds.py build [--limit N] [--public] [--no-upload]
 
-WORK = <UVTM>/uv_ds_100k_3.2.0 (DS_WORK overrides). Samples are shuffled over the whole plan (seeded), shard k = SHARD samples of that order, dataset i
+WORK = <UVTM>/uv_ds_<N>k_<VERSION> (DS_WORK overrides). Samples are shuffled over the whole plan (seeded), shard k = SHARD samples of that order, dataset i
 = SHARDS_PER_DS shards. A shard is one s<k>.npz (an uncompressed zip, read whole): ids int32 (n,) plan index | cut uint8 (n,) | w (concatenated PNGs of `warped`), woff
 int64 (n + 1) | g (concatenated zlib of the byte-shuffled float32 grid2d + grid3d (5, 360, 256)), goff int64 (n + 1) | meta (jsonl, one render
 metadata row per sample).
@@ -35,9 +35,11 @@ from dspages.render.generate import make_sample  # noqa: E402
 PRESET, SEED = "full", 0
 SHARD, SHARDS_PER_DS = 1001, 20  # ~1.7 GB a shard (one file; 1001: 100 shards for 100K pages), 5 datasets of 20 shards, ~34 GB each (Kaggle: at most 50 top-level files)
 HOLDOUT = 2  # the last shards (val / test) also hold `flat`, which the evaluation reads
-DS_NAME, WORKERS = "pavel9860/uv-ds-100k-3-2-0", 12
-WORK = Path(os.environ.get("DS_WORK") or Path(UVTM) / "uv_ds_100k_3.2.0")
-SQL = """select s.path, s.page, s.lang, s.type, p.fill, p.pic, p.wx, p.wy, p.ww, p.wh from selection s
+N, VERSION, WORKERS = 150_000, "3.3.0", 12  # samples of the dataset (the selection's first N pages the manifest keeps)
+DS_NAME = f"pavel9860/uv-ds-{N // 1000}k-{VERSION.replace('.', '-')}"
+WORK = Path(os.environ.get("DS_WORK") or Path(UVTM) / f"uv_ds_{N // 1000}k_{VERSION}")
+TABLE = "selection_v33"  # manifest.sqlite table of the layout selection (dspages.ingest.select pick --table)
+SQL = f"""select s.path, s.page, s.lang, s.type, p.fill, p.pic, p.wx, p.wy, p.ww, p.wh from {TABLE} s
          join scan_pct p on p.hash = s.h and p.page = s.page where p.fill is not null and p.wx is not null group by s.path, s.page order by s.pick"""
 
 
@@ -64,25 +66,23 @@ def record(r):
 
 
 DAMAGE = (("light", 0.0), ("medium", 0.0), ("", 0.5), ("", 1.0))  # light / medium crumple (deep level), light / medium water (cockle scale)
+VARIANTS = tuple((f, h, u) for u in (False, True) for h in (False, True) for f in (False, True))  # (flip, half turn, upside down: Z max - Z)
 
 
-VARIANTS = ((False, False), (True, False), (False, True), (True, True))  # (flip, half turn): as it is, mirrored, rot180, both
-
-
-def real_maps(specs, maps, n, flat):
-    """n pages of the plan (closed sheets, seeded) on the real maps of `maps` (prep.realmaps --plain output): every map in each of
-    the VARIANTS once (spec variant, applied at render), then the rest on the `flat` sources of least crumple (sources.jsonl hf_mm)
-    with DAMAGE added (spec damage: deep level, water scale), every damage on each source in turn, a random variant each."""
+def real_maps(specs, maps, damaged, flat):
+    """Pages of the plan (closed sheets, seeded) on the real maps of `maps` (prep.realmaps --plain output): every map in each of
+    the 8 VARIANTS (spec variant, applied at render), then `damaged` pages on the `flat` sources of least crumple (sources.jsonl
+    hf_mm): each in each variant with each DAMAGE on top (spec damage: deep level, water scale), a seeded `damaged` of them."""
     rows = [json.loads(r) for r in (maps / "maps.jsonl").read_text().splitlines()]
     src = {r["source"]: r for r in rows}
     flat_ids = [src[s["source"]]["id"] for s in sorted((json.loads(r) for r in (maps / "sources.jsonl").read_text().splitlines()), key=lambda r: r["hf_mm"])[:flat]]
     rng = np.random.default_rng(SEED)
-    todo = [(r["id"], v, None) for r in rows for v in VARIANTS]
-    todo = [todo[k] for k in rng.permutation(len(todo))]
-    for k in range(max(0, n - len(todo))):
-        todo.append((flat_ids[k // len(DAMAGE) % len(flat_ids)], VARIANTS[int(rng.integers(4))], DAMAGE[k % len(DAMAGE)]))
+    plain = [(r["id"], v, None) for r in rows for v in VARIANTS]
+    dmg = [(m, v, d) for m in flat_ids for v in VARIANTS for d in DAMAGE]
+    todo = plain + [dmg[k] for k in np.sort(rng.permutation(len(dmg))[:damaged])]
     closed = [s for s in specs if s["combo"][0] != "open"]
-    for s, (m, v, dmg) in zip([closed[j] for j in rng.permutation(len(closed))], todo[:n]):
+    assert len(todo) <= len(closed), f"{len(todo)} real-map pages, {len(closed)} closed sheets"
+    for s, (m, v, dmg) in zip([closed[j] for j in rng.permutation(len(closed))], todo):
         s["map"], s["variant"] = m, list(v)
         if dmg:
             s["damage"] = list(dmg)
@@ -90,20 +90,20 @@ def real_maps(specs, maps, n, flat):
 
 def cmd_manifest(a):
     c = sqlite3.connect(f"file:{Paths().layouts}/info/manifest.sqlite?mode=ro", uri=True)
-    n_sel = c.execute(f"select count(distinct path || page) from selection").fetchone()[0]
-    rows = c.execute(SQL).fetchall()
+    n_sel = c.execute(f"select count(distinct path || page) from {TABLE}").fetchone()[0]
+    rows = c.execute(SQL).fetchall()[: int(N * 1.05)]  # the manifest rejects a few: N kept of them
     gone = [r for r in rows if not os.path.exists(Paths().layouts + "/" + r[0])]  # moved to archive/rejected_distorted since the selection
     rows = [r for r in rows if r not in gone]
     with ProcessPoolExecutor(WORKERS) as ex:
         recs = list(ex.map(record, rows, chunksize=16))
-    man = [m for m in recs if m["kind"] != "rejected"]
+    man = [m for m in recs if m["kind"] != "rejected"][:N]
     rej = Counter(m["reason"] for m in recs if m["kind"] == "rejected")
     WORK.mkdir(parents=True, exist_ok=True)
     cli._write_lines(WORK / "manifest.jsonl", man)
     specs = plan(get_preset(PRESET), len(man), SEED, man)
     (WORK / "maps.txt").unlink(missing_ok=True)
     if a.maps:
-        real_maps(specs, Path(a.maps), a.real, a.flat)
+        real_maps(specs, Path(a.maps), a.damaged, a.flat)
         (WORK / "maps.txt").write_text(str(Path(a.maps).resolve()))
     cli._write_lines(WORK / "plan.jsonl", specs)
     print(f"selection {n_sel} pages, manifest {len(man)} ({sum(e['rotate90'] > 0 for e in man)} landscape turned; rejected {dict(rej)}; no scan_pct or duplicate: {n_sel - len(recs) - len(gone)}, file gone: {len(gone)}), plan {len(specs)} -> {WORK}", flush=True)
@@ -237,8 +237,8 @@ if __name__ == "__main__":
     sub = ap.add_subparsers(dest="cmd", required=True)
     m = sub.add_parser("manifest")
     m.add_argument("--maps", help="prep.realmaps output dir: --real pages on its real 3D maps")
-    m.add_argument("--real", type=int, default=30_000, help="pages on real maps (each map once, the rest damaged flat maps)")
-    m.add_argument("--flat", type=int, default=2500, help="least crumpled sources that take the damaged pages")
+    m.add_argument("--damaged", type=int, default=30_000, help="pages on damaged real maps (besides every map in every variant)")
+    m.add_argument("--flat", type=int, default=1000, help="least crumpled sources that take the damaged pages")
     m.set_defaults(f=cmd_manifest)
     b = sub.add_parser("build")
     b.add_argument("--limit", type=int, default=0)

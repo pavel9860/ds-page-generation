@@ -77,6 +77,18 @@ def test_the_plan_names_the_map_and_cli_uses_it(setup, tmp_path):
     assert "eye" not in synth and synth["X"].shape == tuple(P.geometry.mesh[::-1])
 
 
+def test_page_on_an_upside_down_damaged_real_map(setup, tmp_path):
+    """build_ds V3.3 specs: variant (flip, half, upside) and damage on top, through cli._geometry to a rendered page."""
+    P, man, specs, maps = setup
+    rows = [dict(specs[0], map="m0000_00", variant=[True, True, True], damage=["light", 0.5])]
+    (tmp_path / "plan.jsonl").write_text(json.dumps(rows[0]) + "\n")
+    cli._init("full", str(tmp_path), 0, str(Path(man[0]["source_path"]).parent / "manifest_pages.jsonl"), maps=str(maps))
+    surf = cli._geometry(0, False)
+    assert "eye" in surf and surf["eye"] is None and np.isfinite(surf["Z"]).all() and surf["Z"].max() > 1.0
+    o = _page_on(P, man, specs[0], surf)
+    assert np.isfinite(o["grid3d"]).all() and o["mask"].mean() > 0.2
+
+
 def test_same_seed_same_page(setup):
     P, man, specs, maps = setup
     for surf in (_real(P, specs[0], maps), _synthetic(P, specs[0])):

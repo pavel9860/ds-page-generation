@@ -10,7 +10,7 @@ train / val / test is made by group.
 Variants (sample): flip, half turn, crop with a turn of 5-15 deg or a slide of 5-15 %, a 1.5x zoom for the water-damaged
 pages; the crop is cut at (256, 360) nodes again (the cropped page is the whole sheet: the surface is scaled up with it).
 
-python -m dspages.prep.realmaps [--src DIR] [--out DIR] [--total 10000] [--workers 6] [--plain] [--preview]
+python -m dspages.prep.realmaps [--src DIR] [--sets SET ...] [--out DIR] [--total 10000] [--workers 6] [--plain] [--preview]
 
 OUT/maps/m<source>_<variant>.npz  grid3d (3, 360, 256) float32: X, Y, Z [mm]; eye (3): the photo's camera in that frame   (source numbers are shuffled: no category or shot time)
 OUT/maps.jsonl                    id, source, group, split, aug (flip, half, mode, theta, scale, centre)
@@ -43,6 +43,7 @@ PITCH, PADR, PADC = 2.00699, 5, 4  # printed pitch along the long side [mm] (the
 
 SRC = Path(f"{UVTM}/GridPages/3d_maps")
 OUT = Path(f"{UVTM}/GridPages/maps3d_256x360")
+MAX_STEP = 0.03  # a base grid with a step this far off its nominal length is no source
 ROT_DEG, SLIDE, ZOOM = (5.0, 15.0), (0.05, 0.15), (1.4, 1.6)
 RARE = ("Book_v1.1.0", "Book_water1.1.0")  # few sources: they get the most variants
 ZOOMED = ("Book_water1.1.0",)
@@ -72,19 +73,23 @@ def crumple(G, sigma_mm=10.0):
     return float((G[..., 2] - ndimage.gaussian_filter(G[..., 2], sigma_mm / step)).std())
 
 
-def surface(path, sheet_mm, flip=False, half=False):
+def surface(path, sheet_mm, flip=False, half=False, upside=False):
     """A written map (OUT/maps/<id>.npz) as the generator's surface (geometry.surface.make_surface's keys): X, Y, Z on
     the page grid, u, v [mm] the sheet's coordinates of its nodes, eye the photo's camera. flip: mirrored, half: turned half a
-    circle (as sample's aug; the grid keeps its equal steps)."""
+    circle (as sample's aug; the grid keeps its equal steps), upside: relief upside down (Z -> Z max - Z; the photo's camera
+    is then under the table: none, the renderer draws one)."""
     m = np.load(path)
     (X, Y, Z), eye = m["grid3d"], m["eye"]
-    if flip or half:
+    if flip or half or upside:
         G, eye = np.moveaxis(m["grid3d"], 0, -1).astype(np.float64), eye.astype(np.float64)
         if flip:
             G, eye = (G * np.array([-1.0, 1.0, 1.0]))[:, ::-1], eye * np.array([-1.0, 1.0, 1.0])
         if half:
             G = G[::-1, ::-1]
+        if upside:
+            G[..., 2] = G[..., 2].max() - G[..., 2]
         G, eye = frame(G, eye=eye)
+        eye = None if upside else eye
         X, Y, Z = (G[..., k].astype(np.float32) for k in range(3))
     u, v = np.linspace(0, sheet_mm[0], X.shape[1]), np.linspace(0, sheet_mm[1], X.shape[0])
     return dict(X=X, Y=Y, Z=Z, u=u, v=v, W=np.stack([X, Y, Z]), Wu=u, Wv=v, eye=eye)
@@ -412,6 +417,39 @@ def preview(out, rows, n=48):
     )
 
 
+def collect(sets, src):
+    """SRC/manifest.csv over the 3D maps of the GridPages sets (<set>/maps3d: csv, report.json rows, pitch.json): stem, set,
+    status (ok: usable, else unusable), pitch_col_mm and the solve's metrics; SRC/csv/<stem>.csv hard links of the usable maps.
+    A report row without `usable` was solved before the slip check, from a slip-free index: usable."""
+    out = src / "csv"
+    out.mkdir(parents=True, exist_ok=True)
+    rows = []
+    for root in sets:
+        rep = json.loads((root / "maps3d" / "report.json").read_text())
+        pitch = json.loads((root / "maps3d" / "pitch.json").read_text())["pitch_short_mm"]
+        for r in rep["rows"]:
+            f = root / "maps3d" / "csv" / f"{r['stem']}.csv"
+            if f.exists():
+                ok = r.get("usable", 1) == 1
+                rows.append(dict(stem=r["stem"], set=root.name, status="ok" if ok else "unusable", pitch_col_mm=pitch,
+                                 worst_step=r.get("worst_step", ""), off_px=r.get("off_px", ""), stress=r.get("stress", ""), path=str(f)))
+    stems = [r["stem"] for r in rows]
+    assert len(set(stems)) == len(stems), "a stem in two sets"
+    keep = {r["stem"] for r in rows if r["status"] == "ok"}
+    for f in out.glob("*.csv"):
+        f.unlink()
+    for r in rows:
+        if r["stem"] in keep:
+            os.link(r.pop("path"), out / f"{r['stem']}.csv")
+        else:
+            r.pop("path")
+    with open(src / "manifest.csv", "w", newline="") as fh:
+        w = csv.DictWriter(fh, list(rows[0]))
+        w.writeheader()
+        w.writerows(sorted(rows, key=lambda r: r["stem"]))
+    print(f"{len(rows)} maps of {[s.name for s in sets]}: {len(keep)} usable -> {src}", flush=True)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--src", default=str(SRC))
@@ -422,6 +460,7 @@ def main():
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--plain", action="store_true", help="one unaugmented map per source")
     ap.add_argument("--preview", action="store_true")
+    ap.add_argument("--sets", nargs="+", help="GridPages set roots: their maps3d maps -> SRC (collect) first")
     a = ap.parse_args()
     out, rng = Path(a.out), np.random.default_rng(a.seed)
     for d in ("maps", "sources"):
@@ -429,10 +468,15 @@ def main():
     idx = Path(a.src) / "index_stats.csv"
     if idx.exists():
         items = sorted((a.src, r["category"], r["stem"], PITCH) for r in csv.DictReader(open(idx)))
-    else:  # one folder of maps (SRC/csv/<stem>.csv), the stems of the manifest.csv rows with status ok
+    else:  # one folder of maps (SRC/csv/<stem>.csv), the stems of the manifest.csv rows with status ok (--sets: written first)
+        if a.sets:
+            collect([Path(d) for d in a.sets], Path(a.src))
         items = sorted((a.src, ".", r["stem"], float(r.get("pitch_col_mm") or PITCH)) for r in csv.DictReader(open(Path(a.src) / "manifest.csv")) if r["status"] == "ok")
     with ProcessPoolExecutor(a.workers) as ex:
         res = list(ex.map(prepare, items, chunksize=8))
+    bad = [r["stem"] for r, _ in res if r["step_err"][0] > MAX_STEP]  # checked before any augment: the paper does not stretch
+    res = [x for x in res if x[0]["step_err"][0] <= MAX_STEP]
+    print(f"{len(bad)} sources with a step over {MAX_STEP:.0%} off dropped: {bad[:20]}", flush=True)
     res = [res[k] for k in rng.permutation(len(res))]  # source numbers carry no category or time
     grp = groups([G for _, G in res])
     split = split_groups(grp, rng)
