@@ -211,9 +211,20 @@ def test_landscape_page_turned_onto_the_portrait_sheet():
         return img
 
     for (w, h), scan, turned in (((560, 400), False, True), ((560, 400), True, True), ((400, 560), True, False), ((400, 500), True, False)):
-        r = _page_record(page(w, h), "x.png", 0, "en", "sheet_music", scan, 4.0)  # 4 page px per img px: not too small
+        r = _page_record(page(w, h), "x.png", 0, "en", "sheet_music", scan, (4 * w, 4 * h))  # 4 page px per img px
         assert r["kind"] == "raster" and (r["rotate90"] != 0) == turned
         x, y, ww, wh = r["window"]
         assert ww < wh and r["used_w"] < r["used_h"]  # upright on the portrait sheet either way
-        if scan:  # a scan's sheet is its page, no margin: nothing blank beyond it
-            assert y == 0 and x >= 0 and x + ww <= r["used_w"] + 0.5 and wh <= r["used_h"] + 0.5
+        assert {r["used_w"], r["used_h"]} == {4 * w, 4 * h}  # the page's own size, not rebuilt from the reduced render
+        if scan:  # a scan's sheet is its page at full width from the top, never zoomed up: paper below a short page
+            assert y == 0 and ww == max(r["used_w"], 1024) and abs(x + ww / 2 - r["used_w"] / 2) < 0.5 and wh == ww * 1440 / 1024
+
+
+def test_page_size_is_the_files_not_the_reduced_render():
+    """A 1024 x 1447 scan checked on a 566-px-wide render: its size is the file's (no rounding loss)."""
+    from dspages.prep.manifest import _page_record
+
+    img = np.full((800, 566, 3), 255, np.uint8)
+    img[100:700:20, 50:500] = 0
+    r = _page_record(img, "x.jpg", 0, "en", "text", True, (1024, 1447))
+    assert r["kind"] == "raster" and (r["used_w"], r["used_h"]) == (1024, 1447)

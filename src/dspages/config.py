@@ -383,8 +383,6 @@ class LayoutCfg:
     book_pages_max: int = 100  # and at most this
     tries_per_page: int = 3  # pages checked per page taken
     doc_share: float = 0.02
-    min_content_area: float = 0.01  # content box of a raster page: share of the page, at least
-    max_blank_margin: float = 0.50  # and blank margin share, at most
     check_px: int = 800  # longest side of the render the raster checks run on
     script_mix: tuple = (("latin", 0.4), ("unknown", 0.12), ("cyrillic", 0.18), ("cjk", 0.12), ("other", 0.18))
     scripts: dict = field(

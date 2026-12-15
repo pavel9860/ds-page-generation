@@ -14,7 +14,7 @@ python -m dspages.prep.realmaps [--src DIR] [--sets SET ...] [--out DIR] [--tota
 
 OUT/maps/m<source>_<variant>.npz  grid3d (3, 360, 256) float32: X, Y, Z [mm]; eye (3): the photo's camera in that frame   (source numbers are shuffled: no category or shot time)
 OUT/maps.jsonl                    id, source, group, split, aug (flip, half, mode, theta, scale, centre)
-OUT/sources.jsonl                 source, group, split, variants, hf_mm (crumple), category, stem, qc; OUT/sources/s<source>.npz the unaugmented grid3d
+OUT/sources.jsonl                 source, group, split, variants, hf_mm (crumple), category, stem, qc
 OUT/qc.json                       checks of the written maps (files, leakage between splits, step uniformity)
 """
 
@@ -43,7 +43,6 @@ PITCH, PADR, PADC = 2.00699, 5, 4  # printed pitch along the long side [mm] (the
 
 SRC = Path(f"{UVTM}/GridPages/3d_maps")
 OUT = Path(f"{UVTM}/GridPages/maps3d_256x360")
-MAX_STEP = 0.03  # a base grid with a step this far off its nominal length is no source
 ROT_DEG, SLIDE, ZOOM = (5.0, 15.0), (0.05, 0.15), (1.4, 1.6)
 RARE = ("Book_v1.1.0", "Book_water1.1.0")  # few sources: they get the most variants
 ZOOMED = ("Book_water1.1.0",)
@@ -77,20 +76,20 @@ def surface(path, sheet_mm, flip=False, half=False, upside=False):
     """A written map (OUT/maps/<id>.npz) as the generator's surface (geometry.surface.make_surface's keys): X, Y, Z on
     the page grid, u, v [mm] the sheet's coordinates of its nodes, eye the photo's camera. flip: mirrored, half: turned half a
     circle (as sample's aug; the grid keeps its equal steps), upside: relief upside down (Z -> Z max - Z; the photo's camera
-    is then under the table: none, the renderer draws one)."""
+    is then under the table: none, the renderer draws one). Exact index and sign operations: the map is in the page frame
+    already, a mirror or a half turn keeps it there."""
     m = np.load(path)
-    (X, Y, Z), eye = m["grid3d"], m["eye"]
-    if flip or half or upside:
-        G, eye = np.moveaxis(m["grid3d"], 0, -1).astype(np.float64), eye.astype(np.float64)
-        if flip:
-            G, eye = (G * np.array([-1.0, 1.0, 1.0]))[:, ::-1], eye * np.array([-1.0, 1.0, 1.0])
-        if half:
-            G = G[::-1, ::-1]
-        if upside:
-            G[..., 2] = G[..., 2].max() - G[..., 2]
-        G, eye = frame(G, eye=eye)
-        eye = None if upside else eye
-        X, Y, Z = (G[..., k].astype(np.float32) for k in range(3))
+    G, eye = m["grid3d"], m["eye"].astype(np.float64)
+    top = G.reshape(3, -1).max(1)  # the frame's far corner: X, Y, Z >= 0, so a mirror is top - value
+    if flip:  # mirrored across: columns reversed, X mirrored
+        G, eye = G[:, :, ::-1], eye * [-1, 1, 1] + [top[0], 0, 0]
+        G = np.stack([top[0] - G[0], G[1], G[2]])
+    if half:  # turned half a circle in the page plane: rows and columns reversed, X and Y mirrored
+        G, eye = G[:, ::-1, ::-1], eye * [-1, -1, 1] + [top[0], top[1], 0]
+        G = np.stack([top[0] - G[0], top[1] - G[1], G[2]])
+    if upside:  # relief upside down; the photo's camera would be under the table
+        G, eye = np.stack([G[0], G[1], top[2] - G[2]]), None
+    X, Y, Z = (np.ascontiguousarray(G[k], np.float32) for k in range(3))
     u, v = np.linspace(0, sheet_mm[0], X.shape[1]), np.linspace(0, sheet_mm[1], X.shape[0])
     return dict(X=X, Y=Y, Z=Z, u=u, v=v, W=np.stack([X, Y, Z]), Wu=u, Wv=v, eye=eye)
 
@@ -248,6 +247,8 @@ def sample(G, aug, eye):
     (side of the crop / side of the page), centre (offsets as a share of the page, within the slack). The crop is the whole
     sheet again: the surface is scaled up with it and given equal steps. `eye`: the photo's camera in the base grid's frame,
     -> the grid and the camera in the frame of the variant."""
+    if not (aug["flip"] or aug["half"] or aug["theta"] or aug["scale"] < 1.0):  # the page itself: the base grid (prepare: uniform, framed)
+        return np.moveaxis(G, -1, 0).astype(np.float32), np.asarray(eye, np.float32)
     G = G.astype(np.float64)
     eye = np.asarray(eye, float)
     if aug["flip"]:
@@ -463,8 +464,7 @@ def main():
     ap.add_argument("--sets", nargs="+", help="GridPages set roots: their maps3d maps -> SRC (collect) first")
     a = ap.parse_args()
     out, rng = Path(a.out), np.random.default_rng(a.seed)
-    for d in ("maps", "sources"):
-        (out / d).mkdir(parents=True, exist_ok=True)
+    (out / "maps").mkdir(parents=True, exist_ok=True)
     idx = Path(a.src) / "index_stats.csv"
     if idx.exists():
         items = sorted((a.src, r["category"], r["stem"], PITCH) for r in csv.DictReader(open(idx)))
@@ -474,16 +474,12 @@ def main():
         items = sorted((a.src, ".", r["stem"], float(r.get("pitch_col_mm") or PITCH)) for r in csv.DictReader(open(Path(a.src) / "manifest.csv")) if r["status"] == "ok")
     with ProcessPoolExecutor(a.workers) as ex:
         res = list(ex.map(prepare, items, chunksize=8))
-    bad = [r["stem"] for r, _ in res if r["step_err"][0] > MAX_STEP]  # checked before any augment: the paper does not stretch
-    res = [x for x in res if x[0]["step_err"][0] <= MAX_STEP]
-    print(f"{len(bad)} sources with a step over {MAX_STEP:.0%} off dropped: {bad[:20]}", flush=True)
     res = [res[k] for k in rng.permutation(len(res))]  # source numbers carry no category or time
     grp = groups([G for _, G in res])
     split = split_groups(grp, rng)
     per = np.ones(len(res), int) if a.plain else allocate([r["category"] for r, _ in res], a.total, a.rare_cap, rng)
     jobs, maps, srcs = [], [], []
     for sid, ((r, G), g, sp, n) in enumerate(zip(res, grp, split, per)):
-        np.savez(out / "sources" / f"s{sid:04d}.npz", grid3d=np.moveaxis(G, -1, 0))
         srcs.append(dict(source=sid, group=int(g), split=sp, variants=int(n), hf_mm=crumple(G), **r))
         augs = (
             [dict(flip=False, half=False, mode="full", theta=0.0, scale=1.0, centre=[0.0, 0.0])]

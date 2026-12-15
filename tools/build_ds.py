@@ -44,10 +44,10 @@ SQL = f"""select s.path, s.page, s.lang, s.type, p.fill, p.pic, p.wx, p.wy, p.ww
 
 
 def record(r):
-    """Manifest entry of a selection row (path, page, lang, type, ...): the page rasterized at the check size (prep.manifest;
+    """Manifest entry of a selection row (path, page, lang, type, fill, pic, ...): the page rasterized at the check size (prep.manifest;
     a landscape page turned onto the portrait sheet there), its sheet window
-    placed on its own ink and picture masks (prep.manifest._page_record: fill and picture limits); a rejected record if none
-    meets them. scan_pct's window is not used: fillpic measures every page stretched to a 3:4 canvas, so on a page of another
+    placed on its own ink mask (prep.manifest._page_record; fill and pictures are the selection's, not checked again); never
+    rejected here (the page size is checked at selection). scan_pct's window is not used: fillpic measures every page stretched to a 3:4 canvas, so on a page of another
     aspect (a landscape page, a long web page) its window and fill are not the page's."""
     import pymupdf
     from dspages.prep.manifest import RASTER_ZOOM, _page_record, is_scan, read_image, render
@@ -55,14 +55,14 @@ def record(r):
     path = Paths().layouts + "/" + r[0]
     if path.lower().endswith(".pdf"):
         with pymupdf.open(path) as d:
-            (img, z), scan = render(d[r[1]]), is_scan(d[r[1]])
-        f = RASTER_ZOOM / z
+            page = d[r[1]]
+            img, scan, size = render(page)[0], is_scan(page), (page.rect.width * RASTER_ZOOM, page.rect.height * RASTER_ZOOM)
     else:
         got = read_image(path)
         if got is None:
             return dict(kind="rejected", reason="unreadable")
-        (img, f), scan = got, True
-    return _page_record(img, path, r[1], r[2], r[3], scan, f)
+        (img, size), scan = got, True
+    return _page_record(img, path, r[1], r[2], r[3], scan, size, fillpic=(r[4], r[5]))  # fill / pictures checked at selection
 
 
 DAMAGE = (("light", 0.0), ("medium", 0.0), ("", 0.5), ("", 1.0))  # light / medium crumple (deep level), light / medium water (cockle scale)
@@ -91,12 +91,12 @@ def real_maps(specs, maps, damaged, flat):
 def cmd_manifest(a):
     c = sqlite3.connect(f"file:{Paths().layouts}/info/manifest.sqlite?mode=ro", uri=True)
     n_sel = c.execute(f"select count(distinct path || page) from {TABLE}").fetchone()[0]
-    rows = c.execute(SQL).fetchall()[: int(N * 1.05)]  # the manifest rejects a few: N kept of them
+    rows = c.execute(SQL).fetchall()[: int(a.n * 1.05)]  # the manifest rejects a few: N kept of them
     gone = [r for r in rows if not os.path.exists(Paths().layouts + "/" + r[0])]  # moved to archive/rejected_distorted since the selection
     rows = [r for r in rows if r not in gone]
     with ProcessPoolExecutor(WORKERS) as ex:
         recs = list(ex.map(record, rows, chunksize=16))
-    man = [m for m in recs if m["kind"] != "rejected"][:N]
+    man = [m for m in recs if m["kind"] != "rejected"][: a.n]
     rej = Counter(m["reason"] for m in recs if m["kind"] == "rejected")
     WORK.mkdir(parents=True, exist_ok=True)
     cli._write_lines(WORK / "manifest.jsonl", man)
@@ -237,6 +237,7 @@ if __name__ == "__main__":
     sub = ap.add_subparsers(dest="cmd", required=True)
     m = sub.add_parser("manifest")
     m.add_argument("--maps", help="prep.realmaps output dir: --real pages on its real 3D maps")
+    m.add_argument("--n", type=int, default=N, help="pages (a quick probe: a few hundred)")
     m.add_argument("--damaged", type=int, default=30_000, help="pages on damaged real maps (besides every map in every variant)")
     m.add_argument("--flat", type=int, default=1000, help="least crumpled sources that take the damaged pages")
     m.set_defaults(f=cmd_manifest)

@@ -1,6 +1,6 @@
 """Layout selection: N real pages spread evenly over the 16-d page space, borders included (farthest-point sampling under caps).
 
-Scope: a page of the corpus (pdf/, jpg/), page fill > PAGE_FILL, pic < PIC, not warped, not a copy of another page (cleaned_trace: warped, warped_doc, dup), not a maps / blueprints / receipts file.
+Scope: a page of the corpus (pdf/, jpg/), an image at least MIN_PX on a side, page fill > PAGE_FILL, pic < PIC, not warped, not a copy of another page (cleaned_trace: warped, warped_doc, dup).
 Space: head trained on the page kind labels and on the hw class of the box counts (HEAD, in the data folder Layouts/info/select).
 Rules: at most CAPS pages per group; every language gets LANG_MIN pages first; a scan must be DIGITAL_BONUS x farther than a digital page to be taken before it.
 Result: table `selection` of manifest.sqlite (pick order, path, page, groups).
@@ -16,6 +16,7 @@ import argparse
 import json
 import sqlite3
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -30,8 +31,8 @@ HEAD = INFO / "select" / "head.pt"  # data (trained weights), not code
 LABELS = INFO.parents[1] / "Labels" / "labelset"
 EMB = INFO / "emb_out"
 MANIFEST = INFO / "manifest.sqlite"
+MIN_PX = (1024, 1440)  # an image page: short side or long side at least (the sheet, 1024 x 1440)
 PAGE_FILL, PIC, DIGITAL_BONUS = 0.6, 0.3, 1.6  # as the manifest check (config min_fill, max_image)
-OUT_TYPES = ("maps", "blueprints", "receipts")
 CORPUS_DIRS = ("pdf/", "jpg/")  # the corpus; archive/ (extra_pictures, distorted, _part.pdf ...) is not part of it
 N = 100_000  # pages of the selection; the caps below are for 200 000 and scale with it
 CAPS = {"scan": 20_000, "generated": 10_000, "hw": 20_000, "filled": 20_000}
@@ -60,6 +61,18 @@ def page_fill(s):
     return s.fill * ox * oy
 
 
+def big_enough(path):
+    """An image of at least MIN_PX (short, long) on either side, portrait or landscape."""
+    from PIL import Image
+
+    try:
+        with Image.open(path) as im:
+            short, long = sorted(im.size)
+    except Exception:
+        return False
+    return short >= MIN_PX[0] or long >= MIN_PX[1]
+
+
 def pages():
     """Every embedded page in embedding order: row, doc, page, path, h, type, lang, scan, generated, hw class, in scope."""
     ids = np.load(EMB / "ids.npy")
@@ -84,9 +97,13 @@ def pages():
     whole = set(bad.h[bad.verdict == "warped_doc"])
     warped = set(zip(bad.h[bad.verdict != "warped_doc"], bad.page[bad.verdict != "warped_doc"].fillna(-1).astype(int)))  # a warped page, a copy of another page (dup)
     P["warped"] = P.h.isin(whole).to_numpy() | np.array([k in warped for k in zip(P.h, P.page)])
-    P["scope"] = (page_fill(P) > PAGE_FILL) & (P.pic < PIC) & ~P.warped & ~P.type.isin(OUT_TYPES) & P.path.str.startswith(CORPUS_DIRS)
+    P["scope"] = (page_fill(P) > PAGE_FILL) & (P.pic < PIC) & ~P.warped & P.path.str.startswith(CORPUS_DIRS)
     here = {p: (INFO.parent / p).exists() for p in P.path[P.scope].unique()}  # moved to archive/ since the embedding
     P["scope"] &= P.path.map(here).fillna(False).astype(bool)
+    img = [p for p in P.path[P.scope].unique() if not p.lower().endswith(".pdf")]
+    with ThreadPoolExecutor(16) as ex:  # image headers only
+        big = dict(zip(img, ex.map(lambda p: big_enough(INFO.parent / p), img)))
+    P["scope"] &= P.path.map(big).fillna(True).astype(bool)  # a PDF page is rendered at any size
     S = P[P.scope].assign(jpg=~P.path.str.lower().str.endswith(".pdf")).sort_values(["jpg", "row"])
     P["scope"] = P.index.isin(S.index[~S.duplicated(["h", "page"])])  # a page once: its pdf, not a jpg render of it
     return P

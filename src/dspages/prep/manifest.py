@@ -67,50 +67,54 @@ def render(page):
 
 
 def read_image(path):
-    """RGB image file reduced to the check size -> (img, f page px per img px), or None if unreadable."""
-    img = cv2.imread(path, cv2.IMREAD_COLOR)
-    if img is None:
+    """RGB image file decoded reduced (1/2, 1/4, 1/8: no larger than needed for check_px) -> (img, (W, H) of the file), or
+    None if unreadable."""
+    from PIL import Image
+
+    try:
+        with Image.open(path) as im:
+            size = im.size
+    except Exception:
         return None
-    f = max(1.0, max(img.shape[:2]) / _LAYOUT.check_px)
-    img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
-    return (cv2.resize(img, None, fx=1 / f, fy=1 / f, interpolation=cv2.INTER_AREA) if f > 1 else img), f
+    k = next((k for k in (8, 4, 2) if max(size) / k >= _LAYOUT.check_px), 1)
+    img = cv2.imread(path, {8: cv2.IMREAD_REDUCED_COLOR_8, 4: cv2.IMREAD_REDUCED_COLOR_4, 2: cv2.IMREAD_REDUCED_COLOR_2, 1: cv2.IMREAD_COLOR}[k])
+    return None if img is None else (cv2.cvtColor(img, cv2.COLOR_BGR2RGB), size)
 
 
 def _reject(path, pi, language, reason, **kw):
     return dict(kind="rejected", source_path=path, page_index=pi, language=language, reason=reason, **kw)
 
 
-def _page_record(img, path, pi, language, category, scan, f=1.0):
+def _page_record(img, path, pi, language, category, scan, size, fillpic=None):
     """Manifest record of a rasterized page (RASTER_ZOOM for PDFs), or a rejected record naming the first failed
-    check: rotation (a landscape page turned onto the portrait sheet), content box, size and fill of a sheet window (cropped or padded with margins),
+    check: rotation (a landscape page turned onto the portrait sheet), fill of a sheet window (cropped or padded with margins),
     pictures (the detector runs only on pages that passed the rest). An accepted scan's skew angle is then
-    estimated and stored (raster_page replays rotation and deskew). img (RGB) may be a reduced render: f page px per
-    img px; sizes are stored in page px."""
+    estimated and stored (raster_page replays rotation and deskew). img (RGB): a reduced render of the page, size (W, H):
+    the page in page px (an image's own pixels, a PDF page at RASTER_ZOOM); sizes are stored in page px. fillpic: (fill, picture share) the page was selected by: no fill / picture check."""
     c = _LAYOUT
     pw, ph = c.page_px
     gray = cv2.cvtColor(img, cv2.COLOR_RGB2GRAY)
     rot = 0
     if gray.shape[1] > gray.shape[0]:  # a landscape page onto the portrait sheet: the way that sets a scan's text upright
         rot = (detect_rotation(gray) if scan else 0) or 90  # if it is sideways, else clockwise (the document sideways)
+    W, H = size
     if rot:
-        img, gray = rotate90(img, rot), rotate90(gray, rot)
+        img, gray, W, H = rotate90(img, rot), rotate90(gray, rot), H, W
+    f = W / gray.shape[1]  # page px per img px
     mask, s = content_mask(gray)
     b = bbox(mask)
-    if b is None or not _bbox_keep(b, *mask.shape):
-        return _reject(path, pi, language, "content box")
+    if b is None:  # no ink: the whole page
+        b = (0, mask.shape[0] - 1, 0, mask.shape[1] - 1)  # (y0, y1, x0, x1)
     s /= f
     box = _box(b, s)
     cap = c.max_zoom if path.lower().endswith(".pdf") else 1.0
-    if scan:  # the sheet is the page as scanned, no margin: the full page cut to the sheet's aspect, centred at the top
-        W, H = gray.shape[1] * f, gray.shape[0] * f
-        w = min(W, H * pw / ph)
+    if scan:  # the sheet is the page as scanned at its full width (at least the sheet's: never zoomed up), from the top; a page
+        w = max(W, pw)  # longer than the sheet's aspect is cut at the bottom, a shorter one has paper below it
         win, cut = ((W - w) / 2, 0.0, w, w * ph / pw), 1.0
     else:  # digital-born: the content box with margins drawn around it, cut at the bottom if too tall
         win, cut = place_window(np.random.default_rng(_seed(f"{path}:{pi}")), box, pw / ph, c.margin_frac, pw / cap)
-    if win[2] * cap < pw:  # the window, at the zoom cap, under the sheet's width
-        return _reject(path, pi, language, "too small")
     kept = (*box[:3], min(box[3], win[1] + win[3] * cut - box[1]))  # the content on the sheet: what the checks measure
-    fill, share, reason = _page_check(img, mask, s, kept, category)
+    fill, share, reason = (*fillpic, None) if fillpic else _page_check(img, mask, s, kept, category)
     if reason:
         return _reject(path, pi, language, reason, fill=round(fill, 3), picture_share=round(share, 3))
     angle = estimate_deskew_angle(gray) if scan else 0.0
@@ -122,8 +126,8 @@ def _page_record(img, path, pi, language, category, scan, f=1.0):
         kind="raster",
         rotate90=rot,
         deskew_deg=round(angle, 2) if needs_deskew(angle) else 0.0,
-        used_h=round(gray.shape[0] * f),
-        used_w=round(gray.shape[1] * f),
+        used_h=round(H),
+        used_w=round(W),
         window=[round(v, 1) for v in win],
         cut=round(cut, 4),
         margin=round(_margin(box, win), 4),
@@ -150,15 +154,6 @@ def _box(b, s):
     """(x0, y0, w, h) in page px of a mask bbox (y0, y1, x0, x1) at scale s."""
     y0, y1, x0, x1 = (v / s for v in b)
     return x0, y0, x1 - x0 + 1 / s, y1 - y0 + 1 / s
-
-
-def _bbox_keep(b, h, w):
-    y0, y1, x0, x1 = b
-    return (
-        (y1 - y0 + 1) * (x1 - x0 + 1) >= _LAYOUT.min_content_area * h * w
-        and 1 - (y1 - y0 + 1) / h <= _LAYOUT.max_blank_margin
-        and 1 - (x1 - x0 + 1) / w <= _LAYOUT.max_blank_margin
-    )
 
 
 def _page_check(img, mask, s, kept, category):
@@ -230,7 +225,7 @@ def _job_pdf(args):
                     body_pt=round(body, 1),
                 )
             else:
-                rec = _page_record(img, path, pi, language, category, is_scan(page), RASTER_ZOOM / z)
+                rec = _page_record(img, path, pi, language, category, is_scan(page), (page.rect.width * RASTER_ZOOM, page.rect.height * RASTER_ZOOM))
             recs.append(rec)
             n += rec["kind"] != "rejected"
             if n == cap:
