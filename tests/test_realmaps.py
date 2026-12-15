@@ -1,6 +1,6 @@
 import numpy as np
 
-from dspages.prep.realmaps import MESH, SHEET, draw_aug, sample, step_error
+from dspages.prep.realmaps import MESH, SHEET, draw_aug, frame, sample, step_error
 
 
 def _page():
@@ -115,3 +115,18 @@ def test_a_window_cut_at_scale_098_is_zoomed_to_the_sheet(tmp_path):
         d = np.diff(G[180, :6], axis=0)  # the first steps of the middle row, at the sheet's edge
         bend[stem] = np.degrees(np.arccos(np.clip((d[0] @ d[-1]) / np.linalg.norm(d[0]) / np.linalg.norm(d[-1]), -1, 1)))
     assert bend["cut"] > 2.5 * bend["full"], bend  # measured 0.99 against 0.32 deg (the spline rounds the margin's start)
+
+
+def test_frame_levels_a_tilted_page_rigidly():
+    """a bent page turned 25 deg and lifted: frame() puts its mean normal along Z, the lowest point at Z = 0, distances kept"""
+    G = _page()
+    a = np.radians(25)
+    R = np.array([[1, 0, 0], [0, np.cos(a), -np.sin(a)], [0, np.sin(a), np.cos(a)]])
+    P = G @ R.T + [30, -40, 70]
+    Q = frame(P)
+    n = np.cross(Q[2:, 1:-1] - Q[:-2, 1:-1], Q[1:-1, 2:] - Q[1:-1, :-2]).sum((0, 1))
+    assert np.degrees(np.arccos(n[2] / np.linalg.norm(n))) < 1e-6
+    assert abs(Q[..., 2].min()) < 1e-9 and Q[..., :2].min() > -1e-9
+    i, j = np.random.default_rng(0).integers(0, G.shape[0] * G.shape[1], (2, 200))
+    d = lambda A: np.linalg.norm(A.reshape(-1, 3)[i] - A.reshape(-1, 3)[j], axis=1)
+    assert np.allclose(d(Q), d(G), atol=1e-6)

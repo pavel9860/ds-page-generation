@@ -485,7 +485,7 @@ class CameraCfg:
     max_offset: float = 0.3  # camera's horizontal offset from the page centre / page size
     side_offset: float = 0.5  # the offset allowed when no view within max_offset sees all the page
     shift: float = 0.3  # page centre offset, fraction of the free space
-    max_tilt_deg: float = 20.0  # view direction to the table normal
+    max_tilt_deg: float = 12.0  # view direction to the table normal
     incidence_deg: float = 70.0  # max view angle to the surface normal, anywhere on the page
     view_dirs: int = 256  # view directions spread evenly over the tilts the offsets allow
     view_step: int = 4  # the views are worked out on every 4th node of the page grid

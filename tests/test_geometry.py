@@ -85,13 +85,21 @@ def _conds(P):
         )
 
 
+def _tilt_deg(X, Y, Z):
+    """angle of a page grid's mean normal (mean cross of its row and column directions, as realmaps.frame) to Z"""
+    P = np.stack([X, Y, Z], -1)
+    n = np.cross(P[2:, 1:-1] - P[:-2, 1:-1], P[1:-1, 2:] - P[1:-1, :-2]).sum((0, 1))  # as realmaps.frame: inner nodes, central steps
+    return float(np.degrees(np.arccos(abs(n[2]) / np.linalg.norm(n))))
+
+
 @pytest.mark.parametrize("i", range(13))
 def test_surface_isometric_on_table(full_small, i):
     cond = list(_conds(full_small))[i]
     s = make_surface(np.random.default_rng(i), full_small.geometry, full_small.paper, cond)
     X, Y, Z = s["X"], s["Y"], s["Z"]
     assert np.isfinite(X).all() and np.isfinite(Y).all() and np.isfinite(Z).all()
-    assert Z.min() >= -0.02
+    assert Z.min() >= -0.02 and Z.min() < 0.02  # the lowest point on the table
+    assert _tilt_deg(X, Y, Z) < 0.1  # levelled as the real maps (realmaps.frame): the mean normal along Z
     assert s["box_strain"] <= (0.005 if cond["deep"] else 0.001)
     w, h = full_small.geometry.sheet_mm
     rows = [np.stack([X[k], Y[k], Z[k]], -1) for k in (0, -1)]

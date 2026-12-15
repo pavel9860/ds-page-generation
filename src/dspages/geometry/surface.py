@@ -228,7 +228,7 @@ def replay_surface(state, g: GeometryCfg, paper, cond, strips, sag):
 
 def make_page(rng, g: GeometryCfg, paper, cond, strips=None, sag=None):
     """-> dict with the page grid X, Y, Z [mm] (rows down the sheet, columns across; face up, right-handed: Y points
-    up the sheet) and what made it: scenes at both ends, paper, conditions, crease lines, max membrane strain of the
+    up the sheet; levelled by prep.realmaps.frame: Z along the page's mean normal, the lowest point at Z = 0) and what made it: scenes at both ends, paper, conditions, crease lines, max membrane strain of the
     laid-out box, the solved strips (s, x, z) in solve order and the sag at the shell nodes (None: no sag). strips, sag:
     those of a page of the same rng state, not solved again."""
     solved = [] if strips is None else list(strips)
@@ -302,7 +302,9 @@ def make_page(rng, g: GeometryCfg, paper, cond, strips=None, sag=None):
     z = np.maximum(z, 0.0)
     X, Y = _swap((x - p0) * cb - (qn - g0) * sn, (x - p0) * sn + (qn - g0) * cb, cond["along_long"])
     S = _relief(rng, np.stack([X, sh - Y, z], -1), g, cond, hmap, axes, u, v)
-    W = 1e3 * np.moveaxis(S, -1, 0)
+    from ..prep.realmaps import frame
+
+    W = 1e3 * np.moveaxis(frame(S), -1, 0)  # levelled as the real maps: Z along the page's mean normal, lowest point on the table
     work = dict(W=W, Wu=1e3 * u, Wv=1e3 * v)
     X, Y, Z = W[:, ::ws, ::ws]
     u, v = u[::ws], v[::ws]

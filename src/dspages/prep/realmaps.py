@@ -95,10 +95,11 @@ def frame(P, camera=None, eye=None):
     columns, Y up, rows going down; shifted to X, Y, Z >= 0. With `camera` (a point), the columns are reversed first when the
     page is seen from behind. `eye` (a point of the same space) is carried along: returned as the second value."""
 
-    def axes(P):
-        du, dv = np.gradient(P, axis=1), np.gradient(P, axis=0)
-        n = np.cross(dv, du).mean((0, 1))
-        return n / np.linalg.norm(n), du.mean((0, 1))
+    def axes(P):  # the summed cross of the row and column steps (inner nodes, central) from one 3 x 3 product: cross is bilinear
+        du, dv = (P[1:-1, 2:] - P[1:-1, :-2]).reshape(-1, 3), (P[2:, 1:-1] - P[:-2, 1:-1]).reshape(-1, 3)
+        M = dv.T @ du
+        n = np.array([M[1, 2] - M[2, 1], M[2, 0] - M[0, 2], M[0, 1] - M[1, 0]])
+        return n / np.linalg.norm(n), du.mean(0)
 
     n, du = axes(P)
     if camera is not None and n @ (camera - P.mean((0, 1))) < 0:
@@ -106,11 +107,14 @@ def frame(P, camera=None, eye=None):
         n, du = axes(P)
     ex = du - (du @ n) * n
     ex /= np.linalg.norm(ex)
-    B = np.stack([ex, np.cross(n, ex), n], 1)
-    Q = (P - P.mean((0, 1))) @ B
+    B = np.stack([ex, np.cross(n, ex), n])  # rows: the new X, Y, Z axes
+    Qt = B @ P.reshape(-1, 3).T  # (3, nodes): turned; the shift to X, Y, Z >= 0 takes the translation
+    o = Qt.min(1)
+    Qt -= o[:, None]
+    Q = np.moveaxis(Qt.reshape(3, *P.shape[:2]), 0, -1)
     if eye is not None:
-        return Q - Q.min((0, 1)), (eye - P.mean((0, 1))) @ B - Q.min((0, 1))
-    return Q - Q.min((0, 1))
+        return Q, B @ eye - o
+    return Q
 
 
 def _arc(Q):
