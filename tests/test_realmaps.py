@@ -172,3 +172,19 @@ def test_collect_takes_every_solved_map(tmp_path):
     assert {k: (r["status"], r["set"], r["missing"]) for k, r in m.items()} == {
         "a": ("ok", "GridPages_v2.0", "0"), "b": ("ok", "GridPages_v2.0", "100"), "c": ("ok", "GridPages_v2.0", "99"), "d": ("ok", "GridPages_v3.0", "3")}
     assert sorted(f.stem for f in (src / "csv").glob("*.csv")) == ["a", "b", "c", "d"]
+
+
+def test_extend_puts_the_margins_straight_on():
+    """extend: the nodes outside the filled stretch continue its end steps in straight lines, the stretch kept"""
+    from dspages.prep.realmaps import TANGENT, extend
+
+    rng = np.random.default_rng(0)
+    B = rng.normal(size=(4, 20, 3))
+    inner = B[:, 5:15].copy()
+    out = extend(B.copy(), 1, 5, 10)
+    lo = (inner[:, TANGENT] - inner[:, 0]) / TANGENT
+    hi = (inner[:, -1] - inner[:, -1 - TANGENT]) / TANGENT
+    assert np.allclose(out[:, 5:15], inner)
+    assert np.allclose(out[:, :5], inner[:, :1] - np.arange(5, 0, -1)[None, :, None] * lo[:, None])
+    assert np.allclose(out[:, 15:], inner[:, -1:] + np.arange(1, 6)[None, :, None] * hi[:, None])
+    assert np.allclose(np.swapaxes(extend(np.swapaxes(B.copy(), 0, 1), 0, 5, 10), 0, 1), out)

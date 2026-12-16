@@ -24,7 +24,7 @@ from scipy.spatial import cKDTree
 
 from data import dihedral  # nn_cross_detection/src/train/data.py, next to this file on Kaggle
 from dspages import cli
-from dspages.conditions import _bend_cdf, _canonical, _exact, _water, factors, geometry_cond, sample_preset
+from dspages.conditions import _bend_cdf, _canonical, _exact, _water_pages, factors, geometry_cond, sample_preset
 from dspages.config import get_preset
 from dspages.geometry.surface import make_surface, surface
 from dspages.prep import realmaps
@@ -61,7 +61,7 @@ def make_plan(P, n, seed):
             s["gsm"] = float(rng.uniform(*P.paper.open_gsm))
         s["entry"] = 0
         specs.append(s)
-    _water(P.geometry.water, specs, seed)
+    _water_pages(P.geometry.water, specs, seed)
     return specs
 
 

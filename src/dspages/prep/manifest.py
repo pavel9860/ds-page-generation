@@ -246,7 +246,7 @@ def _job_image(args):
 BOOKS = "books"
 
 
-def _water(total, sizes):
+def _shares(total, sizes):
     """Equal shares of total between the keys of sizes, a key with less than its share giving the rest to the others."""
     out = {}
     for i, (k, size) in enumerate(sorted(sizes.items(), key=lambda kv: kv[1])):
@@ -275,8 +275,8 @@ def _allocate(tree, need):
     batch = []
     for g, langs in tree.items():
         by_lang = {l: sum(_pages(fs) for fs in topics.values()) for l, topics in langs.items()}
-        for l, n in _water(need[g], by_lang).items():
-            for t, m in _water(n, {t: _pages(fs) for t, fs in langs[l].items()}).items():
+        for l, n in _shares(need[g], by_lang).items():
+            for t, m in _shares(n, {t: _pages(fs) for t, fs in langs[l].items()}).items():
                 batch += _take(langs[l][t], m)
     return batch
 

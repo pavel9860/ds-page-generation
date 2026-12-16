@@ -99,10 +99,9 @@ def extend(B, axis, n_lo, n):
     B = B if axis == 1 else B.transpose(1, 0, 2)
     a, b = n_lo, n_lo + n
     lo, hi = (B[:, a + TANGENT] - B[:, a]) / TANGENT, (B[:, b - 1] - B[:, b - 1 - TANGENT]) / TANGENT
-    for k in range(1, n_lo + 1):
-        B[:, a - k] = B[:, a] - k * lo
-    for k in range(B.shape[1] - b):
-        B[:, b + k] = B[:, b - 1] + (k + 1) * hi
+    k = np.arange(1, max(n_lo, B.shape[1] - b) + 1)[None, :, None]
+    B[:, :a] = (B[:, a, None] - k[:, :n_lo] * lo[:, None])[:, ::-1]
+    B[:, b:] = B[:, b - 1, None] + k[:, : B.shape[1] - b] * hi[:, None]
     return B if axis == 1 else B.transpose(1, 0, 2)
 
 
