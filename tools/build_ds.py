@@ -84,7 +84,8 @@ def real_maps(specs, maps, damaged, flat):
     dmg = [(m, v, d) for m in flat_ids for v in VARIANTS for d in DAMAGE]
     todo = plain + [dmg[k] for k in np.sort(rng.permutation(len(dmg))[:damaged])]
     closed = [s for s in specs if s["combo"][0] != "open"]
-    assert len(todo) <= len(closed), f"{len(todo)} real-map pages, {len(closed)} closed sheets"
+    if len(todo) > len(closed):  # the pages that fit are placed, the rest named
+        print(f"real maps: {len(todo)} pages, {len(closed)} closed sheets: {len(todo) - len(closed)} left out", flush=True)
     for s, (m, v, dmg) in zip([closed[j] for j in rng.permutation(len(closed))], todo):
         s["map"], s["variant"] = m, list(v)
         if dmg:

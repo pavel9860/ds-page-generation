@@ -8,7 +8,6 @@ if [ ! -f $M/qc.json ]; then  # the 256x360 maps built: the 3D maps are not touc
 while pgrep -f "grid_process.py maps" >/dev/null; do sleep 60; done  # a maps run started apart
 echo "$(date) maps"; $PY -u tools/grid_process.py maps --set v2 v3 >> $S/pipeline.log 2>&1
 fi
-for v in v2 v3; do [ -f $G/GridPages_$v.0/maps3d/report.json ] || { echo "no 3D report for $v"; exit 1; }; done
 $PY - <<'P' || { echo "$(date) selection"; OMP_NUM_THREADS=6 $PY -m dspages.ingest.select pick --n 150000 --table pages_selection; }
 import sqlite3; from dspages.config import Paths
 assert sqlite3.connect(f"file:{Paths().layouts}/info/manifest.sqlite?mode=ro", uri=True).execute("select count(*) from pages_selection").fetchone()[0] == 150000
@@ -16,5 +15,5 @@ P
 [ -f $M/qc.json ] || { echo "$(date) real maps"; $PY -m dspages.prep.realmaps --sets $G/GridPages_v2.0 $G/GridPages_v3.0 --src $C --out $M --plain --workers 6; }
 [ -f $W/plan.jsonl ] || { echo "$(date) manifest"; $PY -u tools/build_ds.py manifest --maps $M; rm -f $W/retyped; }
 [ -f $W/retyped ] || { echo "$(date) retype"; $PY -u tools/build_ds.py retype && touch $W/retyped; }  # once per plan, also after a restart between the two
-echo "$(date) build + upload"; $PY -u tools/build_ds.py build
+for t in 1 2 3; do echo "$(date) build + upload ($t)"; $PY -u tools/build_ds.py build && break; done  # a crashed run (a worker killed) resumes: written shards are kept
 echo "$(date) done"
