@@ -79,7 +79,7 @@ def test_elongation_along_height():
 
 
 def test_surface_with_water(full_small):
-    """Added energy on the coarse test grid: Z resampled to the band tables' pitch reaches the drawn page's bands."""
+    """Added energy: Z at the band tables' pitch reaches the drawn page's bands (the wet sheet within max_strain, not dried)."""
     import cv2
 
     from dspages.geometry.surface import make_surface
@@ -87,9 +87,12 @@ def test_surface_with_water(full_small):
     cond = dict(
         combo=("book", 0, False, False), two=False, along_long=False, bend_dir=0.0, gsm=80.0, shallow=False, deep=""
     )
-    g, p = full_small.geometry, full_small.paper
+    from dataclasses import replace
+
+    g, p = replace(full_small.geometry, mesh=(256, 360)), full_small.paper  # the page mesh: the coarse test mesh cannot lay cockling flat
     dry = make_surface(np.random.default_rng(0), g, p, cond)
     wet = make_surface(np.random.default_rng(0), g, p, dict(cond, water=1.0))
+    assert wet["box_strain"] <= g.max_strain
     b0, b1 = (cockle.bands(cv2.resize(s["Z"].astype(float), (256, 360))).std((1, 2)) for s in (dry, wet))
     assert np.all(b1[2:] > b0[2:]), (b0, b1)
     assert np.isfinite(wet["Z"]).all() and wet["Z"].min() >= 0

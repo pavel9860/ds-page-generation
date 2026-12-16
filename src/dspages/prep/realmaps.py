@@ -3,9 +3,9 @@ for the generator: X, Y, Z [mm] on the (256, 360) page grid, the whole sheet, in
 the sheet, X across, Y up, Z toward the viewer, table at Z = 0, sheet 210 x 297 mm).
 
 Source (prepare): every detected node of the CSV lattice is kept; missing nodes are put between them (linear, straight on
-past the border, and on past the lattice (extend). Only the shape is taken from it: `net` lays the (256, 360) mesh on it with
-every row and column step exactly the sheet's (a Chebyshev net from the middle out; a stretched patch of the 3D solve is not
-passed on), in the page frame. Sources whose shapes match (shots of one page) form a group; the split into
+past the border, and on past the lattice (extend). `net` puts the (256, 360) mesh on it, each node at its own point of the
+paper, then gives it the sheet's lengths (geometry.surface.fit: rows, columns and diagonals together; a stretched patch of the
+3D solve is not passed on), in the page frame. Sources whose shapes match (shots of one page) form a group; the split into
 train / val / test is made by group.
 Variants (sample): flip, half turn, crop with a turn of 5-15 deg or a slide of 5-15 %, a 1.5x zoom for the water-damaged
 pages; the crop gets its own mesh (`net`; the cropped page is the whole sheet: the surface is scaled up with it).
@@ -34,13 +34,15 @@ from scipy.interpolate import LinearNDInterpolator
 from scipy.spatial import cKDTree
 
 from ..config import UVTM
-from ..geometry.surface import _arc, _walk, even, frame, surface  # noqa: F401  (the 256 x 360 map as a surface: geometry, shared with generation)
+from ..geometry.surface import fit, frame, surface  # noqa: F401  (the 256 x 360 map as a surface: geometry, shared with generation)
 from .config import DUP_MM, MESH, SHEET, SPLIT  # noqa: F401
 
 LATTICE = (144, 100)  # crossings of the printed page on the photos; any other shape is a window cut from it (build_maps.py rect: scale 0.98 is 141 x 98)
+MAX_MISSING = 100  # a map with this many lattice dots missed or more is no source
 TANGENT = 8  # steps the margin's direction is taken over (extend)
 PITCH, PAD = 2.00699, 12  # printed pitch along the long side [mm] (the maps' unit); nodes added past the lattice on each side (the mesh reaches past it)
 STEP = (SHEET[0] / (MESH[0] - 1), SHEET[1] / (MESH[1] - 1))  # mesh steps [mm]: across, down
+FIT = (10, 200)  # fit's iterations on the mesh and its coarse mesh: more than a generated page takes (measured shapes stretch more; built once)
 
 SRC = Path(f"{UVTM}/GridPages/3d_maps")
 OUT = Path(f"{UVTM}/GridPages/maps3d_256x360")
@@ -105,102 +107,26 @@ def extend(B, axis, n_lo, n):
     return B if axis == 1 else B.transpose(1, 0, 2)
 
 
-def _line(C, q0, e, u):
-    """Parameter points of surface C (spline coefficients (3, R, C), index units) along the parameter line q0 + t e at signed
-    distances u [surface units] from q0, both ways: each a straight step of its own length from the one before it (dense
-    polyline, 32 samples per index step, then the chords corrected)."""
-    T = float(np.abs(u).max()) / max(float(np.linalg.norm(_at(C, (q0 + e)[None])[0] - _at(C, q0[None])[0])), 1e-9) + 4.0
-    t = np.linspace(-T, T, int(32 * T) + 1)
-    S = _at(C, q0 + t[:, None] * e)
-    a = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(S, axis=0), axis=1))]
-    a -= np.interp(0.0, t, a)
-    v = np.asarray(u, float).copy()
-    for _ in range(6):  # arc lengths moved until each chord from the node nearer q0 (q0 itself first) is exactly its step
-        for side in (v > 0, v < 0):
-            o = np.argsort(np.abs(u[side]))
-            ui, vi = u[side][o], v[side][o]
-            Pi = _at(C, q0 + np.interp(vi, a, t)[:, None] * e)
-            chord = np.linalg.norm(np.diff(np.vstack([_at(C, q0[None]), Pi]), axis=0), axis=1)
-            want = np.abs(np.diff(np.r_[0.0, ui]))
-            vi = vi + np.sign(ui) * np.cumsum(want - chord)
-            v[np.flatnonzero(side)[o]] = vi
-    return q0 + np.interp(v, a, t)[:, None] * e
-
-
-def _at(C, q, d=None):
-    """Surface points (n, 3) of spline coefficients C (3, R, C) at parameter points q (n, 2) [row, col index]; d: + d (n, 2)."""
-    q = q if d is None else q + d
-    return np.stack([ndimage.map_coordinates(c, q.T, order=3, mode="nearest", prefilter=False) for c in C], 1)
-
-
-def net(S, q0, e, h, shape=MESH[::-1], its=8):
-    """Mesh of `shape` (rows, cols) nodes on surface S (R, C, 3) with every row step h[0] and every column step h[1] exactly (a
-    Chebyshev net: the sheet laid on the shape without stretch). S only gives the shape (cubic spline over its node indices); the
-    mesh is centred at parameter point q0 (row, col), its rows along parameter direction e (unit, (row, col)), its columns
-    across. The middle column and row are walked out along their parameter lines, the rest filled from them outward: each node
-    at h[0] from its neighbour in its row and h[1] from its neighbour in its column (Newton, all nodes of a diagonal at once).
-    -> (rows, cols, 3)."""
-    C = np.stack([ndimage.spline_filter(S[..., k], order=3, mode="nearest") for k in range(3)])
+def net(S, q0, dq, e=(0.0, 1.0), shape=MESH[::-1]):
+    """Mesh of `shape` (rows, cols) nodes on surface S (R, C, 3) [mm], given the sheet's steps (fit): node (r, c) starts at S's own
+    point at parameter q0 + (c - mid) dq[0] e + (r - mid) dq[1] f (row, col index units; e unit, the mesh rows along it, f across
+    it down the rows), so each node keeps its point of the paper; fit then spreads what the measured shape cannot keep of the
+    sheet's lengths over the rows, columns and diagonals together. -> (rows, cols, 3)."""
     R, W = shape
     e = np.asarray(e, float) / np.linalg.norm(e)
-    f = np.array([e[1], -e[0]]) if e[1] >= 0 else np.array([-e[1], e[0]])  # across e, pointing down the rows
+    f = np.array([e[1], -e[0]]) if e[1] >= 0 else np.array([-e[1], e[0]])
     f = f if f[0] >= 0 else -f
-    i0, j0 = R // 2, W // 2
-    mid = _line(C, np.asarray(q0, float), f, np.array([(i0 - (R - 1) / 2) * h[1]]))[0]  # row i0 on the virtual middle column
-    Q = np.full((R, W, 2), np.nan)
-    Q[i0] = _line(C, _line(C, mid, e, np.array([(j0 - (W - 1) / 2) * h[0]]))[0], e, (np.arange(W) - j0) * h[0])
-    Q[:, j0] = _line(C, Q[i0, j0], f, (np.arange(R) - i0) * h[1])
-    I, J = np.meshgrid(np.arange(R), np.arange(W), indexing="ij")
-    di, dj = np.sign(I - i0), np.sign(J - j0)
-    D = np.abs(I - i0) + np.abs(J - j0)
-    D[(di == 0) | (dj == 0)] = 0
-    h2 = np.array(h, float) ** 2
-    o = np.argsort(D, axis=None, kind="stable")
-    cuts = np.searchsorted(D.ravel()[o], np.arange(2, int(D.max()) + 2))
-    for d0, d1 in zip(cuts[:-1], cuts[1:]):  # the nodes of one diagonal (distance from the middle row and column) at once
-        i, j = np.unravel_index(o[d0:d1], D.shape)
-        a, b = Q[i, j - dj[i, j]], Q[i - di[i, j], j]  # row neighbour, column neighbour (done: nearer the middle)
-        q = a + b - Q[i - di[i, j], j - dj[i, j]]
-        A, B = _at(C, a), _at(C, b)
-        res = lambda P: np.stack([((P - A) ** 2).sum(1) - h2[0], ((P - B) ** 2).sum(1) - h2[1]], 1)
-        P = _at(C, q)
-        g = res(P)
-        for _ in range(its):
-            if np.abs(g).max() < 1e-10:
-                break
-            n = len(q)
-            Dq = _at(C, np.concatenate([q + [1e-4, 0.0], q + [0.0, 1e-4]]))  # both derivatives from one evaluation
-            Su, Sv = (Dq[:n] - P) / 1e-4, (Dq[n:] - P) / 1e-4
-            ra, rb = P - A, P - B
-            M = 2 * np.stack([np.stack([(ra * Su).sum(1), (ra * Sv).sum(1)], 1), np.stack([(rb * Su).sum(1), (rb * Sv).sum(1)], 1)], 1)
-            det = M[:, 0, 0] * M[:, 1, 1] - M[:, 0, 1] * M[:, 1, 0]
-            ok = np.abs(det) > 1e-12
-            step = np.zeros_like(q)
-            step[ok] = np.stack([M[ok, 1, 1] * g[ok, 0] - M[ok, 0, 1] * g[ok, 1], M[ok, 0, 0] * g[ok, 1] - M[ok, 1, 0] * g[ok, 0]], 1) / det[ok, None]
-            step = np.clip(step, -0.5, 0.5)
-            lam = np.ones(len(q))
-            for _ in range(6):  # a step that does not lower the residual is halved
-                qn = q - lam[:, None] * step
-                Pn = _at(C, qn)
-                gn = res(Pn)
-                worse = np.abs(gn).sum(1) > np.abs(g).sum(1)
-                if not worse.any():
-                    break
-                lam[worse] *= 0.5
-            better = ~worse
-            q[better], P[better], g[better] = qn[better], Pn[better], gn[better]
-        Q[i, j] = q
-    return _at(C, Q.reshape(-1, 2)).reshape(R, W, 3)
+    Q = np.asarray(q0, float) + ((np.arange(W) - (W - 1) / 2) * dq[0])[None, :, None] * e + ((np.arange(R) - (R - 1) / 2) * dq[1])[:, None, None] * f
+    X = np.stack([ndimage.map_coordinates(S[..., k], Q.transpose(2, 0, 1), order=3, mode="nearest") for k in range(3)], -1)
+    return fit(X, STEP, *FIT)
 
 
 def step_error(G):
-    """Largest and 99th percentile |step / nominal step - 1| of the (360, 256) grid G, rows and columns."""
-    e = np.concatenate(
-        [
-            (np.linalg.norm(np.diff(G, axis=1), axis=-1) / (SHEET[0] / (MESH[0] - 1)) - 1).ravel(),
-            (np.linalg.norm(np.diff(G, axis=0), axis=-1) / (SHEET[1] / (MESH[1] - 1)) - 1).ravel(),
-        ]
-    )
+    """Largest and 99th percentile |step / its length on the sheet - 1| of the (360, 256) grid G: rows, columns and diagonals."""
+    L = lambda a: np.linalg.norm(a, axis=-1)
+    d = np.hypot(*STEP)
+    e = np.concatenate([(L(np.diff(G, axis=1)) / STEP[0] - 1).ravel(), (L(np.diff(G, axis=0)) / STEP[1] - 1).ravel(),
+                        (L(G[1:, 1:] - G[:-1, :-1]) / d - 1).ravel(), (L(G[1:, :-1] - G[:-1, 1:]) / d - 1).ravel()])
     return float(np.abs(e).max()), float(np.percentile(np.abs(e), 99))
 
 
@@ -219,17 +145,30 @@ def prepare(args):
     extend(B, 0, PAD, H)
     # a window cut at a missing corner or edge (build_maps.py): the part of the page the photo holds is the whole sheet, zoomed
     k = 1.0 if (H, W) == LATTICE else 1.02 * max(SHEET[0] / ((W - 1) * pitch_c), SHEET[1] / ((H - 1) * PITCH))  # the sheet 2 % inside it
-    G = net(B * k, (PAD + (H - 1) / 2, PAD + (W - 1) / 2), (0.0, 1.0), STEP)  # only the shape is taken: a mesh of equal steps on it
+    G = net(B * k, (PAD + (H - 1) / 2, PAD + (W - 1) / 2), (STEP[0] / (pitch_c * k), STEP[1] / (PITCH * k)))  # the lattice's own points
     G, eye = frame(G, eye=eye * k)
     return dict(
         category=cat, stem=stem, missing=float(1 - ok.mean()), step_err=step_error(G), relief_mm=float(G[..., 2].max()), eye=eye.tolist()
     ), G.astype(np.float32)
 
 
+def based(args):
+    """prepare() of one map, kept on disk (OUT/base/<stem>.npy, .json): -> (sources row, path of its grid). A map whose base is
+    newer than its CSV is not prepared again."""
+    out, item = args
+    src, cat, stem, _ = item
+    f, j = Path(out) / "base" / f"{stem}.npy", Path(out) / "base" / f"{stem}.json"
+    if not (j.exists() and j.stat().st_mtime > (Path(src) / cat / "csv" / f"{stem}.csv").stat().st_mtime):
+        r, G = prepare(item)
+        np.save(f, G)
+        j.write_text(json.dumps(r))
+    return json.loads(j.read_text()), str(f)
+
+
 def sample(G, aug, eye):
     """(3, 360, 256) float32 page grid of base grid G (360, 256, 3) [mm] under `aug`: flip, half (turn), theta [deg], scale
     (side of the crop / side of the page), centre (offsets as a share of the page, within the slack). The crop is the whole
-    sheet again: the surface is scaled up with it and given equal steps. `eye`: the photo's camera in the base grid's frame,
+    sheet again: the surface is scaled up with it and given the sheet's lengths (net). `eye`: the photo's camera in the base grid's frame,
     -> the grid and the camera in the frame of the variant."""
     if not (aug["flip"] or aug["half"] or aug["theta"] or aug["scale"] < 1.0):  # the page itself: the base grid (prepare: uniform, framed)
         return np.moveaxis(G, -1, 0).astype(np.float32), np.asarray(eye, np.float32)
@@ -242,9 +181,9 @@ def sample(G, aug, eye):
     G, eye = frame(G, eye=eye)
     R, C = G.shape[:2]
     t, s = np.radians(aug["theta"]), aug["scale"]
-    if s < 1.0 or t:  # the crop, scaled up to the sheet, gets its own mesh of equal steps on the shape
+    if s < 1.0 or t:  # the crop, scaled up to the sheet, gets its own mesh on the shape
         q0 = ((R - 1) / 2 + aug["centre"][1] * (R - 1), (C - 1) / 2 + aug["centre"][0] * (C - 1))
-        G, eye = frame(net(G / s, q0, (np.sin(t), np.cos(t)), STEP), eye=eye / s)
+        G, eye = frame(net(G / s, q0, (s, s), (np.sin(t), np.cos(t))), eye=eye / s)
     return np.moveaxis(G, -1, 0).astype(np.float32), eye
 
 
@@ -319,7 +258,7 @@ def groups(grids, mm=DUP_MM):
 
 def write(args):
     out, sid, k, aug, G, eye = args
-    grid, eye = sample(G, aug, eye)
+    grid, eye = sample(np.load(G), aug, eye)
     np.savez(out / "maps" / f"m{sid:04d}_{k:02d}.npz", grid3d=grid, eye=eye)
 
 
@@ -400,19 +339,20 @@ def preview(out, rows, n=48):
 
 def collect(sets, src):
     """SRC/manifest.csv over the 3D maps of the GridPages sets (<set>/maps3d: csv, report.json rows, pitch.json): stem, set,
-    status (ok: usable, else unusable), pitch_col_mm and the solve's metrics; SRC/csv/<stem>.csv hard links of the usable maps.
-    A report row without `usable` was solved before the slip check, from a slip-free index: usable."""
+    status (ok: fewer than MAX_MISSING lattice dots missed, maps_raw/maps.csv), pitch_col_mm and the solve's metrics; SRC/csv/<stem>.csv
+    hard links of the ok maps."""
     out = src / "csv"
     out.mkdir(parents=True, exist_ok=True)
     rows = []
     for root in sets:
         rep = json.loads((root / "maps3d" / "report.json").read_text())
         pitch = json.loads((root / "maps3d" / "pitch.json").read_text())["pitch_short_mm"]
+        missing = {m["stem"]: int(m["missing"] or 0) for m in csv.DictReader(open(root / "maps_raw" / "maps.csv"))}
         for r in rep["rows"]:
             f = root / "maps3d" / "csv" / f"{r['stem']}.csv"
             if f.exists():
-                ok = r.get("usable", 1) == 1
-                rows.append(dict(stem=r["stem"], set=root.name, status="ok" if ok else "unusable", pitch_col_mm=pitch,
+                ok = missing.get(r["stem"], MAX_MISSING) < MAX_MISSING  # the mesh takes only the shape: the solve's stretch is not passed on
+                rows.append(dict(stem=r["stem"], set=root.name, status="ok" if ok else "missing", missing=missing.get(r["stem"], ""), pitch_col_mm=pitch,
                                  worst_step=r.get("worst_step", ""), off_px=r.get("off_px", ""), stress=r.get("stress", ""), path=str(f)))
     stems = [r["stem"] for r in rows]
     assert len(set(stems)) == len(stems), "a stem in two sets"
@@ -428,7 +368,7 @@ def collect(sets, src):
         w = csv.DictWriter(fh, list(rows[0]))
         w.writeheader()
         w.writerows(sorted(rows, key=lambda r: r["stem"]))
-    print(f"{len(rows)} maps of {[s.name for s in sets]}: {len(keep)} usable -> {src}", flush=True)
+    print(f"{len(rows)} maps of {[s.name for s in sets]}: {len(keep)} with fewer than {MAX_MISSING} dots missed -> {src}", flush=True)
 
 
 def main():
@@ -445,6 +385,7 @@ def main():
     a = ap.parse_args()
     out, rng = Path(a.out), np.random.default_rng(a.seed)
     (out / "maps").mkdir(parents=True, exist_ok=True)
+    (out / "base").mkdir(exist_ok=True)
     idx = Path(a.src) / "index_stats.csv"
     if idx.exists():
         items = sorted((a.src, r["category"], r["stem"], PITCH) for r in csv.DictReader(open(idx)))
@@ -453,18 +394,22 @@ def main():
             collect([Path(d) for d in a.sets], Path(a.src))
         items = sorted((a.src, ".", r["stem"], float(r.get("pitch_col_mm") or PITCH)) for r in csv.DictReader(open(Path(a.src) / "manifest.csv")) if r["status"] == "ok")
     with ProcessPoolExecutor(a.workers) as ex:
-        res = list(ex.map(prepare, items, chunksize=8))
+        res = []
+        for r in ex.map(based, [(out, it) for it in items], chunksize=8):
+            res.append(r)
+            print(f"\r{len(res)} / {len(items)} prepared", end="", flush=True) if len(res) % 100 == 0 else None
+    print(flush=True)
     res = [res[k] for k in rng.permutation(len(res))]  # source numbers carry no category or time
-    grp = groups([G for _, G in res])
+    grp = groups([np.load(G, mmap_mode="r") for _, G in res])
     split = split_groups(grp, rng)
     per = np.ones(len(res), int) if a.plain else allocate([r["category"] for r, _ in res], a.total, a.rare_cap, rng)
     jobs, maps, srcs = [], [], []
     for sid, ((r, G), g, sp, n) in enumerate(zip(res, grp, split, per)):
-        srcs.append(dict(source=sid, group=int(g), split=sp, variants=int(n), hf_mm=crumple(G), **r))
+        srcs.append(dict(source=sid, group=int(g), split=sp, variants=int(n), hf_mm=crumple(np.load(G, mmap_mode="r")), **r))
         augs = (
             [dict(flip=False, half=False, mode="full", theta=0.0, scale=1.0, centre=[0.0, 0.0])]
             if a.plain
-            else variants(rng, r["category"], int(n), *G.shape[:2])
+            else variants(rng, r["category"], int(n), *np.load(G, mmap_mode="r").shape[:2])
         )
         for k, aug in enumerate(augs):
             jobs.append((out, sid, k, aug, G, r["eye"]))

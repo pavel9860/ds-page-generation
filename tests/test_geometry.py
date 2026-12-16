@@ -101,7 +101,7 @@ def test_surface_isometric_on_table(full_small, i):
     assert np.isfinite(X).all() and np.isfinite(Y).all() and np.isfinite(Z).all()
     assert Z.min() >= -0.02 and Z.min() < 0.02  # the lowest point on the table
     assert _tilt_deg(X, Y, Z) < 0.1  # levelled as the real maps (realmaps.frame): the mean normal along Z
-    assert s["box_strain"] <= (0.005 if cond["deep"] else 0.001)
+    assert s["box_strain"] <= full_small.geometry.max_strain  # what a curved sheet cannot keep, spread over its steps
     w, h = full_small.geometry.sheet_mm
     rows = [np.stack([X[k], Y[k], Z[k]], -1) for k in (0, -1)]
     cols = [np.stack([X[:, k], Y[:, k], Z[:, k]], -1) for k in (0, -1)]
@@ -152,18 +152,33 @@ def test_surface_independent_of_previous_runs(full_small):
 
 
 def test_creases_rise_along_normal_of_tilted_sheet():
-    from dspages.geometry.surface import _spaced
+    from dspages.geometry.surface import fit
 
     x, y = np.linspace(0, 0.2, 200), np.linspace(0, 0.2, 190)
     t = 0.6
     P = np.stack([np.meshgrid(x * np.cos(t), y)[0], np.meshgrid(x, y)[1], np.meshgrid(x * np.sin(t), y)[0]], -1)
     h = 0.002 * np.exp(-(((np.meshgrid(x, y)[0] - 0.1) / 0.005) ** 2))
     n = np.cross(np.gradient(P, axis=1), np.gradient(P, axis=0))
-    Q = P + h[..., None] * n / np.linalg.norm(n, axis=-1, keepdims=True)
-    for _ in range(2):
-        Q = _spaced(_spaced(Q, x, 1), y, 0)
+    Q = fit(P + h[..., None] * n / np.linalg.norm(n, axis=-1, keepdims=True), (x[1], y[1]))
     assert abs(((Q - P) @ np.array([-np.sin(t), 0, np.cos(t)])).max() - 0.002) < 1e-4
-    assert np.allclose(np.linalg.norm(np.diff(Q, axis=1), axis=2), np.diff(x)[0], rtol=1e-3)
+    assert np.allclose(np.linalg.norm(np.diff(Q, axis=1), axis=2), np.diff(x)[0], rtol=2e-3)  # FIT_ITS: within 0.2 %
+    assert np.allclose(np.linalg.norm(Q[1:, 1:] - Q[:-1, :-1], axis=2), np.hypot(x[1], y[1]), rtol=2e-3)  # no shear
+
+
+def test_fit_spreads_what_a_curved_shape_cannot_keep():
+    """fit on a sphere cap (no flat sheet lies on it): rows, columns and diagonals share the stretch, no step taken exactly at the
+    others' cost (an equal-step net puts it all in the diagonals), and the nodes stay on the sphere."""
+    from dspages.geometry.surface import fit
+
+    R, h = 300.0, 1.0
+    a, b = np.meshgrid(np.arange(-90, 90) * h / R, np.arange(-64, 64) * h / R, indexing="ij")
+    S = R * np.stack([np.sin(b) * np.cos(a), np.sin(a), np.cos(a) * np.cos(b)], -1)  # rows along latitude: steps shrink off the equator
+    G = fit(S, (h, h))
+    L = lambda d: np.linalg.norm(d, axis=-1)
+    err = lambda G: [np.abs(e).max() for e in (L(np.diff(G, axis=1)) / h - 1, L(np.diff(G, axis=0)) / h - 1, L(G[1:, 1:] - G[:-1, :-1]) / np.hypot(h, h) - 1)]
+    before, after = err(S), err(G)
+    assert max(after) < 0.5 * max(before), (before, after)
+    assert np.abs(L(G) - R).max() < 0.05
 
 
 def test_spline_profile_respects_limits():

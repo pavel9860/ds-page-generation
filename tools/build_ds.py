@@ -240,6 +240,7 @@ def cmd_build(a):
                     print(f"shard {s}: sample {x[0]} failed, left out: {x[1]}", flush=True)
                 write_shard(path(s), [x for x in got if not isinstance(x[1], str)])
                 print(f"shard {s}: {len(got) - len(bad)} samples, {int(time.time() - t0)} s", flush=True)
+                del got, bad  # ~1.4 GB: freed before the next shard's samples are collected, not after
             if (s + 1) % SHARDS_PER_DS == 0 or s == n_sh - 1:
                 if k:
                     files = sorted(p for p in d.iterdir() if p.suffix == ".npz")

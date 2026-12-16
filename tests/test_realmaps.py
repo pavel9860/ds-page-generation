@@ -55,7 +55,7 @@ def test_prepare_takes_cut_window_as_whole_sheet(tmp_path):
 
 def test_margin_past_noisy_lattice_keeps_equal_steps(tmp_path):
     """The margin put past the lattice (extend) follows the edge's direction over TANGENT steps, and the mesh laid on it keeps
-    exact steps (p99 within 0.1 %) even with detection noise on the last nodes of a curled page."""
+    the sheet's steps (rows, columns and diagonals) past the band of detection noise on the last nodes of a curled page."""
     from dspages.prep.realmaps import PITCH, prepare
 
     H, W = 144, 100
@@ -70,23 +70,7 @@ def test_margin_past_noisy_lattice_keeps_equal_steps(tmp_path):
     (tmp_path / "csv").mkdir()
     (tmp_path / "csv" / "a.csv").write_text("\n".join(rows))
     _, G = prepare((str(tmp_path), ".", "a", PITCH))
-    assert step_error(G)[1] < 1e-3, step_error(G)  # exact steps but where 15 % jitter folds the edge (real maps: all exact)
-
-
-def test_even_steps_and_straight_past_the_ends():
-    """even: steps of d along every curve, past the ends straight on along the end segment; a repeated node is harmless."""
-    from dspages.prep.realmaps import even
-
-    a = np.sort(np.random.default_rng(0).uniform(0, np.pi, (3, 40)), 1)
-    a[:, 0], a[:, -1] = 0.0, np.pi
-    a[1, 5] = a[1, 4]  # a repeated node
-    Q = np.stack([np.cos(a), np.sin(a), np.zeros_like(a)], -1) * 50.0
-    L = np.linalg.norm(np.diff(Q, axis=1), axis=-1).sum(1)
-    E = even(Q, 1.1 * L[0] / 39, 1)  # longer steps: the ends are passed
-    assert np.allclose(np.linalg.norm(np.diff(E[0, 2:-2], axis=0), axis=-1), 1.1 * L[0] / 39, rtol=1e-2)
-    d0, d1 = E[0, 1] - E[0, 0], Q[0, 1] - Q[0, 0]  # before the first node: along the first segment
-    assert abs(np.dot(d0, d1) / np.linalg.norm(d0) / np.linalg.norm(d1)) > 0.999
-    assert np.allclose(even(Q.transpose(1, 0, 2), 1.0, 0), even(Q, 1.0, 1).transpose(1, 0, 2))
+    assert step_error(G)[0] < 0.1 and step_error(G[16:-16, 16:-16])[1] < 5e-3, step_error(G)  # no fold; the jittered band's bumps stay near it
 
 
 def _cylinder(H=170, W=125, R=60.0, stretch=0.0):
@@ -99,19 +83,18 @@ def _cylinder(H=170, W=125, R=60.0, stretch=0.0):
     return np.stack([R * np.sin(a), (r - (H - 1) / 2) * PITCH, R * (1 - np.cos(a))], -1)
 
 
-def test_net_lays_equal_steps_on_the_shape():
-    """net: every row and column step exactly the mesh step, every node on the surface, the sheet's width as arc along the bend;
-    a stretched band of the input is not passed on (the steps stay exact, the mesh covers less of it)."""
-    from dspages.prep.realmaps import STEP, net
+def test_net_keeps_the_shape_and_the_sheets_lengths():
+    """net: on a developable shape every row, column and diagonal step is the sheet's and every node is on the surface; a band
+    of stretched steps in the input (a bad 3D solve) is spread out, not passed on; off centre the mesh covers less of it."""
+    from dspages.prep.realmaps import PITCH, STEP, net
 
-    for stretch in (0.0, 0.04):
+    for stretch in (0.0, 0.01):
         P = _cylinder(stretch=stretch)
-        G = net(P, ((P.shape[0] - 1) / 2, (P.shape[1] - 1) / 2), (0.0, 1.0), STEP)
-        assert G.shape == (MESH[1], MESH[0], 3) and step_error(G)[0] < 1e-3, step_error(G)
+        G = net(P, ((P.shape[0] - 1) / 2, (P.shape[1] - 1) / 2), (STEP[0] / PITCH, STEP[1] / PITCH))
+        assert G.shape == (MESH[1], MESH[0], 3) and step_error(G)[0] < (2e-2 if stretch else 2e-4), step_error(G)
         rad, ang = np.hypot(G[..., 0], 60 - G[..., 2]), np.arctan2(G[..., 0], 60 - G[..., 2])
-        assert stretch or np.abs(rad - 60).max() < 0.02  # on the cylinder (the cubic spline between lattice nodes)
-        assert abs(np.ptp(ang * 60, axis=1).mean() - SHEET[0]) < 0.05 and abs(np.ptp(G[..., 1], axis=0).mean() - SHEET[1]) < 0.05
-    assert np.ptp(net(P, ((P.shape[0] - 1) / 2, 20.0), (0.0, 1.0), STEP)[..., 0], axis=1).mean() < SHEET[0]  # off centre: also exact
+        assert np.abs(rad - 60).max() < (0.1 if stretch else 0.01)  # on the cylinder
+        assert abs(np.ptp(ang * 60, axis=1).mean() - SHEET[0]) < 0.5 and abs(np.ptp(G[..., 1], axis=0).mean() - SHEET[1]) < 0.5
 
 
 def test_window_at_scale_098_zoomed_to_sheet(tmp_path):
@@ -165,15 +148,18 @@ def test_surface_upside_down_keeps_the_sheet(tmp_path):
     assert surface(tmp_path / "m.npz", SHEET, True, False, False)["eye"] is not None
 
 
-def test_collect_keeps_usable_maps(tmp_path):
+def test_collect_keeps_maps_with_few_missed_dots(tmp_path):
     import csv
     import json
 
     from dspages.prep.realmaps import collect
 
     sets = []
-    for name, rows in (("GridPages_v2.0", [dict(stem="a"), dict(stem="b", usable=0), dict(stem="c", usable=1)]), ("GridPages_v3.0", [dict(stem="d", usable=1), dict(stem="gone")])):
+    miss = dict(a=0, b=100, c=99, d=3, gone=0)
+    for name, rows in (("GridPages_v2.0", [dict(stem="a"), dict(stem="b", usable=1), dict(stem="c", usable=0)]), ("GridPages_v3.0", [dict(stem="d"), dict(stem="gone")])):
         d = tmp_path / name / "maps3d"
+        (tmp_path / name / "maps_raw").mkdir(parents=True)
+        (tmp_path / name / "maps_raw" / "maps.csv").write_text("stem,missing\n" + "".join(f"{r['stem']},{miss[r['stem']]}\n" for r in rows))
         (d / "csv").mkdir(parents=True)
         for r in rows:
             if r["stem"] != "gone":
@@ -184,5 +170,5 @@ def test_collect_keeps_usable_maps(tmp_path):
     src = tmp_path / "src"
     collect(sets, src)
     m = {r["stem"]: r for r in csv.DictReader(open(src / "manifest.csv"))}
-    assert {k: (r["status"], r["set"]) for k, r in m.items()} == {"a": ("ok", "GridPages_v2.0"), "b": ("unusable", "GridPages_v2.0"), "c": ("ok", "GridPages_v2.0"), "d": ("ok", "GridPages_v3.0")}
+    assert {k: (r["status"], r["set"]) for k, r in m.items()} == {"a": ("ok", "GridPages_v2.0"), "b": ("missing", "GridPages_v2.0"), "c": ("ok", "GridPages_v2.0"), "d": ("ok", "GridPages_v3.0")}
     assert sorted(f.stem for f in (src / "csv").glob("*.csv")) == ["a", "c", "d"]

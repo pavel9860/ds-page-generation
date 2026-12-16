@@ -220,7 +220,10 @@ def make_sample(rng, layout, surf, P: Preset):
         flat_scale=scale,
     )
     grid3d, cpix = _flat_nodes(surf, crop, cam)
-    grid2d = ((cpix - 0.5) / (np.array(px) - 1) * 2 - 1).T.reshape(2, nv, nu).astype(np.float32)
+    grid2d = (cpix / np.array(px) * 2 - 1).T.reshape(2, nv, nu).astype(np.float32)  # align_corners=False: -1, 1 the frame's outer edges
+    meta["camera"] = dict(  # OpenCV (pixel centres at integers), in grid3d's frame [mm]: pixel = K (R X + t)
+        K=[cam["f"], cam["f"], cam["cx"] - 0.5, cam["cy"] - 0.5], R=np.asarray(cam["R"], float).tolist(), t=(-np.asarray(cam["R"]) @ cam["eye"]).tolist()
+    )
     with np.errstate(invalid="ignore"):  # NaN (off the page): False
         u, v = uv[..., 0], uv[..., 1]
         mask = (u >= crop[0]) & (u <= crop[2]) & (v >= crop[1]) & (v <= crop[3])
@@ -262,14 +265,21 @@ def _flat_nodes(surf, crop, cam):
 
 def _portrait(o):
     """A landscape sample (an open book) turned a quarter counterclockwise: images, mask and maps, grid2d's photo
-    coordinates (x' = y, y' = -x) and grid3d's X, Y (X' = -Y, Y' = X, from 0) turned with them."""
+    coordinates (x' = y, y' = -x), grid3d's X, Y (X' = -Y, Y' = X, from 0) and the camera turned with them."""
 
     def r(a, axes=(0, 1)):
         return np.ascontiguousarray(np.rot90(a, 1, axes))
 
     g, (X, Y, Z) = r(o["grid2d"], (1, 2)), r(o["grid3d"], (1, 2))
+    c = o["meta"]["camera"]
+    w = o["warped"].shape[1]
+    turn = np.array([[0.0, 1.0, 0.0], [-1.0, 0.0, 0.0], [0.0, 0.0, 1.0]])  # photo x' = y, y' = w - 1 - x
+    A, b = np.array([[0.0, -1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]]), np.array([Y.max(), -X.min(), 0.0])  # grid3d's turn
+    R = turn @ np.array(c["R"]) @ A.T
+    camera = dict(K=[c["K"][1], c["K"][0], c["K"][3], w - 1 - c["K"][2]], R=R.tolist(), t=(turn @ np.array(c["t"]) - R @ b).tolist())
     return dict(
         o,
+        meta=dict(o["meta"], camera=camera),
         flat=r(o["flat"]),
         warped=r(o["warped"]),
         mask=r(o["mask"]),

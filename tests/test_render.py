@@ -50,11 +50,15 @@ def test_samples_in_frame_readable_consistent(name, demo, full_small):
         assert mask.any()
         if not view["cut"]:
             assert not (mask[0].any() or mask[-1].any() or mask[:, 0].any() or mask[:, -1].any())
-        assert np.isfinite(g2).all() and np.abs(g2).max() < 1 + 2 / (min(h, w) - 1)
-        g2 = np.clip(g2, -1, 1)
-        x, y = np.rint((g2 + 1) * 0.5 * np.array([w - 1, h - 1])[:, None, None]).astype(int)
+        assert np.isfinite(g2).all() and np.abs(g2).max() < 1 + 2 / min(h, w)
+        x, y = np.clip(np.rint((g2 + 1) * 0.5 * np.array([w, h])[:, None, None] - 0.5), 0, np.array([w - 1, h - 1])[:, None, None]).astype(int)
         assert mask[y[1:-1, 1:-1], x[1:-1, 1:-1]].mean() > 0.99
         assert view["max_incidence_deg"] <= P.render.camera.incidence_deg + 1e-6
+        cam = o["meta"]["camera"]  # the camera as stored reproduces grid2d (square pixels: one scale for x and y)
+        fx, fy, cx, cy = cam["K"]
+        q = o["grid3d"].reshape(3, -1).T.astype(np.float64) @ np.array(cam["R"]).T + cam["t"]
+        pix = np.stack([fx * q[:, 0] / q[:, 2] + cx, fy * q[:, 1] / q[:, 2] + cy])
+        assert fx == fy and np.abs(pix - ((g2.reshape(2, -1) + 1) * 0.5 * np.array([w, h])[:, None] - 0.5)).max() < 0.05
         assert o["grid3d"].shape == (3,) + g2.shape[1:] == (3,) + surf["X"].shape
         assert o["flat"].shape == o["warped"].shape
         if name == "demo":
@@ -102,3 +106,24 @@ def test_bounds_are_numpys_min_max():
     P = np.random.default_rng(0).normal(size=(30, 20, 3))
     lo, hi = bounds(P)
     assert np.array_equal(lo, P.min((0, 1))) and np.array_equal(hi, P.max((0, 1)))
+
+
+def test_portrait_turns_the_camera_with_the_sample():
+    """_portrait: the stored camera (K, R, t) of the turned sample projects its grid3d onto its grid2d, as before the turn."""
+    from dspages.render.camera import look_at, project
+    from dspages.render.generate import _portrait
+
+    h, w = 60, 90
+    rng = np.random.default_rng(0)
+    P = np.stack([rng.uniform(0, 300, 200), rng.uniform(0, 200, 200), rng.uniform(0, 20, 200)], -1)
+    eye = np.array([150.0, 60.0, 400.0])
+    cam = dict(eye=eye, R=look_at(eye, np.array([150.0, 100.0, 0.0]), 0.3), f=150.0, cx=46.0, cy=29.0)
+    pix, _ = project(P, cam)
+    g = (pix / np.array([w, h]) * 2 - 1).T.reshape(2, 10, 20)
+    meta = dict(camera=dict(K=[cam["f"], cam["f"], cam["cx"] - 0.5, cam["cy"] - 0.5], R=cam["R"].tolist(), t=(-cam["R"] @ eye).tolist()))
+    z = np.zeros((h, w))
+    o = _portrait(dict(flat=z, warped=z, mask=z, grid2d=g, grid3d=P.T.reshape(3, 10, 20), meta=meta))
+    c, (H, W) = o["meta"]["camera"], o["warped"].shape
+    q = o["grid3d"].reshape(3, -1).T @ np.array(c["R"]).T + c["t"]
+    got = np.stack([c["K"][0] * q[:, 0] / q[:, 2] + c["K"][2], c["K"][1] * q[:, 1] / q[:, 2] + c["K"][3]])
+    assert np.allclose(got, (o["grid2d"].reshape(2, -1) + 1) * 0.5 * np.array([W, H])[:, None] - 0.5)

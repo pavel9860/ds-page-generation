@@ -4,46 +4,26 @@ The profile is solved along direction bend_dir (to the page's u axis, or its v a
 page's rotated bounding box: p along the profile, g along its generators. Two-profile pages blend strips solved
 at n_slices positions across g. Sag (shell under gravity) acts outside the support strip. Shallow creases and a
 deep crease network are height maps in page coordinates. The surface is worked out on a page-aligned grid (the
-mesh, work_scale times finer): each node takes the profile at its own p, and passes along the page rows and columns
-give them their lengths back; the mesh is every work_scale-th node.
+mesh, work_scale times finer): each node takes the profile at its own p, and `fit` gives the sheet its lengths back
+(rows, columns and diagonals at once); the mesh is every work_scale-th node.
 """
 
 from dataclasses import replace
+from functools import lru_cache
 
 import cv2
 import numpy as np
 from numba import njit
+from scipy import sparse
+from scipy.sparse.linalg import splu
 
 from ..config import GeometryCfg, paper_props
 from ..creases import cockle, deep, shallow
 from ..render.camera import vertex_normals, views
-from .config import ISO_PASSES  # noqa: F401
+from .config import FIT_ANCHOR, FIT_COARSE, FIT_COARSE_ITS, FIT_ITS
 from .sag import sag_field, solve_sag
 from .scenes import curve_profile, lerp_scene, sample_ends, scene_label
 from .strip import solve_strip
-
-
-@njit(cache=True)
-def _resample(Q, t):
-    """Each curve Q[r] (m, 3) walked to the arc lengths t (from its first point; past its end straight on)."""
-    out = np.empty_like(Q)
-    n, m = Q.shape[0], Q.shape[1]
-    for r in range(n):
-        k, s0 = 0, 0.0
-        seg = np.sqrt((Q[r, 1, 0] - Q[r, 0, 0]) ** 2 + (Q[r, 1, 1] - Q[r, 0, 1]) ** 2 + (Q[r, 1, 2] - Q[r, 0, 2]) ** 2)
-        for j in range(m):
-            while k < m - 2 and s0 + seg < t[j]:
-                s0 += seg
-                k += 1
-                seg = np.sqrt(
-                    (Q[r, k + 1, 0] - Q[r, k, 0]) ** 2
-                    + (Q[r, k + 1, 1] - Q[r, k, 1]) ** 2
-                    + (Q[r, k + 1, 2] - Q[r, k, 2]) ** 2
-                )
-            w = (t[j] - s0) / max(seg, 1e-12)
-            for c in range(3):
-                out[r, j, c] = Q[r, k, c] + w * (Q[r, k + 1, c] - Q[r, k, c])
-    return out
 
 
 @njit(cache=True)
@@ -72,11 +52,96 @@ def _lerp2(axes, values, pts):
     return out.reshape(pts.shape[:-1] + V.shape[2:])
 
 
-def _spaced(P, t, axis):
-    """The curves of grid P (n, m, 3) along `axis` (1: rows, 0: columns) with their points moved along them to the arc
-    lengths t from the first: each keeps its shape and its material length."""
-    Q = np.ascontiguousarray(np.moveaxis(P, axis, 1))
-    return np.moveaxis(_resample(Q, np.asarray(t, float) - t[0]), 1, axis)
+@lru_cache(maxsize=2)
+def _springs(R, C):
+    """The factored matrix of fit's global step on an (R, C) mesh (the same for every sheet of it): the springs (every row,
+    column and diagonal step) and each node's anchor."""
+    k = np.arange(R * C).reshape(R, C)
+    pairs = ((k[:, :-1], k[:, 1:]), (k[:-1], k[1:]), (k[:-1, :-1], k[1:, 1:]), (k[:-1, 1:], k[1:, :-1]))
+    I, J = (np.concatenate([p[n].ravel() for p in pairs]) for n in (0, 1))
+    m = len(I)
+    D = sparse.csr_matrix((np.r_[np.ones(m), -np.ones(m)], (np.r_[np.arange(m), np.arange(m)], np.r_[I, J])), shape=(m, R * C))
+    return splu((D.T @ D + FIT_ANCHOR * sparse.eye(R * C)).tocsc(), permc_spec="MMD_AT_PLUS_A")
+
+
+@njit(cache=True)
+def _local(S, q, x, h0, h1, anchor):
+    """fit's local step, one pass over the nodes x (R, C, 3): the right-hand side of the global solve, each node's springs to its
+    8 neighbours at their lengths (rows h0, columns h1, diagonals) plus `anchor` x its point on grid S (bilinear, straight on past
+    its border), whose parameter q (R, C, 2) [row, col index] first follows the node (two Gauss-Newton steps)."""
+    R, C = x.shape[0], x.shape[1]
+    hd = np.sqrt(h0 * h0 + h1 * h1)
+    out = np.empty((R * C, 3))
+    for r in range(R):
+        for c in range(C):
+            x0, x1, x2 = x[r, c, 0], x[r, c, 1], x[r, c, 2]
+            for it in range(3):
+                i = min(max(int(np.floor(q[r, c, 0])), 0), S.shape[0] - 2)
+                j = min(max(int(np.floor(q[r, c, 1])), 0), S.shape[1] - 2)
+                a, b = q[r, c, 0] - i, q[r, c, 1] - j
+                s00, s01, s10, s11 = S[i, j], S[i, j + 1], S[i + 1, j], S[i + 1, j + 1]
+                p0 = (1 - a) * ((1 - b) * s00[0] + b * s01[0]) + a * ((1 - b) * s10[0] + b * s11[0])
+                p1 = (1 - a) * ((1 - b) * s00[1] + b * s01[1]) + a * ((1 - b) * s10[1] + b * s11[1])
+                p2 = (1 - a) * ((1 - b) * s00[2] + b * s01[2]) + a * ((1 - b) * s10[2] + b * s11[2])
+                if it == 2:
+                    break
+                u0, u1, u2 = (1 - b) * (s10[0] - s00[0]) + b * (s11[0] - s01[0]), (1 - b) * (s10[1] - s00[1]) + b * (s11[1] - s01[1]), (1 - b) * (s10[2] - s00[2]) + b * (s11[2] - s01[2])
+                v0, v1, v2 = (1 - a) * (s01[0] - s00[0]) + a * (s11[0] - s10[0]), (1 - a) * (s01[1] - s00[1]) + a * (s11[1] - s10[1]), (1 - a) * (s01[2] - s00[2]) + a * (s11[2] - s10[2])
+                g00, g01, g11 = u0 * u0 + u1 * u1 + u2 * u2, u0 * v0 + u1 * v1 + u2 * v2, v0 * v0 + v1 * v1 + v2 * v2
+                r0 = u0 * (x0 - p0) + u1 * (x1 - p1) + u2 * (x2 - p2)
+                r1 = v0 * (x0 - p0) + v1 * (x1 - p1) + v2 * (x2 - p2)
+                det = g00 * g11 - g01 * g01
+                if det > 1e-300:
+                    q[r, c, 0] += (g11 * r0 - g01 * r1) / det
+                    q[r, c, 1] += (g00 * r1 - g01 * r0) / det
+            o0, o1, o2 = anchor * p0, anchor * p1, anchor * p2
+            for k in range(8):
+                rr, cc = r + (0, 0, 1, -1, 1, -1, 1, -1)[k], c + (1, -1, 0, 0, 1, -1, -1, 1)[k]
+                if rr < 0 or rr >= R or cc < 0 or cc >= C:
+                    continue
+                e0, e1, e2 = x0 - x[rr, cc, 0], x1 - x[rr, cc, 1], x2 - x[rr, cc, 2]
+                f = (h0 if k < 2 else h1 if k < 4 else hd) / max(np.sqrt(e0 * e0 + e1 * e1 + e2 * e2), 1e-300)
+                o0 += f * e0
+                o1 += f * e1
+                o2 += f * e2
+            out[r * C + c, 0], out[r * C + c, 1], out[r * C + c, 2] = o0, o1, o2
+    return out
+
+
+def _at_q(S, q):
+    """Points (n, k) of grid S (R, C, k) at parameter points q (n, 2), bilinear, straight on past its border."""
+    R, C = S.shape[:2]
+    i = np.clip(np.floor(q[:, 0]).astype(int), 0, R - 2)
+    j = np.clip(np.floor(q[:, 1]).astype(int), 0, C - 2)
+    a, b = (q[:, 0] - i)[:, None], (q[:, 1] - j)[:, None]
+    return (1 - a) * ((1 - b) * S[i, j] + b * S[i, j + 1]) + a * ((1 - b) * S[i + 1, j] + b * S[i + 1, j + 1])
+
+
+def fit(S, h, its=FIT_ITS, coarse_its=FIT_COARSE_ITS):
+    """S (R, C, 3) laid out again as a sheet of steps h (across, down): every row, column and diagonal step pulled to its length
+    on the flat sheet at once (least squares: where the shape cannot be laid without stretch, the stretch and shear are spread
+    over all the steps, none taken exactly at the others' cost), each node held to the shape of S (bilinear over its nodes) at
+    the point that follows it (it slides along the shape, as far as it needs, not off it). Local / global iterations (Liu et al.
+    2013): the springs at their lengths and the nodes' points on S, then one sparse solve with the matrix factored once per mesh
+    (_springs)."""
+    S = np.ascontiguousarray(S, np.float64)
+    R, C, _ = S.shape
+    q = np.stack(np.meshgrid(np.arange(R, dtype=np.float64), np.arange(C, dtype=np.float64), indexing="ij"), -1)
+    if min(R, C) >= 4 * FIT_COARSE:  # the long slides first, on every 4th node: there they take few iterations
+        _, dq = _fit(np.ascontiguousarray(S[::4, ::4]), (4 * h[0], 4 * h[1]), coarse_its, q[::4, ::4] / 4)
+        q = q + 4 * _at_q(np.ascontiguousarray(dq), (q / 4).reshape(-1, 2)).reshape(R, C, 2)
+    return _fit(S, h, its, q)[0]
+
+
+def _fit(S, h, its, q):
+    """fit's iterations on S from parameter points q (R, C, 2) [S's index] -> (mesh (R, C, 3), q's moves (R, C, 2))."""
+    R, C, _ = S.shape
+    lu = _springs(R, C)
+    qk = np.ascontiguousarray(q, np.float64).copy()
+    x = _at_q(S, qk.reshape(-1, 2)).reshape(R, C, 3)
+    for _ in range(its):
+        x = lu.solve(np.asfortranarray(_local(S, qk, x, float(h[0]), float(h[1]), FIT_ANCHOR))).reshape(R, C, 3)
+    return x, qk - q
 
 
 def strains(X, Y, Z, u, v):
@@ -168,9 +233,9 @@ def _water(rng, S, g, scale):
     return S + 1e-3 * h[..., None] * n
 
 
-def _relief(rng, S, g, cond, hmap, axes, u, v, passes=ISO_PASSES):
+def _relief(rng, S, g, cond, hmap, axes, u, v):
     """The sheet S (rows, cols, 3) [m] at sheet coordinates u, v [m] with the crease heights hmap (on axes) along its normal, the
-    water cockling of cond["water"], then given equal steps (`passes`), on the table (z >= 0)."""
+    water cockling of cond["water"], then given its lengths back (fit), on the table (z >= 0)."""
     if hmap is not None:
         h = _lerp2(axes, hmap, np.stack(np.meshgrid(v, u, indexing="ij"), -1))
         n = np.cross(np.gradient(S, axis=1), np.gradient(S, axis=0))
@@ -178,11 +243,10 @@ def _relief(rng, S, g, cond, hmap, axes, u, v, passes=ISO_PASSES):
         S = S + h[..., None] * n
     if cond.get("water", 0.0) > 0:
         S = _water(rng, S, g, cond["water"])
-    for _ in range(passes):
-        if cond["combo"][3]:
-            S[..., 2] -= S[..., 2].min()
-        S[..., 2] = np.maximum(S[..., 2], 0.0)
-        S = _spaced(_spaced(S, u, 1), v, 0)
+    if cond["combo"][3]:
+        S[..., 2] -= S[..., 2].min()
+    S[..., 2] = np.maximum(S[..., 2], 0.0)
+    S = fit(S, (u[1] - u[0], v[1] - v[0]))
     S[..., 2] = np.maximum(S[..., 2], 0.0)
     return S
 
@@ -196,10 +260,7 @@ def damaged(rng, surf, g: GeometryCfg, deep="", water=0.0):
 
     if hmap is not None:
         hmap = hmap - hmap.mean()  # no offset of the whole sheet along its normal
-    S = _relief(rng, 1e-3 * np.stack([surf["X"], surf["Y"], surf["Z"]], -1).astype(np.float64), g, cond, hmap, axes, u, v, 0)
-    for _ in range(ISO_PASSES):  # equal steps again, each curve anchored where its nodes move least (_spaced anchors the
-        S = even(even(S, u[1], 1), v[1], 0)  # first node: the added length piled up at the far end, row / column steps)
-        S[..., 2] = np.maximum(S[..., 2] - (S[..., 2].min() if deep else 0.0), 0.0)
+    S = _relief(rng, 1e-3 * np.stack([surf["X"], surf["Y"], surf["Z"]], -1).astype(np.float64), g, cond, hmap, axes, u, v)
     X, Y, Z = (1e3 * S[..., k] for k in range(3))
     return dict(surf, X=X, Y=Y, Z=Z, W=np.stack([X, Y, Z]))
 
@@ -326,7 +387,7 @@ def make_page(rng, g: GeometryCfg, paper, cond, strips=None, sag=None):
         creases=lines,
         strips=[] if replay else solved,
         sag=sag,
-        box_strain=float(max(np.abs(a).max() for a in strains(*W, work["Wu"], work["Wv"]))),
+        box_strain=float(np.mean([np.abs(a).mean() for a in strains(*W, work["Wu"], work["Wv"])])),  # mean |strain| of the rows and columns
     )
 
 
@@ -334,7 +395,7 @@ def make_page(rng, g: GeometryCfg, paper, cond, strips=None, sag=None):
 def surface(path, sheet_mm, flip=False, half=False, upside=False):
     """A written map (OUT/maps/<id>.npz) as the generator's surface (geometry.surface.make_surface's keys): X, Y, Z on
     the page grid, u, v [mm] the sheet's coordinates of its nodes, eye the photo's camera. flip: mirrored, half: turned half a
-    circle (as sample's aug; the grid keeps its equal steps), upside: relief upside down (Z -> Z max - Z; the photo's camera
+    circle (as sample's aug; the grid keeps its steps), upside: relief upside down (Z -> Z max - Z; the photo's camera
     is then under the table: none, the renderer draws one). Exact index and sign operations: the map is in the page frame
     already, a mirror or a half turn keeps it there."""
     m = np.load(path)
@@ -380,31 +441,3 @@ def frame(P, camera=None, eye=None):
     return Q
 
 
-def _arc(Q):
-    """(n, m) arc length from the first node along each curve of Q (n, m, 3)."""
-    t = np.zeros(Q.shape[:2])
-    np.cumsum(np.linalg.norm(np.diff(Q, axis=1), axis=-1), axis=1, out=t[:, 1:])
-    return t
-
-
-def _walk(Q, t, u):
-    """Points at arc lengths u (n, k) along the curves of Q (n, m, 3) whose nodes are at arc lengths t (n, m): all curves
-    at once, each point on the segment its arc length falls in (one searchsorted over the curves laid end to end); before
-    the first node and past the last, straight on along the end segment."""
-    n, m = t.shape
-    span = max(float(t[:, -1].max() - min(u.min(), 0.0)), 0.0) + float(np.abs(u).max()) + 1.0
-    off = np.arange(n)[:, None] * 2 * span  # curve i laid on [off_i, off_i + its length], far from the next
-    i1 = np.searchsorted((t + off).ravel(), (u + off).ravel(), side="right").reshape(u.shape) - np.arange(n)[:, None] * m
-    i1 = np.clip(i1, 1, m - 1)
-    t0, t1 = np.take_along_axis(t, i1 - 1, 1), np.take_along_axis(t, i1, 1)
-    w = np.divide(u - t0, t1 - t0, out=np.zeros_like(u), where=t1 > t0)[..., None]  # < 0, > 1: past the ends
-    q0, q1 = np.take_along_axis(Q, (i1 - 1)[..., None], 1), np.take_along_axis(Q, i1[..., None], 1)
-    return q0 + w * (q1 - q0)
-
-
-def even(V, d, axis):
-    """V (H, W, 3) with every curve along `axis` moved along itself to steps of d (anchored where the nodes move least;
-    past the curve's ends it goes straight on). The curve keeps its shape: nodes shift along it only."""
-    Q = np.moveaxis(V, axis, 1)
-    s, j = _arc(Q), np.arange(Q.shape[1]) * d
-    return np.moveaxis(_walk(Q, s, j + (s - j).mean(1, keepdims=True)), 1, axis)

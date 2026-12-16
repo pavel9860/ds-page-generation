@@ -79,7 +79,7 @@ def test_flat_is_sheet_slice_with_content_in_photo(full_small, frame):
         assert u0 <= ink[0] + 1e-3 and v0 <= ink[1] + 1e-3 and u1 >= ink[2] - 1e-3 and v1 >= ink[3] - 1e-3
         assert m["view"]["cut"] == (frame != "page")
         g = o["grid2d"]
-        assert np.isfinite(g).all() and np.abs(g).max() < 1 + 2 / (min(o["warped"].shape) - 1)
+        assert np.isfinite(g).all() and np.abs(g).max() < 1 + 2 / min(o["warped"].shape)
 
 
 def test_paper_effects_independent_of_resolution(full_small):
@@ -179,7 +179,7 @@ def test_manifest_resumes_from_partial_records(tmp_path):
     )
     (tmp_path / "m.partial.jsonl").write_text("".join(json.dumps(r) + "\n" for r in first))
     manifest._init()
-    manifest.main(str(out), 1, pages=6, files=str(files))
+    manifest.main(str(out), 1, pages=15, files=str(files))  # latin (en) takes 0.4 of the pages: all 6 files
     paths = [json.loads(l)["source_path"] for l in open(out)] + [
         json.loads(l)["source_path"] for l in open(tmp_path / "m.rejected.jsonl")
     ]
