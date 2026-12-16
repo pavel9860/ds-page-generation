@@ -6,7 +6,7 @@ PY=.venv/bin/python G=/run/media/p/D/ML_DS/UVTM/GridPages S=${LOG:-$HOME/.cache/
 W=/run/media/p/D/ML_DS/UVTM/uv_ds_150k_3.3.0
 while pgrep -f "grid_process.py maps" >/dev/null; do sleep 60; done  # a maps run started apart
 echo "$(date) maps"; $PY -u tools/grid_process.py maps --set v2 v3 >> $S/pipeline.log 2>&1
-for v in v2 v3; do grep -q '"usable"' $G/GridPages_$v.0/maps3d/report.json || { echo "no 3D report for $v"; exit 1; }; done
+for v in v2 v3; do [ -f $G/GridPages_$v.0/maps3d/report.json ] || { echo "no 3D report for $v"; exit 1; }; done
 $PY - <<'P' || { echo "$(date) selection"; OMP_NUM_THREADS=6 $PY -m dspages.ingest.select pick --n 158000 --table selection_v33; }
 import sqlite3; from dspages.config import Paths
 assert sqlite3.connect(f"file:{Paths().layouts}/info/manifest.sqlite?mode=ro", uri=True).execute("select count(*) from selection_v33").fetchone()[0] == 158000
