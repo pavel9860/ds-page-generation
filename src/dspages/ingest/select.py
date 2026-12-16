@@ -112,8 +112,7 @@ def pages():
     whole = set(bad.h[bad.verdict == "warped_doc"])
     warped = set(zip(bad.h[bad.verdict != "warped_doc"], bad.page[bad.verdict != "warped_doc"].fillna(-1).astype(int)))  # a warped page, a copy of another page (dup)
     P["warped"] = P.h.isin(whole).to_numpy() | np.array([k in warped for k in zip(P.h, P.page)])
-    data = P[["fill", "pic", "wx", "wy", "ww", "wh"]].notna().all(axis=1)  # a page without its scan_pct data is skipped
-    P["scope"] = data & (page_fill(P) > PAGE_FILL) & (P.pic < PIC) & ~P.warped & P.path.str.startswith(CORPUS_DIRS)
+    P["scope"] = (page_fill(P) > PAGE_FILL) & (P.pic < PIC) & ~P.warped & P.path.str.startswith(CORPUS_DIRS)  # no scan_pct data: NaN, out
     here = {p: (INFO.parent / p).exists() for p in P.path[P.scope].unique()}  # moved to archive/ since the embedding
     P["scope"] &= P.path.map(here).fillna(False).astype(bool)
     by = P[P.scope].groupby("path").page
@@ -401,7 +400,6 @@ def cmd_pick(a):
         rules["scan"][1][0] = a.scan_cap
     o = farthest(Z, S.scan.to_numpy(), rules, a.n, lang_min, seed)
     assert len(o) == a.n, f"only {len(o)} of {a.n} pages can be taken under the caps"
-    assert S.iloc[o][["fill", "pic"]].notna().all(None), "a selected page without its scan_pct data"
     R = S.iloc[o][["doc", "page", "path", "h", "type", "lang", "scan", "generated", "fill", "pic"]].reset_index(drop=True)
     R.insert(0, "pick", np.arange(len(R)))
     R["hw_class"] = HW_NAMES[S.hwc.to_numpy()[o]]
