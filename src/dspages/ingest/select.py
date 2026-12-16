@@ -10,7 +10,7 @@ Table `selection_gaps`: distance to the nearest page, its 3 nearest pages, their
 Extension: `extend` takes EXTEND digital-born pages (a text layer, no handwriting yet, not selected) nearest to the gap points and to the border of the
 selection (its pages with the largest 10-NN distance), PER_TARGET each, to be written by hand where the gap is large (moves a page far) or filled in where it is small (moves it little); the pages lie around the gap, so the edited page can land in it. Table `extension`.
 
-python -m dspages.ingest.select head | pick [--n 100000] | pick --more --n 40000 [--scan-cap 4000] [--gen-cap 2000] | pick --n 100000 --gen-cap 10000 | pick --n 158000 --table pages_selection | gaps | extend"""
+python -m dspages.ingest.select head | pick [--n 100000] | pick --more --n 40000 [--scan-cap 4000] [--gen-cap 2000] | pick --n 100000 --gen-cap 10000 | pick --n 150000 --table pages_selection | gaps | extend"""
 
 import argparse
 import json

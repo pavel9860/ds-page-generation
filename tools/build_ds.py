@@ -37,7 +37,7 @@ from dspages.render.generate import make_sample  # noqa: E402
 PRESET, SEED = "full", 0
 SHARD, SHARDS_PER_DS = 1001, 20  # ~1.7 GB a shard (one file; 1001: 100 shards for 100K pages), 5 datasets of 20 shards, ~34 GB each (Kaggle: at most 50 top-level files)
 HOLDOUT = 2  # the last shards (val / test) also hold `flat`, which the evaluation reads
-N, WORKERS = 150_000, 6  # samples of the dataset (the selection's first N pages the manifest keeps)
+N, WORKERS = 150_000, 6  # samples of the dataset (the selection: N pages, the manifest keeps every one)
 DS_NAME = f"pavel9860/uv-ds-{N // 1000}k-{VERSION.replace('.', '-')}"
 WORK = Path(os.environ.get("DS_WORK") or Path(UVTM) / f"uv_ds_{N // 1000}k_{VERSION}")
 TABLE = "pages_selection"  # manifest.sqlite table of the layout selection (dspages.ingest.select pick --table)
@@ -92,14 +92,14 @@ def real_maps(specs, maps, damaged, flat):
 
 def cmd_manifest(a):
     c = sqlite3.connect(f"file:{Paths().layouts}/info/manifest.sqlite?mode=ro", uri=True)
-    n_sel = c.execute(f"select count(distinct path || page) from {TABLE}").fetchone()[0]
-    rows = c.execute(SQL).fetchall()[: a.n]  # the selection's first n: farthest-point order, so the n-page selection
-    gone = [r for r in rows if not os.path.exists(Paths().layouts + "/" + r[0])]  # moved to archive/rejected_distorted since the selection
-    rows = [r for r in rows if r not in gone]
+    n_sel = c.execute(f"select count(*) from {TABLE}").fetchone()[0]
+    rows = c.execute(SQL).fetchall()
+    gone = [r for r in rows if not os.path.exists(Paths().layouts + "/" + r[0])]
+    assert len(rows) == n_sel == N and not gone, f"selection {n_sel}, with scan_pct {len(rows)}, files gone {len(gone)}: the selection must be the N pages"
     with ProcessPoolExecutor(WORKERS) as ex:
-        recs = list(ex.map(record, rows, chunksize=16))
-    man = [m for m in recs if m["kind"] != "rejected"]  # only an unreadable file: every check is made at selection
-    rej = Counter(m["reason"] for m in recs if m["kind"] == "rejected")
+        man = list(ex.map(record, rows, chunksize=16))
+    rej = Counter(m["reason"] for m in man if m["kind"] == "rejected")
+    assert not rej, f"manifest rejected {dict(rej)}: every check is made at selection"
     WORK.mkdir(parents=True, exist_ok=True)
     cli._write_lines(WORK / "manifest.jsonl", man)
     specs = plan(get_preset(PRESET), len(man), SEED, man)
@@ -108,7 +108,7 @@ def cmd_manifest(a):
         real_maps(specs, Path(a.maps), a.damaged, a.flat)
         (WORK / "maps.txt").write_text(str(Path(a.maps).resolve()))
     cli._write_lines(WORK / "plan.jsonl", specs)
-    print(f"selection {n_sel} pages, manifest {len(man)} ({sum(e['rotate90'] > 0 for e in man)} landscape turned; rejected {dict(rej)}; no scan_pct or duplicate: {n_sel - len(recs) - len(gone)}, file gone: {len(gone)}), plan {len(specs)} -> {WORK}", flush=True)
+    print(f"manifest {len(man)} ({sum(e['rotate90'] > 0 for e in man)} landscape turned), plan {len(specs)} -> {WORK}", flush=True)
 
 
 def cmd_retype(a):
@@ -259,7 +259,6 @@ if __name__ == "__main__":
     sub = ap.add_subparsers(dest="cmd", required=True)
     m = sub.add_parser("manifest")
     m.add_argument("--maps", help="prep.realmaps output dir: --real pages on its real 3D maps")
-    m.add_argument("--n", type=int, default=N, help="pages (a quick probe: a few hundred)")
     m.add_argument("--damaged", type=int, default=30_000, help="pages on damaged real maps (besides every map in every variant)")
     m.add_argument("--flat", type=int, default=1000, help="least crumpled sources that take the damaged pages")
     m.set_defaults(f=cmd_manifest)
