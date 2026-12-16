@@ -78,8 +78,8 @@ def _nearest(dirs, target, P, N, cos_max, cap, first, skip=0):
                 continue
             b = N[j, 0] * wx + N[j, 1] * wy + N[j, 2] * wz
             dw = dx * wx + dy * wy + dz * wz
-            A, B, Cq = a * a - c2, 2.0 * (a * b - c2 * dw), b * b - c2 * (wx * wx + wy * wy + wz * wz)
-            disc = B * B - 4.0 * A * Cq
+            A, B, cq = a * a - c2, 2.0 * (a * b - c2 * dw), b * b - c2 * (wx * wx + wy * wy + wz * wz)
+            disc = B * B - 4.0 * A * cq
             d[j] = max((-B + np.sqrt(disc)) / (2.0 * A) if disc >= 0 else -np.inf, -b / a, 0.0)
         need = np.partition(d, d.size - 1 - skip)[d.size - 1 - skip]
         out[i] = need if need <= cap[i] else np.inf

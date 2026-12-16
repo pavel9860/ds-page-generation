@@ -11,7 +11,7 @@ import pytest
 
 
 @pytest.fixture(scope="module")
-def ST():
+def st():
     if not os.environ.get("DSPAGES_ROOT"):
         pytest.skip("needs the corpus environment (DSPAGES_ROOT)")
     import seed_texts  # an import error is a failure, not a skip
@@ -22,30 +22,30 @@ def ST():
 # --- texts are never lost -------------------------------------------------------------------------------------------------------------------------
 
 
-def test_load_done_keeps_whole_lines_repairs_torn_last(ST, tmp_path):
+def test_load_done_keeps_whole_lines_repairs_torn_last(st, tmp_path):
     f = tmp_path / "hw.jsonl"
     a, b = dict(path="p/a.pdf", page=1, lang="en", text="x"), dict(path="p/b.pdf", page=2, lang="ja", text="y")
     f.write_text(json.dumps(a) + "\n" + json.dumps(b) + "\n" + '{"path": "p/c.pdf", "pa')  # a kill in the middle of the third line
-    done = ST.load_done(f)
+    done = st.load_done(f)
     assert set(done) == {("p/a.pdf", 1), ("p/b.pdf", 2)}
     assert f.read_text().endswith("\n") and len(f.read_text().splitlines()) == 2  # the next append starts on a new line
     assert not f.with_suffix(".tmp").exists()
 
 
-def test_load_done_of_a_missing_file_is_empty(ST, tmp_path):
-    assert ST.load_done(tmp_path / "none.jsonl") == {}
+def test_load_done_of_a_missing_file_is_empty(st, tmp_path):
+    assert st.load_done(tmp_path / "none.jsonl") == {}
 
 
-def test_relabelled_page_is_still_done(ST, tmp_path):
+def test_relabelled_page_is_still_done(st, tmp_path):
     """The key is (path, page), not the language: a page relabelled en -> kn must not be read again at the next start."""
     f = tmp_path / "hw.jsonl"
     f.write_text(json.dumps(dict(path="p/a.pdf", page=5, lang="kn", text="x")) + "\n")
-    assert ("p/a.pdf", 5) in ST.load_done(f)
+    assert ("p/a.pdf", 5) in st.load_done(f)
 
 
-def test_text_length_follows_the_page_capacity(ST):
-    cuts = [ST.cut(f"p/{i}.pdf", i) for i in range(500)]
-    assert cuts == [ST.cut(f"p/{i}.pdf", i) for i in range(500)]  # the same page always gets the same length
+def test_text_length_follows_the_page_capacity(st):
+    cuts = [st.cut(f"p/{i}.pdf", i) for i in range(500)]
+    assert cuts == [st.cut(f"p/{i}.pdf", i) for i in range(500)]  # the same page always gets the same length
     assert 300 <= min(cuts) and max(cuts) <= 2.8 * 1000
     assert 600 <= sorted(cuts)[250] <= 1000  # the median is about what a handwritten page holds
 
@@ -201,25 +201,25 @@ def prepared_forms(work, labels=("Name", "Date of birth", "Name")):
     return item
 
 
-def test_labels_translated_once_per_unique_label(ST, tmp_path, monkeypatch):
+def test_labels_translated_once_per_unique_label(st, tmp_path, monkeypatch):
     calls = []
-    monkeypatch.setattr(ST, "tagged_lines", lambda texts, tl, sl="auto": calls.append(list(texts)) or [t.upper() for t in texts])
+    monkeypatch.setattr(st, "tagged_lines", lambda texts, tl, sl="auto": calls.append(list(texts)) or [t.upper() for t in texts])
     work = tmp_path / "forms_work"
     prepared_forms(work)
-    ST.english_labels(work)
+    st.english_labels(work)
     assert calls == [["Date of birth", "Name"]]  # three boxes, two unique labels, one batch
     boxes = json.loads((work / "in_0000.json").read_text())[0]["boxes"]
     assert [b["label_en"] for b in boxes] == ["NAME", "DATE OF BIRTH", "NAME"]
     assert not list(work.glob("*.tmp"))
 
 
-def test_translated_labels_are_not_asked_again(ST, tmp_path, monkeypatch):
-    monkeypatch.setattr(ST, "tagged_lines", lambda *a, **k: pytest.fail("asked Google again"))
+def test_translated_labels_are_not_asked_again(st, tmp_path, monkeypatch):
+    monkeypatch.setattr(st, "tagged_lines", lambda *a, **k: pytest.fail("asked Google again"))
     work = tmp_path / "forms_work"
     item = prepared_forms(work, ("Name",))
     item["boxes"][0]["label_en"] = "name"
     (work / "in_0000.json").write_text(json.dumps([item]))
-    ST.english_labels(work)
+    st.english_labels(work)
 
 
 def run_fill_cpu(tmp_path, monkeypatch, label_en):

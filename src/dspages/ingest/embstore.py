@@ -44,8 +44,8 @@ def add_manifest(rows):
 def merge_rows(E_new, I_new, drop=None):
     """Rows of (E_new, I_new) are added, rows whose key is in `drop` (doc * 100000 + page) are removed first; a new row for a page that is kept is
     not added twice. Backup <file>.bak. Returns (removed, added, total)."""
-    Ea, Ia = np.load(EMB / "embeddings.npy", mmap_mode="r"), np.load(EMB / "ids.npy")
-    ka, kb = keys(Ia), keys(I_new)
+    ea, ia = np.load(EMB / "embeddings.npy", mmap_mode="r"), np.load(EMB / "ids.npy")
+    ka, kb = keys(ia), keys(I_new)
     assert E_new.shape[1] == DIM and np.isfinite(E_new.astype(np.float32)).all() and len(set(kb.tolist())) == len(kb)
     keep = np.flatnonzero(~np.isin(ka, np.fromiter(drop, np.int64))) if drop is not None else np.arange(len(ka))
     add = np.flatnonzero(~np.isin(kb, ka[keep]))
@@ -59,7 +59,7 @@ def merge_rows(E_new, I_new, drop=None):
     for s in range(0, n, BLOCK):
         o = order[s : s + BLOCK]
         blk = np.empty((len(o), DIM), np.float16)
-        for t, E in enumerate((Ea, E_new)):
+        for t, E in enumerate((ea, E_new)):
             m = src[o] == t
             if m.any():
                 li = loc[o][m]
@@ -70,7 +70,7 @@ def merge_rows(E_new, I_new, drop=None):
         out[s : s + len(o)] = blk
     out.flush()
     del out
-    np.save(EMB / "ids.new.npy", np.concatenate([Ia[keep], I_new[add]])[order].astype(np.int32))
+    np.save(EMB / "ids.new.npy", np.concatenate([ia[keep], I_new[add]])[order].astype(np.int32))
     E2, I2 = np.load(EMB / "embeddings.new.npy", mmap_mode="r"), np.load(EMB / "ids.new.npy")
     assert E2.shape == (n, DIM) and I2.shape == (n, 2) and (np.diff(keys(I2)) > 0).all()
     os.replace(EMB / "embeddings.new.npy", EMB / "embeddings.npy")

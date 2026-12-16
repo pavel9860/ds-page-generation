@@ -116,7 +116,7 @@ def decode_one(job):
         with pymupdf.open(os.path.join(LAYOUTS, path)) as pdf:
             text = collections.defaultdict(list)
             try:
-                with L.language(
+                with L.Language(
                     lg
                 ):  # the reader's text decisions (tables, shape fit, text maps): its segments, no layout
                     read = [ln for no in pages for ln in R.extract_segments(pdf[no])]

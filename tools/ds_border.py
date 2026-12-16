@@ -119,7 +119,7 @@ def cmd_outliers(a):
     print("->", d)
 
 
-def pool_X():
+def pool_x():
     import glob
 
     return np.concatenate([np.load(f) for f in sorted(glob.glob(str(KF.WORK / "data" / "pool_*.npy")))])
@@ -129,7 +129,7 @@ def cmd_border(a):
     import torch
 
     torch.set_num_threads(O.WORKERS)
-    X = torch.from_numpy(pool_X())
+    X = torch.from_numpy(pool_x())
     n = len(X)
     L = pd.read_parquet(Path(a.out) / "outliers_labelled.parquet")
     bad = np.zeros(n, bool)

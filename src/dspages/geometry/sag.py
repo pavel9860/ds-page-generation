@@ -97,8 +97,8 @@ def solve_sag(u, v, z0, span, paper, nodes):
     a1 = np.argmin(np.hypot(x - u[-1], y - 0.5 * (v[0] + v[-1])))
     fixed += [ba.get_dofs(nodes=np.array([a0])).all() + bw.N, ba.get_dofs(nodes=np.array([a1])).all("u^2") + bw.N]
     s = 1.0 / np.sqrt(np.abs(K.diagonal()))
-    Ks = K.copy()  # diag(s) K diag(s)
-    Ks.data *= s[np.repeat(np.arange(K.shape[0]), np.diff(K.indptr))] * s[K.indices]
-    Kc, fc, x, free = condense(Ks, f * s, D=np.unique(np.concatenate(fixed)))
-    x[free] = pypardiso.spsolve(Kc.tocsr(), fc)
+    ks = K.copy()  # diag(s) K diag(s)
+    ks.data *= s[np.repeat(np.arange(K.shape[0]), np.diff(K.indptr))] * s[K.indices]
+    kc, fc, x, free = condense(ks, f * s, D=np.unique(np.concatenate(fixed)))
+    x[free] = pypardiso.spsolve(kc.tocsr(), fc)
     return (s * x)[: bw.N][bw.nodal_dofs[0]]

@@ -106,7 +106,7 @@ def shade(Q, N, eye, light, maps, glare=False):
     """Light factor of points Q (n, 3) with normals N (n, 3) seen from eye; with glare also the share of the mirror lobe of the
     light towards the eye (0..1, light position - camera position: where the half vector meets the normal), scaled by the
     light's ink_gloss: the ink there reflects like the paper (its albedo rises towards the paper's)."""
-    Rs = np.stack([cam["R"] for cam, _ in maps])
+    rs = np.stack([cam["R"] for cam, _ in maps])
     cams = np.array([[cam["f"], cam["cx"], cam["cy"]] for cam, _ in maps])
     depths = np.stack([d for _, d in maps])  # float32: half the memory the taps read
     lit, gl = _shade(
@@ -114,7 +114,7 @@ def shade(Q, N, eye, light, maps, glare=False):
         np.ascontiguousarray(N, np.float64),
         np.asarray(eye, float),
         light["points"].astype(np.float64),
-        Rs,
+        rs,
         cams,
         depths,
         light["ambient"],

@@ -83,7 +83,7 @@ def cmd_train(a):
     torch.set_num_threads(6)
     g = np.random.default_rng(0)
     get = pool_rows()
-    Ek, ck, dk = kinds(get)
+    ek, ck, dk = kinds(get)
     names = sorted(set(ck))
     yk = np.array([names.index(c) for c in ck])
     hk = np.isin(dk, g.choice(np.unique(dk), int(HOLD * len(np.unique(dk))), replace=False))
@@ -94,12 +94,12 @@ def cmd_train(a):
     # hw training pages: every filled / hw page, an equal-size sample of none (all classes balanced in the batches anyway)
     tr_h = np.flatnonzero(~hh)
     keep = np.concatenate([tr_h[yh[tr_h] > 0], g.choice(tr_h[yh[tr_h] == 0], 60_000, replace=False)])
-    Eh, yh_tr = torch.from_numpy(get(pool_i[keep])), torch.from_numpy(yh[keep]).long()
-    Xk, Yk = torch.from_numpy(Ek), torch.from_numpy(yk)
+    eh, yh_tr = torch.from_numpy(get(pool_i[keep])), torch.from_numpy(yh[keep]).long()
+    xk, yk_ = torch.from_numpy(ek), torch.from_numpy(yk)
     by_k = [np.flatnonzero((~hk) & (yk == c)) for c in range(len(names))]
     by_h = [np.flatnonzero(yh_tr.numpy() == c) for c in range(3)]
     print(
-        f"kind: {len(Ek)} labelled pages, {len(names)} classes, held out {int(hk.sum())}; hw training pages {len(keep)} "
+        f"kind: {len(ek)} labelled pages, {len(names)} classes, held out {int(hk.sum())}; hw training pages {len(keep)} "
         f"{np.bincount(yh[keep]).tolist()}",
         flush=True,
     )
@@ -114,8 +114,8 @@ def cmd_train(a):
 
     for s in range(a.steps):
         bk, bh = draw(by_k), draw(by_h)
-        zh = f(Eh[bh])
-        lk, lh = supcon(f(Xk[bk]), Yk[bk]), supcon(zh, yh_tr[bh])
+        zh = f(eh[bh])
+        lk, lh = supcon(f(xk[bk]), yk_[bk]), supcon(zh, yh_tr[bh])
         w = zh[yh_tr[bh] > 0]  # pages with handwriting spread over their region (Wang & Isola 2020)
         lu = torch.pdist(w).pow(2).mul(-2).exp().mean().log()
         opt.zero_grad()
@@ -126,20 +126,20 @@ def cmd_train(a):
             print(f"step {s} loss kind {float(lk):.3f} hw {float(lh):.3f} spread {float(lu):.3f}", flush=True)
     net.eval()
     with torch.no_grad():
-        Zk = f(Xk)
+        zk = f(xk)
         qh = g.choice(np.flatnonzero(hh), 20_000, replace=False)
         qh = np.concatenate([qh, np.flatnonzero(hh & (yh > 0))])
-        Zq = torch.cat([f(torch.from_numpy(get(pool_i[qh[x : x + 20_000]]))) for x in range(0, len(qh), 20_000)])
-        Zr = torch.cat([f(Eh[x : x + 50_000]) for x in range(0, len(Eh), 50_000)])
+        zq = torch.cat([f(torch.from_numpy(get(pool_i[qh[x : x + 20_000]]))) for x in range(0, len(qh), 20_000)])
+        zr = torch.cat([f(eh[x : x + 50_000]) for x in range(0, len(eh), 50_000)])
         rep = {
             "kind 10-NN balanced acc (held-out labelled docs)": knn_bal(
-                Zk[torch.from_numpy(hk)], Yk[torch.from_numpy(hk)], Zk[torch.from_numpy(~hk)], Yk[torch.from_numpy(~hk)]
+                zk[torch.from_numpy(hk)], yk_[torch.from_numpy(hk)], zk[torch.from_numpy(~hk)], yk_[torch.from_numpy(~hk)]
             ),
-            "hw 10-NN balanced acc (held-out pages)": knn_bal(Zq, torch.from_numpy(yh[qh]), Zr, yh_tr),
+            "hw 10-NN balanced acc (held-out pages)": knn_bal(zq, torch.from_numpy(yh[qh]), zr, yh_tr),
         }
         yq = yh[qh]
         for c, nm in enumerate(("none", "filled", "hw")):  # mean distance to the class centre: the size of its region
-            zc = Zq[torch.from_numpy(yq == c)]
+            zc = zq[torch.from_numpy(yq == c)]
             rep[f"spread {nm}"] = float((zc - zc.mean(0)).norm(dim=1).mean())
     OUT.mkdir(parents=True, exist_ok=True)
     torch.save(net.state_dict(), OUT / "head.pt")

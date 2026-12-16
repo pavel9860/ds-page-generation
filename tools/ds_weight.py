@@ -42,28 +42,28 @@ def labels(P):
     fam = fonts.fam.value_counts().index[:NFONT]
     F = pd.crosstab(fonts.h[fonts.fam.isin(fam)], fonts.fam[fonts.fam.isin(fam)]).clip(upper=1)
     has = P.h.isin(fonts.h.unique()).to_numpy()
-    Fm = F.reindex(P.h).fillna(0).to_numpy()
-    return L, Fm, list(F.columns), has
+    fm = F.reindex(P.h).fillna(0).to_numpy()
+    return L, fm, list(F.columns), has
 
 
 def lda(X, y, k):
     """Directions of the largest between / within class variance (within shrunk), at most k."""
     cls = [c for c in pd.unique(y) if (y == c).sum() >= 50]
     mu = X.mean(0)
-    Sw = torch.zeros(X.shape[1], X.shape[1])
+    sw = torch.zeros(X.shape[1], X.shape[1])
     M = []
     for c in cls:
-        Xc = X[torch.from_numpy(y == c)]
-        mc = Xc.mean(0)
-        Sw += (Xc - mc).T @ (Xc - mc)
-        M.append((mc - mu) * len(Xc) ** 0.5)
-    Sw = Sw / len(X)
-    Sw += 0.1 * torch.trace(Sw) / Sw.shape[0] * torch.eye(Sw.shape[0])
-    Mb = torch.stack(M).T
-    Li = torch.linalg.cholesky(Sw)
-    A = torch.linalg.solve_triangular(Li, Mb, upper=False)
+        xc = X[torch.from_numpy(y == c)]
+        mc = xc.mean(0)
+        sw += (xc - mc).T @ (xc - mc)
+        M.append((mc - mu) * len(xc) ** 0.5)
+    sw = sw / len(X)
+    sw += 0.1 * torch.trace(sw) / sw.shape[0] * torch.eye(sw.shape[0])
+    mb = torch.stack(M).T
+    li = torch.linalg.cholesky(sw)
+    A = torch.linalg.solve_triangular(li, mb, upper=False)
     U, _, _ = torch.linalg.svd(A, full_matrices=False)
-    W = torch.linalg.solve_triangular(Li.T, U[:, : min(k, len(cls) - 1)], upper=True)
+    W = torch.linalg.solve_triangular(li.T, U[:, : min(k, len(cls) - 1)], upper=True)
     return W, len(cls)
 
 
@@ -74,11 +74,11 @@ def cmd_fit(a):
         w.update({k: float(v) for k, v in (kv.split("=") for kv in a.weights.split(","))})
     P = pd.read_parquet(D.OUT / "pool.parquet", columns=["h", "lang", "fill", "pic", "hw", "text"])
     m = np.load(G.WORK / "aux" / "mask.npy")
-    L, Fm, fams, has = labels(P)
+    L, fm, fams, has = labels(P)
     idx = np.sort(np.random.default_rng(0).choice(np.flatnonzero(m), SAMPLE, replace=False))
     X = torch.from_numpy(B.pool_X()[idx]).float()
-    Xc = X - X.mean(0)
-    C = Xc.T @ Xc / len(X)
+    xc = X - X.mean(0)
+    C = xc.T @ xc / len(X)
     v1 = float(torch.linalg.eigvalsh(C)[-1])
     dirs = {}
     for f, k in (("hw", 2), ("type", 30), ("lang", NLANG)):
@@ -87,35 +87,35 @@ def cmd_fit(a):
         dirs[f], ncls = lda(X[torch.from_numpy(ok)], y[ok].astype(str), k)
         print(f"{f}: {int(ok.sum())} pages, {ncls} classes, {dirs[f].shape[1]} directions", flush=True)
     hs = has[idx]
-    Fs = torch.from_numpy(Fm[idx][hs]).float()
-    Xf = X[torch.from_numpy(hs)]
-    dirs["fonts"] = torch.stack([Xf[Fs[:, j] > 0].mean(0) - Xf[Fs[:, j] == 0].mean(0) for j in range(Fs.shape[1])], 1)
+    fs = torch.from_numpy(fm[idx][hs]).float()
+    xf = X[torch.from_numpy(hs)]
+    dirs["fonts"] = torch.stack([xf[fs[:, j] > 0].mean(0) - xf[fs[:, j] == 0].mean(0) for j in range(fs.shape[1])], 1)
     print(f"fonts: {int(hs.sum())} pages with fonts, {len(fams)} families", flush=True)
     for f in ("fill", "pic"):
         t = torch.from_numpy(P[f].to_numpy()[idx]).float()
-        dirs[f] = torch.linalg.solve(C + 1e-3 * torch.eye(C.shape[0]), Xc.T @ (t - t.mean()) / len(X))[:, None]
-    Qs, S, rep = [], [], {}
+        dirs[f] = torch.linalg.solve(C + 1e-3 * torch.eye(C.shape[0]), xc.T @ (t - t.mean()) / len(X))[:, None]
+    qs, S, rep = [], [], {}
     for f in FACTORS:
-        Wf = dirs[f]
-        if Qs:
-            Qp = torch.cat(Qs, 1)
-            Wf = Wf - Qp @ (Qp.T @ Wf)
-        Qf, _ = torch.linalg.qr(Wf)
-        var = float(torch.trace(Qf.T @ C @ Qf))
+        wf = dirs[f]
+        if qs:
+            qp = torch.cat(qs, 1)
+            wf = wf - qp @ (qp.T @ wf)
+        qf, _ = torch.linalg.qr(wf)
+        var = float(torch.trace(qf.T @ C @ qf))
         s = (w[f] * v1 / var) ** 0.5
-        Qs.append(Qf)
-        S += [s] * Qf.shape[1]
-        rep[f] = dict(dims=Qf.shape[1], var_share=round(var / float(torch.trace(C)), 4), scale=round(s, 2), weight=w[f])
-        print(f"{f}: {Qf.shape[1]} dims, variance share {var / float(torch.trace(C)):.4f}, scale {s:.2f}", flush=True)
-    Q = torch.cat(Qs, 1)
+        qs.append(qf)
+        S += [s] * qf.shape[1]
+        rep[f] = dict(dims=qf.shape[1], var_share=round(var / float(torch.trace(C)), 4), scale=round(s, 2), weight=w[f])
+        print(f"{f}: {qf.shape[1]} dims, variance share {var / float(torch.trace(C)):.4f}, scale {s:.2f}", flush=True)
+    Q = torch.cat(qs, 1)
     d = G.WORK / "aux_w"
     d.mkdir(parents=True, exist_ok=True)
     np.savez(d / "weight.npz", Q=Q.numpy().astype(np.float32), s=np.array(S, np.float32))
     (G.OUT / "weight.json").write_text(json.dumps(dict(factors=rep, fonts=fams, v1=v1), indent=1))
-    Xw = X + ((X @ Q) * (torch.tensor(S) - 1)) @ Q.T
-    Cw = torch.cov(Xw.T)
+    xw = X + ((X @ Q) * (torch.tensor(S) - 1)) @ Q.T
+    cw = torch.cov(xw.T)
     print(
-        f"total variance x {float(torch.trace(Cw) / torch.trace(C)):.2f}; factor subspace share after: {float(torch.trace(Q.T @ Cw @ Q) / torch.trace(Cw)):.3f}"
+        f"total variance x {float(torch.trace(cw) / torch.trace(C)):.2f}; factor subspace share after: {float(torch.trace(Q.T @ cw @ Q) / torch.trace(cw)):.3f}"
     )
     (d / "dataset-metadata.json").write_text(
         json.dumps({"title": G.AUXW.split("/")[1], "id": G.AUXW, "licenses": [{"name": "CC-BY-NC-SA-4.0"}]})
@@ -126,7 +126,7 @@ def cmd_fit(a):
 def cmd_compare(_):
     P = pd.read_parquet(D.OUT / "pool.parquet", columns=["h", "lang", "fill", "pic", "hw", "text"])
     m = np.load(G.WORK / "aux" / "mask.npy")
-    L, Fm, fams, has = labels(P)
+    L, fm, fams, has = labels(P)
     L["fill"] = pd.cut(P.fill, [0.7, 0.8, 0.9, 1.01], right=False).astype(str)
     L["pic"] = pd.cut(P.pic, [0, 0.05, 0.1, 0.2], right=False).astype(str)
     L["fonts"] = np.where(has, "has fonts", "no fonts")
@@ -142,7 +142,7 @@ def cmd_compare(_):
                 rows.append((f, str(v), k, c))
     for j, fam in enumerate(fams):
         for k, ix in sets.items():
-            rows.append(("font family", fam, k, Fm[ix, j].mean()))
+            rows.append(("font family", fam, k, fm[ix, j].mean()))
     T = (
         pd.DataFrame(rows, columns=["factor", "value", "set", "share"])
         .pivot_table(index=["factor", "value"], columns="set", values="share")

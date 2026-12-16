@@ -36,8 +36,8 @@ def tile_matrices(win, shape, grid):
 
 
 def tile_mean(m, win, grid=CONFIG.geometry.grid):
-    Ty, Tx, area = tile_matrices(win, m.shape, grid)
-    return (Ty @ m.astype(np.float32, copy=False) @ Tx.T / area).astype(np.float32)
+    ty, tx, area = tile_matrices(win, m.shape, grid)
+    return (ty @ m.astype(np.float32, copy=False) @ tx.T / area).astype(np.float32)
 
 
 def tile_cells(maps, win, shape, cfg=CONFIG):
@@ -52,6 +52,6 @@ def tile_cells(maps, win, shape, cfg=CONFIG):
     out = []
     for n in map_names(cfg):
         m, page_size = maps[n]
-        Ty, Tx, area = mats[page_size]
-        out.append(Ty @ m.astype(np.float32, copy=False) @ Tx.T / area)
+        ty, tx, area = mats[page_size]
+        out.append(ty @ m.astype(np.float32, copy=False) @ tx.T / area)
     return np.stack(out, -1).astype(np.float32)

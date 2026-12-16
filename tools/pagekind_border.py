@@ -150,7 +150,7 @@ def pick(out, n, seed=0):
     print(f"shortlist {len(short)} pages with formatting features", flush=True)
 
     # formatting model on the matched labelled pages (six classes, text layer)
-    X, Y, El, D, y, g, recs, t = V.load(V.SRC, list(SIX), False, False)
+    X, Y, el, D, y, g, recs, t = V.load(V.SRC, list(SIX), False, False)
     fmt = V.Model("xgb").fit(X, y)
     pf = fmt.proba(F)
     pe6 = P[short][:, six]

@@ -149,9 +149,9 @@ def tile_metrics(ink, pic, pi, pp):
 
 
 def _pair(R, cfg):
-    Xa, ia, pa = matrices(R, "A", cfg)
-    Xb, ib, pb = matrices(R, "B", cfg)
-    return np.concatenate([Xa, Xb]), np.concatenate([ia, ib]), np.concatenate([pa, pb])
+    xa, ia, pa = matrices(R, "A", cfg)
+    xb, ib, pb = matrices(R, "B", cfg)
+    return np.concatenate([xa, xb]), np.concatenate([ia, ib]), np.concatenate([pa, pb])
 
 
 def study(test=False, cfg=CONFIG):
@@ -162,7 +162,7 @@ def study(test=False, cfg=CONFIG):
     print(f"{len(tr)} training pages, {len(te)} held-out pages", flush=True)
     X, ink, pic = _pair(tr, cfg)
     rows = np.random.default_rng(t.seed).choice(len(X), min(t.study_rows, len(X)), replace=False)
-    Xt, it, pt = matrices(te, "B", cfg)
+    xt, it, pt = matrices(te, "B", cfg)
     groups = map_groups(cfg)
     maps, derived = set(groups["base"]), set(f.base_derived)
     cand = [("maps", g) for g in groups if g != "base"] + [("derived", d) for d in f.candidate_derived]
@@ -170,7 +170,7 @@ def study(test=False, cfg=CONFIG):
     def score(mp, dv):
         cols = chosen(mp, dv, cfg)
         d = fit_models(X[rows], ink[rows], pic[rows], t.study_trees, t.study_depth, t.study_lr, cols, cfg)
-        return dict(columns=int(cols.sum()), **tile_metrics(it, pt, *d.tiles(Xt)))
+        return dict(columns=int(cols.sum()), **tile_metrics(it, pt, *d.tiles(xt)))
 
     best = score(maps, derived)
     log = [dict(step="base", kept=True, **best)]

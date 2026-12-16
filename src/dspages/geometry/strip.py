@@ -106,9 +106,9 @@ def solve_strip(length, q, d, folds=(), supports=(), clamp=None, n=150, y0=None,
     B = rows[:, 1:][:, ::-1].cumsum(1)[:, ::-1]  # d(row) / d(sin phi_i) / h: weight of nodes beyond segment i
     bound = np.concatenate([floor[free], sh])
     lam = np.zeros(m)
-    Ct = np.zeros((n + 1, len(E) + m))
-    Ct[:, : len(E)] = E.T
-    Ct[n, len(E) :] = 1.0
+    ct = np.zeros((n + 1, len(E) + m))
+    ct[:, : len(E)] = E.T
+    ct[n, len(E) :] = 1.0
     for _ in range(MAX_STEPS):
         c, s = np.cos(y[:-1]), np.sin(y[:-1])
         r = D / h * (np.diff(y[:-1]) - h * kbar)
@@ -120,9 +120,9 @@ def solve_strip(length, q, d, folds=(), supports=(), clamp=None, n=150, y0=None,
         tail = wtail - (lam @ B)
         H = H0.copy()
         H[idx, idx] += np.abs(h * s * tail)
-        Ct[:n, len(E) :] = (B * (h * c)).T
+        ct[:n, len(E) :] = (B * (h * c)).T
         dy, _, _, _, mult, _ = quadprog.solve_qp(
-            H, -g, Ct, np.concatenate([-E @ y, bound - rows @ _nodes(y, h)]), len(E)
+            H, -g, ct, np.concatenate([-E @ y, bound - rows @ _nodes(y, h)]), len(E)
         )
         a = min(1.0, MAX_DPHI / max(np.abs(dy[:-1]).max(), 1e-300))
         y = y + a * dy

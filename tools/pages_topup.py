@@ -126,14 +126,14 @@ def old_features(D):
         now = dict(zip(D.path, D.doc))
         n = dict(zip(D.doc, D.actual))
         bad = lost_pages()
-        keys, Vs = [], []
+        keys, vs = [], []
         for g in sorted((LAYOUTS / "info" / "pages_extra" / "lite_feats").glob("*.npz")):
             z = np.load(g)
             d = [now.get(p) if p not in bad else None for p in map(old.get, (z["key"] // KEY).tolist())]
             pg = z["key"] % KEY
             ok = np.array([x is not None and q < n[x] for x, q in zip(d, pg)], bool)
-            keys.append(np.array([x * KEY for x, o in zip(d, ok) if o], np.int64) + pg[ok]), Vs.append(z["V"][ok])
-        key, V = np.concatenate(keys), np.concatenate(Vs)
+            keys.append(np.array([x * KEY for x, o in zip(d, ok) if o], np.int64) + pg[ok]), vs.append(z["V"][ok])
+        key, V = np.concatenate(keys), np.concatenate(vs)
         key, i = np.unique(key, return_index=True)
         f.parent.mkdir(parents=True, exist_ok=True)
         np.savez(f, key=key, V=V[i], err="{}")
@@ -178,11 +178,11 @@ def cmd_select(a):
     from sklearn.cluster import MiniBatchKMeans
 
     D, used = docs()
-    keys, Vs = [], []
+    keys, vs = [], []
     for f in sorted((WORK / "lite_feats").glob("*.npz")):
         z = np.load(f)
-        keys.append(z["key"]), Vs.append(z["V"])
-    key, V = np.concatenate(keys), np.nan_to_num(np.concatenate(Vs), nan=0.0, posinf=0.0, neginf=0.0)
+        keys.append(z["key"]), vs.append(z["V"])
+    key, V = np.concatenate(keys), np.nan_to_num(np.concatenate(vs), nan=0.0, posinf=0.0, neginf=0.0)
     for lo, hi, flag in (
         (0, X.LITE, X.LDIM - 2),
         (X.LITE, X.LITE + M.NP, X.LDIM - 1),
@@ -228,15 +228,15 @@ def cmd_select(a):
         if q[l] >= len(g):
             keep.append(g.index.values)
             continue
-        Xl = V[g.i.values]
+        xl = V[g.i.values]
         lab = MiniBatchKMeans(
             int(np.clip(len(g) // 250, 20, 400)), random_state=0, batch_size=4096, n_init=1, max_iter=50
-        ).fit_predict(Xl)
+        ).fit_predict(xl)
         cl = pd.Series(lab).value_counts()
         for c, qq in zip(cl.index, P1.water(cl.values, q[l])):
             if qq:
                 idx = np.where(lab == c)[0]
-                keep.append(g.index.values[idx if qq >= len(idx) else idx[X.thin_l2(Xl[idx], qq)]])
+                keep.append(g.index.values[idx if qq >= len(idx) else idx[X.thin_l2(xl[idx], qq)]])
     K = pd.concat(
         [
             prior.assign(lang=prior.lang.fillna("unknown")),

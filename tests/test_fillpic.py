@@ -62,8 +62,8 @@ def test_tile_sums_match_the_window():
         44 * 52 / 16
     )
     assert np.allclose(got, want, atol=1e-6)
-    Ty, Tx, area = tile_matrices(win, m.shape, 4)
-    assert Ty.shape == (4, 60) and Tx.shape == (4, 40) and area == 44 * 52 / 16
+    ty, tx, area = tile_matrices(win, m.shape, 4)
+    assert ty.shape == (4, 60) and tx.shape == (4, 40) and area == 44 * 52 / 16
 
 
 def test_window():

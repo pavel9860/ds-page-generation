@@ -153,7 +153,7 @@ def layouts(n, used, L0, workers, dropped):
     kinds = {"forms": "form"} | {t: "text" for t in ("text", "books", "magazines")}
     R = R.assign(full=R.path.map(lambda p: str(LAYOUTS / p)), script=R.lang.map(script), kind=R.type.map(kinds))
     A = np.c_[np.ones(int(R.full.isin(used).sum())), Z[R.index[R.full.isin(used)]]]
-    Ai = np.linalg.inv(A.T @ A + np.eye(A.shape[1]))
+    ai = np.linalg.inv(A.T @ A + np.eye(A.shape[1]))
     pool = languages()
     print(
         "languages without a handwriting font (not written):", sorted(set(P.LANGS) - set(writable(P.LANGS))), flush=True
@@ -178,7 +178,7 @@ def layouts(n, used, L0, workers, dropped):
         flush=True,
     )
     C = R[base]
-    Xc, cs, ck, cl = np.c_[np.ones(len(C)), Z[C.index]], C.script.to_numpy(), C.kind.to_numpy(), C.lang.to_numpy()
+    xc, cs, ck, cl = np.c_[np.ones(len(C)), Z[C.index]], C.script.to_numpy(), C.kind.to_numpy(), C.lang.to_numpy()
     free = np.ones(len(C), bool)
     F = pd.concat([L0, dropped])
     F = F[F.kind == "form"].drop_duplicates("tr")
@@ -212,7 +212,7 @@ def layouts(n, used, L0, workers, dropped):
                 else "text"
             )
             m &= ck == kind
-            j = int(np.flatnonzero(m)[np.einsum("ij,jk,ik->i", Xc[m], Ai, Xc[m]).argmax()])
+            j = int(np.flatnonzero(m)[np.einsum("ij,jk,ik->i", xc[m], ai, xc[m]).argmax()])
             free[j] = False
             if C.h.iat[j] in taken:  # one page per document: the first of it picked
                 why["document taken"] += 1
@@ -230,8 +230,8 @@ def layouts(n, used, L0, workers, dropped):
             continue
         if m.any():
             taken.add(C.h.iat[j])
-            u = Ai @ Xc[j]
-            Ai -= np.outer(u, u) / (1 + Xc[j] @ u)
+            u = ai @ xc[j]
+            ai -= np.outer(u, u) / (1 + xc[j] @ u)
         gate_out({(o["path"], o["page"])}, "text layer")  # passed clean() here: regate does not read them again
         k0 = len(L0) + len(X)
         new = [
@@ -1061,11 +1061,11 @@ def cmd_fit(a):
         .to_string()
     )
     W = ridge(X, Y, a.lam)
-    Xbar = {
+    xbar = {
         e: X[(T.edit == e).to_numpy()].mean(0) for e in T.edit.unique()
     }  # the factors not chosen yet at selection (writer, pen, paper, ...): their mean
     (OUT / "transition.pkl").write_bytes(
-        pickle.dumps(dict(W=W, keep=full, vocab=vocab, cols=cols, lam=a.lam, names=names, Xbar=Xbar))
+        pickle.dumps(dict(W=W, keep=full, vocab=vocab, cols=cols, lam=a.lam, names=names, Xbar=xbar))
     )
     T.drop(columns=["z0", "z1"]).to_csv(OUT / "transition.csv", index=False)
     print("->", OUT / "transition.pkl")

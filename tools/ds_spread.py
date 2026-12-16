@@ -375,11 +375,11 @@ def alive_mask():
 
 def lite_store():
     """key -> row of the lite vectors (pages_topup, then OUT/lite)."""
-    keys, Vs = [], []
+    keys, vs = [], []
     for f in sorted(TOPUP.glob("*.npz")) + sorted((OUT / "lite").glob("*.npz")):
         z = np.load(f)
-        keys.append(z["key"]), Vs.append(z["V"])
-    key, V = np.concatenate(keys), np.concatenate(Vs)
+        keys.append(z["key"]), vs.append(z["V"])
+    key, V = np.concatenate(keys), np.concatenate(vs)
     key, i = np.unique(key, return_index=True)
     return key, V[i]
 
@@ -464,7 +464,7 @@ def cmd_prep(a):
     f = OUT / "fused"
     f.mkdir(parents=True, exist_ok=True)
     E = B.pool_X()
-    muE, evE, _ = top_var(E[real[samp]].astype(np.float32), 1)
+    mu_e, ev_e, _ = top_var(E[real[samp]].astype(np.float32), 1)
     key, V = lite_store()
     V = np.nan_to_num(V, nan=0.0, posinf=0.0, neginf=0.0)
     for lo, hi, flag in (
@@ -483,40 +483,40 @@ def cmd_prep(a):
     print(
         f"lite vectors: {int(ok.sum())} of {len(real)} pages ({len(real) - int(ok.sum())} without: empty / unreadable page, zeros)"
     )
-    muL, evL, _ = top_var(L[samp], 1)
-    L -= muL.astype(np.float32)
+    mu_l, ev_l, _ = top_var(L[samp], 1)
+    L -= mu_l.astype(np.float32)
     langs, lg = np.unique(R.lang.fillna("unknown").to_numpy(), return_inverse=True)
     p = np.bincount(lg, minlength=len(langs)) / len(lg)
-    evG = np.linalg.eigvalsh(np.diag(p) - np.outer(p, p))[::-1]
+    ev_g = np.linalg.eigvalsh(np.diag(p) - np.outer(p, p))[::-1]
     with sqlite3.connect(f"file:{M.LAYOUTS / 'info' / 'manifest.sqlite'}?mode=ro", uri=True) as db:
-        Fo = pd.read_sql("select doc, font from fonts", db)
-    Fo["fam"] = Fo.font.str.split("+").str[-1].str.split(r"[-,]", regex=True).str[0].str.lower()
-    Fo = Fo[Fo.doc.isin(set(R.h))].drop_duplicates(["doc", "fam"])
-    vc = Fo.fam.value_counts()
+        fo = pd.read_sql("select doc, font from fonts", db)
+    fo["fam"] = fo.font.str.split("+").str[-1].str.split(r"[-,]", regex=True).str[0].str.lower()
+    fo = fo[fo.doc.isin(set(R.h))].drop_duplicates(["doc", "fam"])
+    vc = fo.fam.value_counts()
     fams = vc.index[vc >= FONT_DOCS]
-    Fo = Fo[Fo.fam.isin(fams)]
+    fo = fo[fo.fam.isin(fams)]
     di = {h: i for i, h in enumerate(R.h.unique())}
     from scipy import sparse
 
-    Ind = sparse.csr_matrix(
-        (np.ones(len(Fo), np.float32), (Fo.doc.map(di).to_numpy(), pd.Index(fams).get_indexer(Fo.fam))),
+    ind = sparse.csr_matrix(
+        (np.ones(len(fo), np.float32), (fo.doc.map(di).to_numpy(), pd.Index(fams).get_indexer(fo.fam))),
         shape=(len(di), len(fams)),
     )
     pdoc = R.h.map(di).to_numpy()
-    muF, evF, VF = top_var(Ind[pdoc[samp]].toarray(), 1)
-    kF = int(np.searchsorted(np.cumsum(evF) / evF.sum(), FONT_VAR) + 1)
-    Fp = np.concatenate(
+    mu_f, ev_f, VF = top_var(ind[pdoc[samp]].toarray(), 1)
+    k_f = int(np.searchsorted(np.cumsum(ev_f) / ev_f.sum(), FONT_VAR) + 1)
+    fp = np.concatenate(
         [
-            ((Ind[pdoc[a : a + 100_000]].toarray() - muF) @ VF[:, :kF]).astype(np.float16)
+            ((ind[pdoc[a : a + 100_000]].toarray() - mu_f) @ VF[:, :k_f]).astype(np.float16)
             for a in range(0, len(real), 100_000)
         ]
     )
     print(
-        f"font families in >= {FONT_DOCS} documents: {len(fams)}; {kF} PCs hold {FONT_VAR:.0%}; pages with a listed family "
-        f"{float(np.isin(R.h, Fo.doc.unique()).mean()):.3f}"
+        f"font families in >= {FONT_DOCS} documents: {len(fams)}; {k_f} PCs hold {FONT_VAR:.0%}; pages with a listed family "
+        f"{float(np.isin(R.h, fo.doc.unique()).mean()):.3f}"
     )
-    w = {"wE": 1 / np.sqrt(evE[0]), "wL": 1 / np.sqrt(evL[0]), "wG": 1 / np.sqrt(evG[0]), "wF": 1 / np.sqrt(evF[0])}
-    inert = {"E": evE.sum() / evE[0], "L": evL.sum() / evL[0], "G": evG.sum() / evG[0], "F": evF[:kF].sum() / evF[0]}
+    w = {"wE": 1 / np.sqrt(ev_e[0]), "wL": 1 / np.sqrt(ev_l[0]), "wG": 1 / np.sqrt(ev_g[0]), "wF": 1 / np.sqrt(ev_f[0])}
+    inert = {"E": ev_e.sum() / ev_e[0], "L": ev_l.sum() / ev_l[0], "G": ev_g.sum() / ev_g[0], "F": ev_f[:k_f].sum() / ev_f[0]}
     print(
         "MFA weights (1 / first singular value):",
         {k: round(float(v), 3) for k, v in w.items()},
@@ -525,11 +525,11 @@ def cmd_prep(a):
     )
     for k, part in enumerate(np.array_split(np.arange(len(real)), PARTS)):
         np.save(f / f"lite_{k}.npy", L[part].astype(np.float16))
-        np.save(f / f"fonts_{k}.npy", Fp[part])
+        np.save(f / f"fonts_{k}.npy", fp[part])
     np.save(f / "lang.npy", lg.astype(np.int16))
     np.savez(
         f / "mfa.npz",
-        muE=muE.astype(np.float32),
+        muE=mu_e.astype(np.float32),
         p=p.astype(np.float32),
         langs=langs,
         fams=np.array(fams),
@@ -623,20 +623,20 @@ def fused_rows():
     E = B.pool_X()
     f = OUT / "fused"
     w = np.load(f / "mfa.npz")
-    Lz = np.concatenate([np.load(f / f"lite_{k}.npy") for k in range(PARTS)])
-    Fp = np.concatenate([np.load(f / f"fonts_{k}.npy") for k in range(PARTS)])
+    lz = np.concatenate([np.load(f / f"lite_{k}.npy") for k in range(PARTS)])
+    fp = np.concatenate([np.load(f / f"fonts_{k}.npy") for k in range(PARTS)])
     np.load(f / "lang.npy")
-    muE, _p = torch.from_numpy(w["muE"]), torch.from_numpy(w["p"])
-    U = np.empty((len(real), E.shape[1] + Lz.shape[1] + Fp.shape[1]), np.float16)  # no language block
+    mu_e, _p = torch.from_numpy(w["muE"]), torch.from_numpy(w["p"])
+    U = np.empty((len(real), E.shape[1] + lz.shape[1] + fp.shape[1]), np.float16)  # no language block
     for a in range(0, len(real), 100_000):
         b = min(a + 100_000, len(real))
-        e = (torch.from_numpy(E[real[a:b]]).float() - muE) * float(w["wE"])
+        e = (torch.from_numpy(E[real[a:b]]).float() - mu_e) * float(w["wE"])
         U[a:b] = (
             torch.cat(
                 [
                     e,
-                    torch.from_numpy(Lz[a:b]).float() * float(w["wL"]),
-                    torch.from_numpy(Fp[a:b]).float() * float(w["wF"]),
+                    torch.from_numpy(lz[a:b]).float() * float(w["wL"]),
+                    torch.from_numpy(fp[a:b]).float() * float(w["wF"]),
                 ],
                 1,
             )
@@ -758,10 +758,10 @@ def coverage(E, q, s, block=1024):
     import torch
 
     s = np.sort(s)
-    St = torch.from_numpy(E[s]).float()
+    st_ = torch.from_numpy(E[s]).float()
     out = []
     for a in range(0, len(q), block):
-        v, i = (torch.from_numpy(E[q[a : a + block]]).float() @ St.T).topk(2, dim=1)
+        v, i = (torch.from_numpy(E[q[a : a + block]]).float() @ st_.T).topk(2, dim=1)
         own = torch.from_numpy(s[i[:, 0].numpy()] == q[a : a + block])
         c = torch.where(own, v[:, 1], v[:, 0])
         out.append((2 - 2 * c).clamp(min=0).sqrt().numpy())
@@ -819,21 +819,21 @@ def cmd_compare(a):
     kn = np.load(D.OUT / "border" / "knn.npz")["d"][:, 9].astype(np.float32)
     rq = np.sort(np.random.default_rng(0).choice(np.flatnonzero(m), 20_000, replace=False))
     dec = pd.qcut(kn[rq], 10, labels=False) + 1
-    C, Dn, In = {}, {}, {}
+    C, dn, in_ = {}, {}, {}
     for k, v in sets.items():
         if k == "pool":
             continue
         C[k] = pd.Series(coverage(E, L.pool_i.to_numpy(), v)).groupby(L.cls.to_numpy()).median()
-        In[k] = pd.Series(np.isin(L.pool_i.to_numpy(), v)).groupby(L.cls.to_numpy()).mean()
-        Dn[k] = pd.Series(coverage(E, rq, v)).groupby(dec).median()
+        in_[k] = pd.Series(np.isin(L.pool_i.to_numpy(), v)).groupby(L.cls.to_numpy()).mean()
+        dn[k] = pd.Series(coverage(E, rq, v)).groupby(dec).median()
     print(f"\nlabelled pages (pages per class: {L.cls.value_counts().to_dict()}): share in the set")
-    print(pd.DataFrame(In).round(3).to_string())
+    print(pd.DataFrame(in_).round(3).to_string())
     print("median distance to the nearest other selected page")
     print(pd.DataFrame(C).round(3).to_string())
     print(
         "\n20,000 pool pages by k10-distance decile (1 = densest): median distance to the nearest other selected page"
     )
-    print(pd.DataFrame(Dn).round(3).to_string())
+    print(pd.DataFrame(dn).round(3).to_string())
 
 
 if __name__ == "__main__":

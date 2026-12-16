@@ -208,12 +208,12 @@ def nearest(Z, C, block=20_000):
     import torch
 
     torch.set_num_threads(6)
-    Ct = torch.from_numpy(C)
-    cn = (Ct**2).sum(1)
+    ct = torch.from_numpy(C)
+    cn = (ct**2).sum(1)
     idx, dist = [], []
     for a in range(0, len(Z), block):
         z = torch.from_numpy(Z[a : a + block])
-        d = (z**2).sum(1, keepdim=True) - 2 * z @ Ct.T + cn
+        d = (z**2).sum(1, keepdim=True) - 2 * z @ ct.T + cn
         m, i = d.min(1)
         idx.append(i.numpy())
         dist.append(m.clamp(min=0).sqrt().numpy())

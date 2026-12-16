@@ -64,16 +64,16 @@ def test_flat_is_sheet_slice_with_content_in_photo(full_small, frame):
     P = replace(full_small, layout=replace(full_small.layout, grid_prob=1.0))
     man = fake_manifest()
     for k, spec in enumerate(plan(P, 4, 3, man)):
-        Ps = sample_preset(P, dict(spec, frame=frame))
-        surf = make_surface(np.random.default_rng(k), Ps.geometry, Ps.paper, geometry_cond(spec))
-        desc = make_layout(np.random.default_rng(k), man[spec["entry"]], Ps, None)["desc"]
-        o = make_sample(np.random.default_rng(k), desc, surf, Ps)
+        ps = sample_preset(P, dict(spec, frame=frame))
+        surf = make_surface(np.random.default_rng(k), ps.geometry, ps.paper, geometry_cond(spec))
+        desc = make_layout(np.random.default_rng(k), man[spec["entry"]], ps, None)["desc"]
+        o = make_sample(np.random.default_rng(k), desc, surf, ps)
         m = o["meta"]
-        page = draw_layout(desc, m["flat_scale"], Ps)[0]
+        page = draw_layout(desc, m["flat_scale"], ps)[0]
         u0, v0, u1, v1 = m["flat_part"]
         ph, pw = page.shape
         x0, y0 = round(u0 * (pw - 1)), round(v0 * (ph - 1))
-        flat = o["flat"] if Ps.layout.page_px[0] <= Ps.layout.page_px[1] else np.rot90(o["flat"], -1)
+        flat = o["flat"] if ps.layout.page_px[0] <= ps.layout.page_px[1] else np.rot90(o["flat"], -1)
         assert (flat == page[y0 : y0 + flat.shape[0], x0 : x0 + flat.shape[1]]).all()
         ink = np.array(desc["ink"])
         assert u0 <= ink[0] + 1e-3 and v0 <= ink[1] + 1e-3 and u1 >= ink[2] - 1e-3 and v1 >= ink[3] - 1e-3

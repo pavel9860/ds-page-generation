@@ -177,7 +177,7 @@ def cmd_head(_):
     g = np.random.default_rng(0)
     P = pages()
     S = P[P.scope]
-    Xk, ck, dk = labelled(P)
+    xk, ck, dk = labelled(P)
     names = sorted(set(ck))
     yk = np.array([names.index(c) for c in ck])
     hold = np.isin(dk, g.choice(np.unique(dk), len(np.unique(dk)) // 10, replace=False))
@@ -186,11 +186,11 @@ def cmd_head(_):
     yh = S.hwc.to_numpy()
     tr = np.flatnonzero(~held)
     keep = np.concatenate([tr[yh[tr] > 0], g.choice(tr[yh[tr] == 0], 60_000, replace=False)])
-    log(f"{len(Xk)} labelled pages, {len(names)} kinds; hw training pages {np.bincount(yh[keep]).tolist()}")
-    Eh, Yh = torch.from_numpy(vectors(S.row.to_numpy()[keep])), torch.from_numpy(yh[keep]).long()
-    Ek, Yk = torch.from_numpy(Xk), torch.from_numpy(yk)
+    log(f"{len(xk)} labelled pages, {len(names)} kinds; hw training pages {np.bincount(yh[keep]).tolist()}")
+    eh, yh_ = torch.from_numpy(vectors(S.row.to_numpy()[keep])), torch.from_numpy(yh[keep]).long()
+    ek, yk_ = torch.from_numpy(xk), torch.from_numpy(yk)
     by_k = [np.flatnonzero(~hold & (yk == c)) for c in range(len(names))]
-    by_h = [np.flatnonzero(Yh.numpy() == c) for c in range(3)]
+    by_h = [np.flatnonzero(yh_.numpy() == c) for c in range(3)]
     draw = lambda groups: np.concatenate([g.choice(x, BATCH // len(groups), replace=len(x) < BATCH // len(groups)) for x in groups if len(x)])
     model = net()
     f = lambda x: F.normalize(model(x), dim=1)
@@ -198,9 +198,9 @@ def cmd_head(_):
     sch = torch.optim.lr_scheduler.OneCycleLR(opt, 1e-3, total_steps=STEPS)
     for s in range(STEPS):
         bk, bh = draw(by_k), draw(by_h)
-        zh = f(Eh[bh])
-        w = zh[Yh[bh] > 0]
-        loss = supcon(f(Ek[bk]), Yk[bk]) + supcon(zh, Yh[bh]) + torch.pdist(w).pow(2).mul(-2).exp().mean().log()
+        zh = f(eh[bh])
+        w = zh[yh_[bh] > 0]
+        loss = supcon(f(ek[bk]), yk_[bk]) + supcon(zh, yh_[bh]) + torch.pdist(w).pow(2).mul(-2).exp().mean().log()
         opt.zero_grad()
         loss.backward()
         opt.step()
@@ -209,12 +209,12 @@ def cmd_head(_):
             log(f"step {s} loss {float(loss):.3f}")
     model.eval()
     with torch.no_grad():
-        Zk = f(Ek)
+        zk = f(ek)
         h = torch.from_numpy(hold)
         q = np.concatenate([g.choice(np.flatnonzero(held), 20_000, replace=False), np.flatnonzero(held & (yh > 0))])
-        Zq = f(torch.from_numpy(vectors(S.row.to_numpy()[q])))
-        log(f"held out, balanced 10-NN accuracy: kind {knn_accuracy(Zk[h], Yk[h], Zk[~h], Yk[~h]):.3f}, "
-            f"hw {knn_accuracy(Zq, torch.from_numpy(yh[q]).long(), f(Eh), Yh):.3f}")
+        zq = f(torch.from_numpy(vectors(S.row.to_numpy()[q])))
+        log(f"held out, balanced 10-NN accuracy: kind {knn_accuracy(zk[h], yk_[h], zk[~h], yk_[~h]):.3f}, "
+            f"hw {knn_accuracy(zq, torch.from_numpy(yh[q]).long(), f(eh), yh_):.3f}")
     torch.save(model.state_dict(), HEAD)
     log("saved", HEAD)
 
@@ -309,8 +309,8 @@ def farthest(Z, scan, rules, n, lang_min, seed=None):
         key = (d * weight).where(alive, torch.tensor(-1.0))
         kv, cand = key.topk(min(4 * ROUND, len(Z)))
         cand, kv = cand.numpy(), kv.numpy()
-        Zc = Z[cand]
-        pair = (2 - 2 * Zc @ Zc.T).numpy()  # distances between the candidates, once per round
+        zc_ = Z[cand]
+        pair = (2 - 2 * zc_ @ zc_.T).numpy()  # distances between the candidates, once per round
         dc, gc = d[cand].numpy(), G[:, cand]
         seen = [np.zeros_like(c) for c in count]
         take = []

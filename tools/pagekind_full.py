@@ -325,19 +325,19 @@ def evaluate(low):
     print(
         "English share per class (raw):", {c: round(float((lg[y == i] == "en").mean()), 2) for i, c in enumerate(names)}
     )
-    Pe = oof(lr, E, y, g, w=w)
-    Pf = oof(lambda: V.xgb(), X, y, g, mask=has_f, w=w)
-    Pf_full = np.where(np.isnan(Pf), 1.0, Pf)  # no PDF layer: the embedding alone decides
-    Pp = np.log(Pe + 1e-4) + np.log(Pf_full + 1e-4)
-    Pp = np.exp(Pp - Pp.max(1, keepdims=True))
-    Pp /= Pp.sum(1, keepdims=True)
-    report("embedding, labelled pages", Pe, y, names, lab, w, lg)
-    report("formatting xgb, labelled pages with a PDF layer", Pf, y, names, lab & has_f, w, lg)
-    pr = report("embedding x formatting, labelled pages", Pp, y, names, lab, w, lg)
+    pe = oof(lr, E, y, g, w=w)
+    pf = oof(lambda: V.xgb(), X, y, g, mask=has_f, w=w)
+    pf_full = np.where(np.isnan(pf), 1.0, pf)  # no PDF layer: the embedding alone decides
+    pp = np.log(pe + 1e-4) + np.log(pf_full + 1e-4)
+    pp = np.exp(pp - pp.max(1, keepdims=True))
+    pp /= pp.sum(1, keepdims=True)
+    report("embedding, labelled pages", pe, y, names, lab, w, lg)
+    report("formatting xgb, labelled pages with a PDF layer", pf, y, names, lab & has_f, w, lg)
+    pr = report("embedding x formatting, labelled pages", pp, y, names, lab, w, lg)
     print("confusion (rows true, cols predicted):", names)
     print(confusion_matrix(y[lab], pr, labels=range(len(names))))
-    report("embedding x formatting, folder samples (folder = label)", Pp, y, names, ~lab, w, lg)
-    own = Pp[np.arange(len(y)), y]
+    report("embedding x formatting, folder samples (folder = label)", pp, y, names, ~lab, w, lg)
+    own = pp[np.arange(len(y)), y]
     items = [
         dict(
             id=str(z["id"][i]),
@@ -346,8 +346,8 @@ def evaluate(low):
             label=str(z["label"][i]),
             source=str(src[i]),
             p_own=round(float(own[i]), 3),
-            predicted=names[int(Pp[i].argmax())],
-            p_pred=round(float(Pp[i].max()), 3),
+            predicted=names[int(pp[i].argmax())],
+            p_pred=round(float(pp[i].max()), 3),
         )
         for i in np.argsort(own)
         if own[i] < low

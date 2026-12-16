@@ -38,12 +38,12 @@ def knn_dist(Z, R, k, block=2_000):
     import torch
 
     torch.set_num_threads(WORKERS)
-    Rt = torch.from_numpy(R)
-    rn = (Rt**2).sum(1)
+    rt = torch.from_numpy(R)
+    rn = (rt**2).sum(1)
     out = []
     for a in range(0, len(Z), block):
         z = torch.from_numpy(Z[a : a + block])
-        d = ((z**2).sum(1, keepdim=True) - 2 * z @ Rt.T + rn).clamp_(min=0)
+        d = ((z**2).sum(1, keepdim=True) - 2 * z @ rt.T + rn).clamp_(min=0)
         v = d.topk(k + 1, dim=1, largest=False).values
         out.append(torch.where(v[:, 0] < 1e-10, v[:, k], v[:, k - 1]).sqrt().numpy())
     return np.concatenate(out)
@@ -212,12 +212,12 @@ def cmd_plot(a):
     rows = np.concatenate([bg, picks])
     T = TSNE(2, init="pca", random_state=0, n_jobs=WORKERS).fit_transform(np.asarray(Z[rows], np.float32))
     tpos = dict(zip(rows, T))
-    Zp = np.asarray(Z[np.sort(np.random.default_rng(1).choice(len(Z), 300_000, replace=False))][:, :2])
+    zp = np.asarray(Z[np.sort(np.random.default_rng(1).choice(len(Z), 300_000, replace=False))][:, :2])
     fig, ax = plt.subplots(2, len(OPTIONS), figsize=(5 * len(OPTIONS), 10), squeeze=False)
     for j, o in enumerate(OPTIONS):
         p = S[o]
         a0, a1 = ax[0, j], ax[1, j]
-        a0.hexbin(Zp[:, 0], Zp[:, 1], gridsize=80, bins="log", cmap="Greys")
+        a0.hexbin(zp[:, 0], zp[:, 1], gridsize=80, bins="log", cmap="Greys")
         a0.scatter(Z[np.sort(p), 0], Z[np.sort(p), 1], s=4, c="tab:red")
         a0.set_title(f"{o}: PCA 1-2")
         a1.hexbin(T[: len(bg), 0], T[: len(bg), 1], gridsize=80, bins="log", cmap="Greys")

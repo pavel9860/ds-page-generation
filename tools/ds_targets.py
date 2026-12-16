@@ -240,11 +240,11 @@ def cmd_assign(a):
     if a.apply:
         page, dist, r = res[a.factors[0]]
         tgt = np.flatnonzero(page < 0)
-        Xt = torch.from_numpy(P["X"][tgt].astype(np.float32))
-        Zt = torch.from_numpy(z["Z"].astype(np.float32))
+        xt = torch.from_numpy(P["X"][tgt].astype(np.float32))
+        zt = torch.from_numpy(z["Z"].astype(np.float32))
         nd, nb = [], []
-        for b in range(0, len(Xt), 1024):
-            d = torch.cdist(Xt[b : b + 1024], Zt).topk(10, largest=False)
+        for b in range(0, len(xt), 1024):
+            d = torch.cdist(xt[b : b + 1024], zt).topk(10, largest=False)
             nd.append(d.values.numpy()), nb.append(d.indices.numpy())
         nd, nb = np.concatenate(nd), np.concatenate(nb)
         out = {

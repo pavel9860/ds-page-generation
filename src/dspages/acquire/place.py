@@ -105,7 +105,7 @@ def run(r, pages=400):
     from ..curate import DUP_SIM
 
     model, head = K.load_model("cpu"), heads()
-    Zc, raw = corpus()
+    zc, raw = corpus()
     done = 0
     for files in batches(todo, pages):
         done += len(files)
@@ -122,16 +122,16 @@ def run(r, pages=400):
                 ]
             )
         open_ = np.array([p not in filled for p in P["point"]])
-        ids, Vp = P["point"][open_], torch.from_numpy(P["V"][open_])
-        Zn = torch.from_numpy(head(V))
+        ids, vp = P["point"][open_], torch.from_numpy(P["V"][open_])
+        zn = torch.from_numpy(head(V))
         nb = torch.cat(
-            [torch.cdist(Zn[a : a + 256], Zc).topk(16, largest=False).indices for a in range(0, len(Zn), 256)]
+            [torch.cdist(zn[a : a + 256], zc).topk(16, largest=False).indices for a in range(0, len(zn), 256)]
         ).numpy()
-        Vn = V / np.linalg.norm(V, axis=1, keepdims=True)
+        vn = V / np.linalg.norm(V, axis=1, keepdims=True)
         dup = np.array(
-            [(F.normalize(torch.from_numpy(raw(nb[k])), dim=1).numpy() @ Vn[k]).max() > DUP_SIM for k in range(len(V))]
+            [(F.normalize(torch.from_numpy(raw(nb[k])), dim=1).numpy() @ vn[k]).max() > DUP_SIM for k in range(len(V))]
         )
-        d, i = torch.cdist(Zn, Vp).min(1)
+        d, i = torch.cdist(zn, vp).min(1)
         d[torch.from_numpy(dup)] = float("inf")
         used = set()
         for k in np.argsort(d.numpy()):

@@ -227,9 +227,9 @@ def _water(rng, S, g, scale):
     """Cockling of a real water-damaged page (creases.cockle) on the working grid S [m]: field and present band
     energy on a grid of the band tables' pitch over the sheet, the field resized to the working grid."""
     shape = tuple(int(round(L / d)) + 1 for L, d in zip(g.sheet_mm[::-1], cockle.pitch()[::-1]))  # (rows, cols)
-    Zt = cv2.resize(1e3 * S[..., 2], shape[::-1], interpolation=cv2.INTER_LINEAR)
+    zt = cv2.resize(1e3 * S[..., 2], shape[::-1], interpolation=cv2.INTER_LINEAR)
     w = g.water
-    h = cockle.field(shape, rng, cockle.sample(rng), dict(rms=cockle.bands(Zt).std((1, 2))), scale)
+    h = cockle.field(shape, rng, cockle.sample(rng), dict(rms=cockle.bands(zt).std((1, 2))), scale)
     h = cockle.local(h, rng, rng.uniform(*w.cover), w.region * shape[0] / 360, w.dry)
     h = cv2.resize(h, S.shape[1::-1], interpolation=cv2.INTER_AREA if h.shape[0] > S.shape[0] else cv2.INTER_LINEAR)
     return cockle.along_normal(S, 1e-3 * h)
@@ -415,9 +415,9 @@ def frame(P, camera=None):
     ex = du - (du @ n) * n
     ex /= np.linalg.norm(ex)
     B = np.stack([ex, np.cross(n, ex), n])  # rows: the new X, Y, Z axes
-    Qt = B @ P.reshape(-1, 3).T  # (3, nodes): turned; the shift to X, Y, Z >= 0 takes the translation
-    o = Qt.min(1)
-    Qt -= o[:, None]
-    return np.moveaxis(Qt.reshape(3, *P.shape[:2]), 0, -1)
+    qt = B @ P.reshape(-1, 3).T  # (3, nodes): turned; the shift to X, Y, Z >= 0 takes the translation
+    o = qt.min(1)
+    qt -= o[:, None]
+    return np.moveaxis(qt.reshape(3, *P.shape[:2]), 0, -1)
 
 

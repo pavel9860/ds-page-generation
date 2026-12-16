@@ -148,20 +148,20 @@ def make_sample(rng, layout, surf, P: Preset):
     content = np.array(layout["ink"])
     X, Y, Z = surf["X"], surf["Y"], surf["Z"]
     nv, nu = X.shape
-    Pts = np.stack([X, Y, Z], -1).reshape(-1, 3)
+    pts = np.stack([X, Y, Z], -1).reshape(-1, 3)
     N = vertex_normals(X, Y, Z).reshape(-1, 3)
     faces = grid_faces(nv, nu)
-    cam, view = make_camera(rng, Pts.reshape(nv, nu, 3), N.reshape(nv, nu, 3), px, c.camera, content)
-    pix, depth = project(Pts, cam)
+    cam, view = make_camera(rng, pts.reshape(nv, nu, 3), N.reshape(nv, nu, 3), px, c.camera, content)
+    pix, depth = project(pts, cam)
     uu, vv = np.meshgrid(np.linspace(0, 1, nu), np.linspace(0, 1, nv))
     shading = c.effects["shading"].prob > 0 and rng.random() < c.effects["shading"].prob
-    centre = 0.5 * sum(bounds(Pts))
+    centre = 0.5 * sum(bounds(pts))
     light = photo.sample_light(rng, c.light, centre) if shading else None
     if shading:
         sv, su = _nodes(nv, SHADOW_STEP), _nodes(nu, SHADOW_STEP)
         coarse = np.stack([X, Y, Z], -1)[sv][:, su].reshape(-1, 3)
         maps = photo.shadow_maps(light, coarse, grid_faces(len(sv), len(su)), centre)
-    lit, glare = photo.shade(Pts, N, cam["eye"], light, maps, glare=True) if shading else (np.ones(len(Pts)), np.zeros(len(Pts)))
+    lit, glare = photo.shade(pts, N, cam["eye"], light, maps, glare=True) if shading else (np.ones(len(pts)), np.zeros(len(pts)))
     if shading:  # light and glare in one pass
         uv, a, zmap = rasterize(pix, depth, np.stack([uu.ravel(), vv.ravel(), lit, glare], -1), faces, px)
         lf, gl = a[..., 0], a[..., 1]

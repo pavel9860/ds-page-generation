@@ -88,14 +88,14 @@ def cmd_fit(_):
     print(f"labelled pool pages {len(L)} ({nh} reviewed handwritten documents):", L.cls.value_counts().to_dict())
     X = torch.from_numpy(B.pool_X()[L.pool_i.to_numpy()]).float()
     y = L.cls.to_numpy()
-    Sw = torch.zeros(X.shape[1], X.shape[1])
+    sw = torch.zeros(X.shape[1], X.shape[1])
     for c in np.unique(y):
-        Xc = X[torch.from_numpy(y == c)]
-        Xc = Xc - Xc.mean(0)
-        Sw += Xc.T @ Xc
-    Sw /= len(X)
-    Sw = (1 - SHRINK) * Sw + SHRINK * torch.trace(Sw) / Sw.shape[0] * torch.eye(Sw.shape[0])
-    ev, V = torch.linalg.eigh(Sw)
+        xc = X[torch.from_numpy(y == c)]
+        xc = xc - xc.mean(0)
+        sw += xc.T @ xc
+    sw /= len(X)
+    sw = (1 - SHRINK) * sw + SHRINK * torch.trace(sw) / sw.shape[0] * torch.eye(sw.shape[0])
+    ev, V = torch.linalg.eigh(sw)
     A = V / ev.sqrt()
     m = np.load(G.WORK / "aux" / "mask.npy")
     mu = torch.from_numpy(B.pool_X()[np.flatnonzero(m)[::20]]).float().mean(0)
@@ -107,10 +107,10 @@ def cmd_fit(_):
     cen = {c: Z[torch.from_numpy(y == c)].mean(0) for c in np.unique(y)}
     within = np.mean([float((Z[torch.from_numpy(y == c)] - cen[c]).norm(dim=1).mean()) for c in cen])
     between = np.mean([float((cen[a] - cen[b]).norm()) for a in cen for b in cen if a < b])
-    Xr = X - X.mean(0)
-    cr = {c: Xr[torch.from_numpy(y == c)].mean(0) for c in cen}
+    xr = X - X.mean(0)
+    cr = {c: xr[torch.from_numpy(y == c)].mean(0) for c in cen}
     print(
-        f"mean distance to own class centre / between class centres: raw {np.mean([float((Xr[torch.from_numpy(y == c)] - cr[c]).norm(dim=1).mean()) for c in cr]):.3f} / "
+        f"mean distance to own class centre / between class centres: raw {np.mean([float((xr[torch.from_numpy(y == c)] - cr[c]).norm(dim=1).mean()) for c in cr]):.3f} / "
         f"{np.mean([float((cr[a] - cr[b]).norm()) for a in cr for b in cr if a < b]):.3f}; rescaled {within:.2f} / {between:.2f}"
     )
     (d / "dataset-metadata.json").write_text(
@@ -162,7 +162,7 @@ def cmd_fetch(_):
 def cmd_compare(_):
     P = pd.read_parquet(D.OUT / "pool.parquet", columns=["h", "lang", "hw", "text"])
     m = np.load(G.WORK / "aux" / "mask.npy")
-    Lw, _, _, _ = WT.labels(P)
+    lw, _, _, _ = WT.labels(P)
     L, _ = labelled()
     cls = pd.Series("unlabelled", index=P.index)
     cls[L.pool_i.to_numpy()] = L.cls.to_numpy()
@@ -175,8 +175,8 @@ def cmd_compare(_):
     print("pages per set:", {k: len(v) for k, v in sets.items()})
     for name, s in (
         ("labelled class (count)", cls),
-        ("hw", Lw.hw),
-        ("type", Lw.type.fillna("untyped")),
+        ("hw", lw.hw),
+        ("type", lw.type.fillna("untyped")),
         ("lang", P.lang),
     ):
         T = pd.DataFrame(

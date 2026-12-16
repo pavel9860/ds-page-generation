@@ -73,7 +73,7 @@ def train(urls, texts, Y, hosts, epochs=8, bs=256, r=None):
     h = pd.Series(hosts).map(lambda x: zlib.crc32(x.encode()) % 10).to_numpy()
     tr, te = np.flatnonzero(h != 0), np.flatnonzero(h == 0)
     X = [encode([urls[i] for i in s], [texts[i] for i in s]) for s in (tr, te)]
-    Yt, Ye = torch.from_numpy(Y[tr]), torch.from_numpy(Y[te])
+    yt, ye = torch.from_numpy(Y[tr]), torch.from_numpy(Y[te])
     net = Net()
     opt = [torch.optim.SparseAdam(list(net.e.parameters()), 3e-3), torch.optim.Adam(net.f.parameters(), 3e-3)]
     best = (9e9, None)
@@ -83,7 +83,7 @@ def train(urls, texts, Y, hosts, epochs=8, bs=256, r=None):
         for a in range(0, len(o), bs):
             b = o[a : a + bs]
             ids, off = encode([urls[tr[i]] for i in b], [texts[tr[i]] for i in b])
-            loss = ((net(ids, off) - Yt[b]) ** 2).sum(1).mean()
+            loss = ((net(ids, off) - yt[b]) ** 2).sum(1).mean()
             for o_ in opt:
                 o_.zero_grad()
             loss.backward()
@@ -91,8 +91,8 @@ def train(urls, texts, Y, hosts, epochs=8, bs=256, r=None):
                 o_.step()
         net.eval()
         with torch.no_grad():
-            err = (net(*X[1]) - Ye).norm(dim=1)
-        base = (Ye - Yt.mean(0)).norm(dim=1)
+            err = (net(*X[1]) - ye).norm(dim=1)
+        base = (ye - yt.mean(0)).norm(dim=1)
         if err.mean() < best[0]:
             best = (err.mean().item(), {k: v.clone() for k, v in net.state_dict().items()})
         print(

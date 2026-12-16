@@ -204,9 +204,9 @@ def cmd_score(_):
     neg = np.r_[
         rng.choice(other, min(6000, len(other)), replace=False), rng.choice(blank, min(3000, len(blank)), replace=False)
     ]
-    Xt = np.vstack([X[R.i.values], X[neg]])
+    xt = np.vstack([X[R.i.values], X[neg]])
     yt = np.r_[R.label.isin(REAL).values, np.zeros(len(neg), bool)]
-    P["p_fill"] = LogisticRegression(C=4, max_iter=2000, class_weight="balanced").fit(Xt, yt).predict_proba(X)[:, 1]
+    P["p_fill"] = LogisticRegression(C=4, max_iter=2000, class_weight="balanced").fit(xt, yt).predict_proba(X)[:, 1]
     key = pd.Series(list(zip(P.h, P.page)), index=P.index)
     real = R[R.hires & R.label.isin(REAL) & (R.bad == 0)]  # only full-resolution checks count as real
     P["reviewed"] = key.isin(set(zip(R.h, R.page)))

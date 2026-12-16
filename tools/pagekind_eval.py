@@ -164,21 +164,21 @@ class Model:
 
 
 def _train(Z, y, tr, te, g, extra):
-    Zt, yt = Z[tr], y[tr]
+    zt, yt = Z[tr], y[tr]
     if extra is not None:
         ok = ~np.isin(extra[2], g[te])
-        Zt, yt = np.vstack([Zt, extra[0][ok]]), np.r_[yt, extra[1][ok]]
-    return Zt, yt
+        zt, yt = np.vstack([zt, extra[0][ok]]), np.r_[yt, extra[1][ok]]
+    return zt, yt
 
 
 def cv_proba(make, Z, y, g, seed, extra=None):
     """Out-of-fold class probabilities; extra = (Z, y, groups) joins every training fold (without the groups of the test fold)."""
     P = np.zeros((len(y), len(set(y))))
     for tr, te in StratifiedGroupKFold(5, shuffle=True, random_state=seed).split(Z, y, g):
-        Zt, yt = _train(Z, y, tr, te, g, extra)
+        zt, yt = _train(Z, y, tr, te, g, extra)
         present = np.unique(yt)  # a small subset can miss a class in a training fold
         remap = np.searchsorted(present, yt)
-        P[np.ix_(te, present)] = make().fit(Zt, remap).proba(Z[te])
+        P[np.ix_(te, present)] = make().fit(zt, remap).proba(Z[te])
     return P
 
 
@@ -232,9 +232,9 @@ def importance(X, y, g, names, seeds=3):
             m = Model("xgb").fit(X[tr], y[tr])
             base = (m.proba(X[te]).argmax(1) == y[te]).mean()
             for j in range(X.shape[1]):
-                Xp = X[te].copy()
-                Xp[:, j] = rng.permutation(Xp[:, j])
-                drop[j] += (base - (m.proba(Xp).argmax(1) == y[te]).mean()) / (5 * seeds)
+                xp = X[te].copy()
+                xp[:, j] = rng.permutation(xp[:, j])
+                drop[j] += (base - (m.proba(xp).argmax(1) == y[te]).mean()) / (5 * seeds)
     gain = xgb().fit(X, y, sample_weight=balanced_w(y)).get_booster().get_score(importance_type="gain")
     gain = np.array([gain.get(f"f{j}", 0.0) for j in range(X.shape[1])])
     print("\nfeature importance: permutation (accuracy drop, grouped CV) | xgb gain share")
@@ -274,18 +274,18 @@ def main():
     XY = np.hstack([X, Y])
     if a.importance:
         importance(XY, y, g, list(PK.NAMES) + list(PK.READER))
-    Ee = extra_embeddings(classes, {r["image"] for r in recs})
-    print(f"extra labelled images for the embedding models: {0 if Ee is None else len(Ee[1])}")
-    En = normalize(E)
+    ee = extra_embeddings(classes, {r["image"] for r in recs})
+    print(f"extra labelled images for the embedding models: {0 if ee is None else len(ee[1])}")
+    en = normalize(E)
     runs = {
         "fast format, logreg": (lambda: Model("lr"), X, None),
         "fast format, xgb": (lambda: Model("xgb"), X, None),
         "fast + reader format, logreg": (lambda: Model("lr"), XY, None),
         "fast + reader format, xgb": (lambda: Model("xgb"), XY, None),
-        "page emb, logreg C=0.05": (lambda: Model("lr", C=0.05), En, None),
-        "page emb, logreg C=0.3": (lambda: Model("lr", C=0.3), En, None),
-        "page emb + extra images, logreg C=0.3": (lambda: Model("lr", C=0.3), En, Ee),
-        "format + page emb, concat logreg": (lambda: Model("lr", C=0.05), np.hstack([XY, En]), None),
+        "page emb, logreg C=0.05": (lambda: Model("lr", C=0.05), en, None),
+        "page emb, logreg C=0.3": (lambda: Model("lr", C=0.3), en, None),
+        "page emb + extra images, logreg C=0.3": (lambda: Model("lr", C=0.3), en, ee),
+        "format + page emb, concat logreg": (lambda: Model("lr", C=0.05), np.hstack([XY, en]), None),
     }
     P = {}
     for name, (make, Z, ex) in runs.items():
@@ -297,10 +297,10 @@ def main():
     ]
     report("product: format xgb x page emb (+extra)", prod, y, classes)
     stacks = {
-        "stack: format xgb + page emb": [(lambda: Model("xgb"), XY, None), (lambda: Model("lr", C=0.3), En, None)],
+        "stack: format xgb + page emb": [(lambda: Model("xgb"), XY, None), (lambda: Model("lr", C=0.3), en, None)],
         "stack: format xgb + page emb (+extra)": [
             (lambda: Model("xgb"), XY, None),
-            (lambda: Model("lr", C=0.3), En, Ee),
+            (lambda: Model("lr", C=0.3), en, ee),
         ],
     }
     for name, parts in stacks.items():
@@ -316,12 +316,12 @@ def main():
     standard("product: format xgb x page emb (+extra)", prod, y, classes)
     has_doc = ~np.isnan(D).any(1)
     if has_doc.sum() >= 50:
-        Dn, ys, gs = normalize(D[has_doc]), y[has_doc], g[has_doc]
+        dn, ys, gs = normalize(D[has_doc]), y[has_doc], g[has_doc]
         print(f"\npages with a corpus page embedding: {has_doc.sum()}")
         for name, (make, Z) in {
-            "corpus page emb, logreg": (lambda: Model("lr", C=0.3), Dn),
+            "corpus page emb, logreg": (lambda: Model("lr", C=0.3), dn),
             "format xgb (same pages)": (lambda: Model("xgb"), XY[has_doc]),
-            "format + corpus page emb, concat logreg": (lambda: Model("lr", C=0.05), np.hstack([XY[has_doc], Dn])),
+            "format + corpus page emb, concat logreg": (lambda: Model("lr", C=0.05), np.hstack([XY[has_doc], dn])),
         }.items():
             report(name, [cv_proba(make, Z, ys, gs, s) for s in range(a.seeds)], ys, classes)
     if a.errors:

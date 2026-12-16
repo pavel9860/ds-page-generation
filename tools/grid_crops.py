@@ -93,14 +93,14 @@ def render(i):
     """-> (photo image, crossings (n, 3) x, y, visible, page mask, sample meta, spec) of photo i of the plan."""
     P = cli._W["P"]
     spec = cli._W["plan"][i]
-    Ps = sample_preset(P, spec)
+    ps = sample_preset(P, spec)
     desc, _ = cli._layout(i, False)
     if cli._W["maps"]:
-        surf = surface(map_of(i)[0] / "maps" / f"{map_of(i)[1]['id']}.npz", Ps.geometry.sheet_mm)
+        surf = surface(map_of(i)[0] / "maps" / f"{map_of(i)[1]['id']}.npz", ps.geometry.sheet_mm)
     else:
-        s = make_surface(cli._rng(i, "geometry"), Ps.geometry, Ps.paper, geometry_cond(spec), Ps.render.camera)
+        s = make_surface(cli._rng(i, "geometry"), ps.geometry, ps.paper, geometry_cond(spec), ps.render.camera)
         surf = {a: s[a].astype(np.float32) for a in ("X", "Y", "Z")} | {a: s[a] for a in ("u", "v", "W", "Wu", "Wv")}
-    o = make_sample(cli._rng(i, "render"), desc, surf, Ps)
+    o = make_sample(cli._rng(i, "render"), desc, surf, ps)
     return o["warped"], o["cross"], o["mask"], o["meta"], spec
 
 

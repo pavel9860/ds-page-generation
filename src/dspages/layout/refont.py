@@ -1564,8 +1564,8 @@ def prepare(b, others, page_w, g, typesetter, role_of, px_of, cols, walls=()):
             "right": x1 - max(e0, left),
             "center": 2 * min(cx - max(e0, left), min(e1, right) - cx),
         }[align]
-        Wa = max(min(C.room * W, cap), W)
-        bx0, W = {"left": x0, "right": x1 - Wa, "center": cx - Wa / 2}[align], Wa
+        wa = max(min(C.room * W, cap), W)
+        bx0, W = {"left": x0, "right": x1 - wa, "center": cx - wa / 2}[align], wa
         if b.get("flush"):
             align = "justify"
     lines = wrap(toks, W, ind1, ind2)

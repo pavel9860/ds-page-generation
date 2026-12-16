@@ -73,7 +73,7 @@ def page_blocks(path, no, lg):
     def read(lang):
         with (
             pymupdf.open(path) as pdf,
-            legacy.language(lang),
+            legacy.Language(lang),
         ):  # legacy-font runs are read by glyph shape (layout.legacy)
             return _valid(
                 TX.blocks_of(upright(pdf, no))

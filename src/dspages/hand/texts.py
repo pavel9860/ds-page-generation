@@ -173,7 +173,7 @@ def _line_text(line, lang=None):
 def page_lines(page, lang):
     """[{text, bbox, size, spans}] of every text line of a page as the restyling reader reads it (legacy-font runs and outline text decoded for lang,
     header and footer kept): the one text reader of the page for every tool."""
-    with legacy.language(lang):
+    with legacy.Language(lang):
         blocks = R.page_blocks(R.Source(page.parent), page.number, True)
     return [
         dict(text=t, bbox=tuple(l["bbox"]), size=b["size"], spans=l["spans"])
@@ -185,7 +185,7 @@ def page_lines(page, lang):
 
 def page_paragraphs(page, lang):
     """[{text, bbox, size, bold, role}] of a page (blocks_of read for lang: legacy fonts decoded; role h / p / li / l / v)."""
-    with legacy.language(lang):
+    with legacy.Language(lang):
         bl = blocks_of(page)
     return [dict(text=t, bbox=box, size=size, bold=bool(e.get("bold")), role=k) for k, t, box, size, e in bl]
 

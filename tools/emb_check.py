@@ -31,14 +31,14 @@ def cmd_select(a):
 
 
 def cmd_compare(a):
-    Eb, Ib = np.load(WORK / "out" / "embeddings.npy").astype(np.float32), np.load(WORK / "out" / "ids.npy")
-    Ea, Ia = np.load(EMB / "embeddings.npy", mmap_mode="r"), np.load(EMB / "ids.npy")
-    ka = keys(Ia)
-    at = np.searchsorted(ka, keys(Ib))
-    assert (ka[at] == keys(Ib)).all(), "sampled rows no longer in emb_out"
-    old = np.asarray(Ea[at], np.float32)
-    cos = (old * Eb).sum(1) / np.linalg.norm(old, axis=1) / np.linalg.norm(Eb, axis=1)
-    R = pd.DataFrame({"doc": Ib[:, 0], "page": Ib[:, 1], "cos": cos})
+    eb, ib = np.load(WORK / "out" / "embeddings.npy").astype(np.float32), np.load(WORK / "out" / "ids.npy")
+    ea, ia = np.load(EMB / "embeddings.npy", mmap_mode="r"), np.load(EMB / "ids.npy")
+    ka = keys(ia)
+    at = np.searchsorted(ka, keys(ib))
+    assert (ka[at] == keys(ib)).all(), "sampled rows no longer in emb_out"
+    old = np.asarray(ea[at], np.float32)
+    cos = (old * eb).sum(1) / np.linalg.norm(old, axis=1) / np.linalg.norm(eb, axis=1)
+    R = pd.DataFrame({"doc": ib[:, 0], "page": ib[:, 1], "cos": cos})
     R.to_parquet(WORK / "compare.parquet")
     S = pd.read_parquet(WORK / "select.parquet")
     print(len(R), "of", len(S), "sampled pages compared (the rest did not render)")

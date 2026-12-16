@@ -626,11 +626,11 @@ def fit(runs, cand, script, lang, base=None, passes=2, top=150):
 # ---------------------------------------------------------------------------------------------------------- pages
 LANG = contextvars.ContextVar(
     "legacy_lang", default=None
-)  # the language of the document being read (set by language())
+)  # the language of the document being read (set by Language())
 
 
-class language:
-    """with legacy.language("hi"): ... the pages read inside get the text of their legacy-font runs by shape."""
+class Language:
+    """with legacy.Language("hi"): ... the pages read inside get the text of their legacy-font runs by shape."""
 
     def __init__(self, lang):
         self.lang = lang

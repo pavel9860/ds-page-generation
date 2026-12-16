@@ -394,12 +394,12 @@ def cmd_plan(a):
 
 
 def select(P, jobs, rows):
-    keys, Vs, err = [], [], {}
+    keys, vs, err = [], [], {}
     for f in sorted((WORK / "feats").glob("*.npz")):
         z = np.load(f)
-        keys.append(z["key"]), Vs.append(z["V"])
+        keys.append(z["key"]), vs.append(z["V"])
         err.update(json.loads(str(z["err"])))
-    key, V = np.concatenate(keys), np.concatenate(Vs)
+    key, V = np.concatenate(keys), np.concatenate(vs)
     V = V.copy()
     for lo, hi, flag, wts in (
         (0, NT, DIM - 2, np.r_[np.ones(40), np.full(GRID[0] * GRID[1], 0.4)]),

@@ -219,13 +219,13 @@ def render(creases, W, H, h=0.5, w_max=1.0, reach=4.0, step=0.5):
     Away from the ridge each crease field is blended with its Gaussian blur (sigma lam / 4)."""
     ny, nx = int(round(H / h)) + 1, int(round(W / h)) + 1
     w = np.zeros((ny, nx), np.float32)
-    Ps, Ss, Bs, cp, cb, box, prm, off, rows, ij = [], [], [], [0], [0], [], [], [0], [], []
+    ps, ss, bs_, cp, cb, box, prm, off, rows, ij = [], [], [], [0], [0], [], [], [0], [], []
     for c in creases:
         ln = c["line"]
         seg = np.r_[0, np.cumsum(np.linalg.norm(np.diff(ln, axis=0), axis=1))]
         L = seg[-1]
-        Lf = min(L, 50.0)
-        lm = lam(Lf) * c.get("spread", 1.0)
+        lf = min(L, 50.0)
+        lm = lam(lf) * c.get("spread", 1.0)
         dmax = reach * lm
         j0, j1 = max(int((ln[:, 0].min() - dmax) / h), 0), min(int((ln[:, 0].max() + dmax) / h) + 2, nx)
         i0, i1 = max(int((ln[:, 1].min() - dmax) / h), 0), min(int((ln[:, 1].max() + dmax) / h) + 2, ny)
@@ -235,16 +235,16 @@ def render(creases, W, H, h=0.5, w_max=1.0, reach=4.0, step=0.5):
         P = ln[idx]
         k = np.arange(0, len(P) - 1, CH)
         tip = P[np.minimum(k + CH, len(P) - 1)]
-        Bq = np.c_[np.minimum(np.minimum.reduceat(P[:-1], k), tip), np.maximum(np.maximum.reduceat(P[:-1], k), tip)]
+        bq = np.c_[np.minimum(np.minimum.reduceat(P[:-1], k), tip), np.maximum(np.maximum.reduceat(P[:-1], k), tip)]
         q = len(box)
-        Ps.append(P)
-        Ss.append(seg[idx])
-        Bs.append(Bq)
+        ps.append(P)
+        ss.append(seg[idx])
+        bs_.append(bq)
         cp.append(cp[-1] + len(P))
-        cb.append(cb[-1] + len(Bq))
+        cb.append(cb[-1] + len(bq))
         box.append((j0 * h, i0 * h, i1 - i0, j1 - j0))
         off.append(off[-1] + (i1 - i0) * (j1 - j0))
-        prm.append((h, L, lm, r_ridge(Lf), dmax, c["sign"] * c["k"] * height(Lf)))
+        prm.append((h, L, lm, r_ridge(lf), dmax, c["sign"] * c["k"] * height(lf)))
         rows.append(np.c_[np.full(i1 - i0, q), np.arange(i1 - i0)])
         ij.append((i0, i1, j0, j1, lm))
     if not box:
@@ -252,9 +252,9 @@ def render(creases, W, H, h=0.5, w_max=1.0, reach=4.0, step=0.5):
     f = np.empty(off[-1], np.float32)
     keep = np.empty_like(f)
     _fields(
-        np.concatenate(Ps),
-        np.concatenate(Ss),
-        np.concatenate(Bs),
+        np.concatenate(ps),
+        np.concatenate(ss),
+        np.concatenate(bs_),
         np.array(cp),
         np.array(cb),
         np.array(box),

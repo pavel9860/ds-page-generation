@@ -217,11 +217,11 @@ def cmd_select(a):
 
     t0 = time.time()
     D, used = doc_table(a.topup)
-    keys, Vs = [], []
+    keys, vs = [], []
     for f in sorted((WORK / "lite_feats").glob("*.npz")):
         z = np.load(f)
-        keys.append(z["key"]), Vs.append(z["V"])
-    key, V = np.concatenate(keys), np.concatenate(Vs)
+        keys.append(z["key"]), vs.append(z["V"])
+    key, V = np.concatenate(keys), np.concatenate(vs)
     bad = ~np.isfinite(V).all(1)
     print(int(bad.sum()), "pages with a NaN / inf feature (set to 0)", flush=True)
     V = np.nan_to_num(V, nan=0.0, posinf=0.0, neginf=0.0)

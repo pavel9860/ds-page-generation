@@ -37,14 +37,14 @@ def setup(tmp_path_factory):
 
 
 def _page_on(P, man, spec, surf, k=0):
-    Ps = sample_preset(P, spec)
-    desc = make_layout(np.random.default_rng(k), man[spec["entry"]], Ps, None)["desc"]
-    return make_sample(np.random.default_rng(k), desc, surf, Ps)
+    ps = sample_preset(P, spec)
+    desc = make_layout(np.random.default_rng(k), man[spec["entry"]], ps, None)["desc"]
+    return make_sample(np.random.default_rng(k), desc, surf, ps)
 
 
 def _synthetic(P, spec, k=0):
-    Ps = sample_preset(P, spec)
-    s = make_surface(np.random.default_rng(k), Ps.geometry, Ps.paper, geometry_cond(spec), Ps.render.camera)
+    ps = sample_preset(P, spec)
+    s = make_surface(np.random.default_rng(k), ps.geometry, ps.paper, geometry_cond(spec), ps.render.camera)
     return {a: s[a].astype(np.float32) for a in ("X", "Y", "Z")} | {a: s[a] for a in ("u", "v", "W", "Wu", "Wv")}
 
 
@@ -123,9 +123,9 @@ def test_speed_of_each_operation(setup):
     t = dict.fromkeys(BUDGET, 0.0)
     with threadpool_limits(1):
         for k, spec in enumerate(specs):
-            Ps = sample_preset(P, spec)
+            ps = sample_preset(P, spec)
             a = time.perf_counter()
-            desc = make_layout(np.random.default_rng(k), man[spec["entry"]], Ps, None)["desc"]
+            desc = make_layout(np.random.default_rng(k), man[spec["entry"]], ps, None)["desc"]
             t["layout"] += time.perf_counter() - a
             a = time.perf_counter()
             s = _synthetic(P, spec, k)
@@ -134,7 +134,7 @@ def test_speed_of_each_operation(setup):
             r = _real(P, spec, maps)
             t["geometry_real"] += time.perf_counter() - a
             a = time.perf_counter()
-            make_sample(np.random.default_rng(k), desc, s if k % 2 else r, Ps)
+            make_sample(np.random.default_rng(k), desc, s if k % 2 else r, ps)
             t["render"] += time.perf_counter() - a
     per = {k: v / len(specs) for k, v in t.items()}
     print("s/page:", {k: round(v, 3) for k, v in per.items()})
