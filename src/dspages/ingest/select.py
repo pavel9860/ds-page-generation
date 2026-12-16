@@ -400,7 +400,7 @@ def cmd_pick(a):
         rules["scan"][1][0] = a.scan_cap
     o = farthest(Z, S.scan.to_numpy(), rules, a.n, lang_min, seed)
     assert len(o) == a.n, f"only {len(o)} of {a.n} pages can be taken under the caps"
-    R = S.iloc[o][["doc", "page", "path", "h", "type", "lang", "scan", "generated"]].reset_index(drop=True)
+    R = S.iloc[o][["doc", "page", "path", "h", "type", "lang", "scan", "generated", "fill", "pic"]].reset_index(drop=True)
     R.insert(0, "pick", np.arange(len(R)))
     R["hw_class"] = HW_NAMES[S.hwc.to_numpy()[o]]
     table = "selection_more" if a.more else a.table

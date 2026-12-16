@@ -1,4 +1,4 @@
-"""The training dataset from the layout selection (manifest.sqlite `selection`, pages with a `scan_pct` row): render, shuffled
+"""The training dataset from the layout selection (manifest.sqlite `pages_selection`, with each page's scan_pct fill / pictures): render, shuffled
 shards, one Kaggle dataset per SHARDS_PER_DS shards (~25 GB), each uploaded (in the background) as soon as its shards are written.
 
   python tools/build_ds.py manifest [--maps DIR]   # WORK/manifest.jsonl, plan.jsonl from the selection (record: each page's
@@ -41,8 +41,7 @@ N, WORKERS = 150_000, 6  # samples of the dataset (the selection: N pages, the m
 DS_NAME = f"pavel9860/uv-ds-{N // 1000}k-{VERSION.replace('.', '-')}"
 WORK = Path(os.environ.get("DS_WORK") or Path(UVTM) / f"uv_ds_{N // 1000}k_{VERSION}")
 TABLE = "pages_selection"  # manifest.sqlite table of the layout selection (dspages.ingest.select pick --table)
-SQL = f"""select s.path, s.page, s.lang, s.type, p.fill, p.pic, p.wx, p.wy, p.ww, p.wh from {TABLE} s
-         join scan_pct p on p.hash = s.h and p.page = s.page where p.fill is not null and p.wx is not null group by s.path, s.page order by s.pick"""
+SQL = f"select path, page, lang, type, fill, pic from {TABLE} order by pick"  # fill / pictures: scan_pct's, as the selection read them
 
 
 def record(r):
@@ -95,7 +94,7 @@ def cmd_manifest(a):
     n_sel = c.execute(f"select count(*) from {TABLE}").fetchone()[0]
     rows = c.execute(SQL).fetchall()
     gone = [r for r in rows if not os.path.exists(Paths().layouts + "/" + r[0])]
-    assert len(rows) == n_sel == N and not gone, f"selection {n_sel}, with scan_pct {len(rows)}, files gone {len(gone)}: the selection must be the N pages"
+    assert n_sel == N and not gone, f"selection {n_sel}, files gone {len(gone)}: the selection must be the N pages"
     with ProcessPoolExecutor(WORKERS) as ex:
         man = list(ex.map(record, rows, chunksize=16))
     rej = Counter(m["reason"] for m in man if m["kind"] == "rejected")
