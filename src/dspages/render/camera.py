@@ -7,6 +7,13 @@ from numba import njit
 from ..config import CameraCfg
 
 
+def bounds(A):
+    """Per-coordinate min and max of points A (..., k) (one pass per coordinate: numpy's axis-0 reduction over a short last
+    axis is ~10x slower)."""
+    A = A.reshape(-1, A.shape[-1])
+    return np.array([A[:, k].min() for k in range(A.shape[1])]), np.array([A[:, k].max() for k in range(A.shape[1])])
+
+
 def vertex_normals(X, Y, Z):
     P = np.stack([X, Y, Z], -1)
     du = np.gradient(P, axis=1)
@@ -90,7 +97,7 @@ def views(P, N, c: CameraCfg, offset, first=False):
     distances [lo, hi] in dist_mm where every view_step-th node of the grid is seen within incidence_deg of its normal and
     the camera's horizontal offset from the page centre stays within the offset. first: only up to the first possible
     direction. -> target, dirs (m, 3), tilts, azimuths, lo, hi (lo > hi: the direction is not possible)."""
-    target = 0.5 * (P.min((0, 1)) + P.max((0, 1)))
+    target = 0.5 * sum(bounds(P))
     reach = offset * float(max(np.ptp(P[..., 0]), np.ptp(P[..., 1])))
     k = np.arange(c.view_dirs)
     azs = k * np.pi * (3 - np.sqrt(5))
@@ -141,7 +148,7 @@ def make_camera(rng, P, N, size, c: CameraCfg, content=(0.0, 0.0, 1.0, 1.0), eye
     fill = rng.uniform(*c.fill)
     nv, nu = P.shape[:2]
     if eye is not None:  # the view given: a real photo's camera in the page frame
-        target = 0.5 * (P.min((0, 1)) + P.max((0, 1)))
+        target = 0.5 * sum(bounds(P))
         eye = np.asarray(eye, float)
         d = eye - target
         dist, k = float(np.linalg.norm(d)), 0
@@ -179,9 +186,9 @@ def make_camera(rng, P, N, size, c: CameraCfg, content=(0.0, 0.0, 1.0, 1.0), eye
         )
         fill = 1.0
         sub = xy.reshape(nv, nu, 2)[j0 : j1 + 1, i0 : i1 + 1].reshape(-1, 2)
-        lo, hi = sub.min(0), sub.max(0)
+        lo, hi = bounds(sub)
     else:
-        lo, hi = xy.min(0), xy.max(0)
+        lo, hi = bounds(xy)
     f = fill * min(w / (hi[0] - lo[0]), h / (hi[1] - lo[1]))
     free = np.array([w, h]) - f * (hi - lo)
     shift = np.where(

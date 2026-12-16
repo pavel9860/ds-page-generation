@@ -59,11 +59,11 @@ _JPEG = {}  # path -> xrefs of its images with strong JPEG artifacts (_init read
 WHOLE_FILE = ("unreadable", "crashed", "error")  # rejections of a whole file: not tried again
 
 
-def render(page):
-    """RGB render of a PDF page at the check size (at most RASTER_ZOOM px per pt) -> (img, z px per pt)."""
+def render(page, gray=False):
+    """RGB (gray: luminance, 1.3x faster) render of a PDF page at the check size (at most RASTER_ZOOM px per pt) -> (img, z px per pt)."""
     z = min(RASTER_ZOOM, _LAYOUT.check_px / max(page.rect.width, page.rect.height))
-    pix = page.get_pixmap(matrix=fitz.Matrix(z, z), colorspace=fitz.csRGB, alpha=False)
-    return np.frombuffer(pix.samples, np.uint8).reshape(pix.height, pix.width, 3), z
+    pix = page.get_pixmap(matrix=fitz.Matrix(z, z), colorspace=fitz.csGRAY if gray else fitz.csRGB, alpha=False)
+    return np.frombuffer(pix.samples, np.uint8).reshape(pix.height, pix.width, pix.n).squeeze(2) if gray else np.frombuffer(pix.samples, np.uint8).reshape(pix.height, pix.width, 3), z
 
 
 def read_image(path):
@@ -93,7 +93,7 @@ def _page_record(img, path, pi, language, category, scan, size, fillpic=None):
     the page in page px (an image's own pixels, a PDF page at RASTER_ZOOM); sizes are stored in page px. fillpic: (fill, picture share) the page was selected by: no fill / picture check."""
     c = _LAYOUT
     pw, ph = c.page_px
-    gray = cv2.cvtColor(img, cv2.COLOR_RGB2GRAY)
+    gray = img if img.ndim == 2 else cv2.cvtColor(img, cv2.COLOR_RGB2GRAY)  # img gray: only with fillpic (no picture check)
     rot = 0
     if gray.shape[1] > gray.shape[0]:  # a landscape page onto the portrait sheet: the way that sets a scan's text upright
         rot = (detect_rotation(gray) if scan else 0) or 90  # if it is sideways, else clockwise (the document sideways)

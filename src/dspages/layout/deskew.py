@@ -9,6 +9,7 @@ rows) is the deskew angle. Applied to the full-resolution image afterward.
 
 import cv2
 import numpy as np
+from numba import njit
 
 from .config import (
     _COARSE_STEP,
@@ -31,30 +32,39 @@ from .config import (
 # dropped rather than applied.
 
 
-def _row_variance_at_angle(bw: np.ndarray, angle_deg: float) -> float:
+@njit(cache=True)
+def _profiles(ys, xs, h, w, c, s):
+    """Row-sum profiles (one per angle: cos c, sin s) of the ink pixels (ys, xs) turned about the centre, nearest row."""
+    out = np.zeros((len(c), h))
+    for k in range(len(c)):
+        for i in range(len(ys)):
+            dx, dy = xs[i] - w / 2, ys[i] - h / 2
+            r = np.floor(c[k] * dy - s[k] * dx + h / 2 + 0.5)
+            q = np.floor(c[k] * dx + s[k] * dy + w / 2 + 0.5)
+            if 0 <= r < h and 0 <= q < w:
+                out[k, int(r)] += 1.0
+    return out
+
+
+def _row_variances(bw: np.ndarray, angles) -> np.ndarray:
+    """Variance of the row-sum profile of bw turned by each angle (degrees, counterclockwise about the centre, as
+    cv2.getRotationMatrix2D): every ink pixel projected to its nearest row, no rotated images."""
     h, w = bw.shape
-    m = cv2.getRotationMatrix2D((w / 2, h / 2), angle_deg, 1.0)
-    rotated = cv2.warpAffine(bw, m, (w, h), flags=cv2.INTER_NEAREST, borderMode=cv2.BORDER_CONSTANT, borderValue=0)
-    row_sums = rotated.sum(axis=1).astype(np.float64)
-    return float(row_sums.var())
+    ys, xs = np.nonzero(bw)
+    a = np.radians(np.asarray(angles, float))
+    return (_profiles(ys.astype(np.float64), xs.astype(np.float64), h, w, np.cos(a), np.sin(a)) * float(bw.max(initial=0))).var(1)
+
+
+def _row_variance_at_angle(bw: np.ndarray, angle_deg: float) -> float:
+    return float(_row_variances(bw, [angle_deg])[0])
 
 
 def _best_angle(bw: np.ndarray, max_deg: float) -> float:
-    best_angle, best_var = 0.0, -1.0
-    a = -max_deg
-    while a <= max_deg + 1e-9:
-        v = _row_variance_at_angle(bw, a)
-        if v > best_var:
-            best_var, best_angle = v, a
-        a += _COARSE_STEP
-    refine_step = _COARSE_STEP / 10
-    a = best_angle - _COARSE_STEP
-    while a <= best_angle + _COARSE_STEP + 1e-9:
-        v = _row_variance_at_angle(bw, a)
-        if v > best_var:
-            best_var, best_angle = v, a
-        a += refine_step
-    return best_angle
+    """Coarse angles over +-max_deg, then a tenth of the step around the best: the first angle of the largest variance."""
+    coarse = np.arange(-max_deg, max_deg + 1e-9, _COARSE_STEP)
+    best = coarse[np.argmax(_row_variances(bw, coarse))]
+    fine = np.r_[best, best - _COARSE_STEP + np.arange(21) * (_COARSE_STEP / 10)]
+    return float(fine[np.argmax(_row_variances(bw, fine))])
 
 
 def estimate_deskew_angle(

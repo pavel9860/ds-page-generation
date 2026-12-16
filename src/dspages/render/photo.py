@@ -13,8 +13,8 @@ from numba import njit
 
 from ..config import LightCfg, RenderCfg
 from ..layout.paper import variable_blur
-from ..noise import Field, _lattice, value_noise
-from .camera import look_at, project
+from ..noise import Field, _lattice, gauss, value_noise
+from .camera import bounds, look_at, project
 from .config import AREA_SAMPLES, PLAIN_GRAY_PROB, PLAIN_PAPER_PROB, SHADOW_BIAS_MM, SHADOW_PX, TONE_LEVELS  # noqa: F401
 from .raster import rasterize
 
@@ -49,11 +49,11 @@ def shadow_maps(light, P, faces, target):
     for L in light["points"]:
         cam = dict(eye=L, R=look_at(L, target, 0.0), f=1.0, cx=0.0, cy=0.0)
         uv, _ = project(P, cam)
-        lo, hi = uv.min(0), uv.max(0)
+        lo, hi = bounds(uv)
         f = 0.98 * SHADOW_PX / (hi - lo).max()
         cam.update(f=f, cx=SHADOW_PX / 2 - f * (lo[0] + hi[0]) / 2, cy=SHADOW_PX / 2 - f * (lo[1] + hi[1]) / 2)
         pix, z = project(P, cam)
-        _, _, depth = rasterize(pix, z, np.zeros((len(P), 3)), faces, (SHADOW_PX, SHADOW_PX))
+        _, _, depth = rasterize(pix, z, np.zeros((len(P), 2)), faces, (SHADOW_PX, SHADOW_PX))  # depth only: no attributes
         maps.append((cam, depth))
     return maps
 
@@ -108,7 +108,7 @@ def shade(Q, N, eye, light, maps, glare=False):
     light's ink_gloss: the ink there reflects like the paper (its albedo rises towards the paper's)."""
     Rs = np.stack([cam["R"] for cam, _ in maps])
     cams = np.array([[cam["f"], cam["cx"], cam["cy"]] for cam, _ in maps])
-    depths = np.stack([d for _, d in maps]).astype(np.float64)
+    depths = np.stack([d for _, d in maps])  # float32: half the memory the taps read
     lit, gl = _shade(
         np.ascontiguousarray(Q, np.float64),
         np.ascontiguousarray(N, np.float64),
@@ -509,7 +509,7 @@ def camera_effects(rng, img, depth, page_mask, c: RenderCfg):
         g = float(np.exp(rng.uniform(*np.log(fx["iso_noise"].params["iso"])))) / 100.0
         sd = 0.25 * np.sqrt(np.clip(img, 0, 1) * 0.0004 * g + (0.002 * g) ** 2)  # 0.25: a 12 MP sensor's noise downscaled
         # ~2.8x and the phone's denoise (v3 grid photos at 1440 px: no noise above 8-bit quantization at ISO <= 400)
-        img = img + sd * rng.standard_normal(img.shape, dtype=np.float32)
+        img = img + sd * gauss(rng, img.shape)
     t = np.linspace(0, 1, TONE_LEVELS) ** (gamma / 2.2)
     if "exposure" in fx and "black" in fx["exposure"].params:  # the camera's black level: shadows (ink) crushed
         b = _u(rng, fx["exposure"].params["black"])

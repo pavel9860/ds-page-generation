@@ -149,6 +149,12 @@ def warp(seed, x, y, scale, amount, limit=0.0):
     return x + amount * fbm(seed, x, y, scale, 4, limit=limit), y + amount * fbm(seed + 50, x, y, scale, 4, limit=limit)
 
 
+def gauss(rng, shape):
+    """Standard normal float32 noise of shape, seeded from rng (OpenCV's generator: 4x numpy's speed)."""
+    cv2.setRNGSeed(int(rng.integers(1 << 31)))
+    return cv2.randn(np.empty(shape, np.float32), 0.0, 1.0)
+
+
 def smooth_noise(rng, shape, scale_px):
     """Zero-mean, unit-std Gaussian noise with correlation length ~scale_px, made on a coarse grid."""
     h, w = shape
@@ -156,7 +162,10 @@ def smooth_noise(rng, shape, scale_px):
     small = rng.standard_normal((max(2, int(h / s) + 2), max(2, int(w / s) + 2)), dtype=np.float32)
     small = cv2.GaussianBlur(small, (0, 0), 2.0)
     n = cv2.resize(small, (w, h), interpolation=cv2.INTER_CUBIC)
-    return (n - n.mean()) / (n.std() + 1e-6)
+    m, sd = cv2.meanStdDev(n)
+    n -= np.float32(m[0, 0])
+    n *= np.float32(1 / (sd[0, 0] + 1e-6))
+    return n
 
 
 class Field:

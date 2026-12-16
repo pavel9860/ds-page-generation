@@ -7,10 +7,21 @@ import pymupdf
 from ..config import Preset
 from . import paper
 from .config import INK_BORDER  # noqa: F401
-from .content import SCAN_MAX_SIDE, bbox, content_mask
+from .content import bbox, content_mask
 from .grid import crossings, dims, grid_page, origin_mm
 from .sources import is_pdf, raster_page
 from .template import draw_sheet, sheet_layout
+
+
+def _paper(src):
+    """int(np.percentile(src, 95)) of a uint8 page, from its histogram: numpy's linear method, the same value."""
+    c = np.cumsum(np.bincount(src.ravel(), minlength=256))
+    n, q = src.size, 0.95
+    vi = (n - 1) * q  # numpy's virtual index for the linear method
+    f = int(np.floor(vi))
+    a, b = (float(np.searchsorted(c, min(k, n - 1), side="right")) for k in (f, f + 1))
+    g = vi - f
+    return int(b - (b - a) * (1 - g) if g >= 0.5 else a + (b - a) * g)
 
 
 def _crop(src, x, y, w, h, pad):
@@ -25,11 +36,13 @@ def _crop(src, x, y, w, h, pad):
 
 def _raster_sheet(entry, pw, ph, c, image=None):
     """Sheet (pw, ph) px from a raster page: the manifest's window, PDF pages rendered at the zoom that makes it the
-    sheet's size (within max_zoom), images (image: the page already read) resized."""
+    sheet's size (within max_zoom), images resized; image: the page already read (a PDF page: rendered at that zoom, else
+    rendered again)."""
     x, y, w, h = entry["window"]
     k = min(pw / w, c.max_zoom) if is_pdf(entry) else 1.0
-    src = raster_page(entry, k) if image is None else image
-    paper = int(np.percentile(src, 95))
+    fits = image is not None and (not is_pdf(entry) or image.shape == (round(entry["used_h"] * k), round(entry["used_w"] * k)))
+    src = image if fits else raster_page(entry, k)
+    paper = _paper(src)
     exact = k == pw / w  # rendered at the sheet's size: cut to it
     crop = _crop(src, round(x * k), round(y * k), *((pw, ph) if exact else (round(w * k), round(h * k))), paper)
     if crop.shape != (ph, pw):
@@ -42,7 +55,7 @@ def _raster_ink(entry, src, k):
     """Ink box of a raster page's window (src: the page at k x its manifest size), shares of the window (x0, y0, x1,
     y1); a band of INK_BORDER along the window's edges (scan borders, dark page edges) is left out."""
     x, y, w, h = entry["window"]
-    paper = int(np.percentile(src, 95))
+    paper = _paper(src)
     crop = _crop(src, *(round(v * k) for v in (x, y, w, h)), paper)
     crop[round(entry.get("cut", 1.0) * crop.shape[0]) :] = paper
     mask, _ = content_mask(crop)
@@ -81,12 +94,11 @@ def make_layout(rng, entry, P: Preset, fonts, spread=False, font_pt=None, partne
     elif entry["kind"] == "raster":
         pages = [entry, partner] if spread and partner is not None else [entry]
         inks, images = [], []
-        for e in pages:
-            x, y, w, h = e["window"]
-            k = min(1.0, SCAN_MAX_SIDE / max(w, h)) if is_pdf(e) else 1.0
+        for i, e in enumerate(pages):  # PDF pages rendered once, at the zoom draw_layout draws them at (scale 1)
+            k = min((round((i + 1) * pw / len(pages)) - round(i * pw / len(pages))) / e["window"][2], c.max_zoom) if is_pdf(e) else 1.0
             src = raster_page(e, k)
             inks.append(_raster_ink(e, src, k))
-            images.append(None if is_pdf(e) else src)
+            images.append(src)
         n = len(pages)
         ink = [((a + i) / n, b, (c2 + i) / n, d) for i, (a, b, c2, d) in enumerate(inks)]
         desc.update(

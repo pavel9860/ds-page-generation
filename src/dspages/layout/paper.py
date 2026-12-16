@@ -10,8 +10,11 @@ import numpy as np
 
 from ..config import LayoutCfg, ShallowCreaseCfg
 from ..creases import shallow
-from ..noise import fbm, fbm_rotated, fleck_mask, smooth_noise, warp
+from ..noise import fbm, fbm_rotated, fleck_mask, gauss, smooth_noise, warp
 from .config import BLUR_LEVELS, CLOUD_STEP, STAIN_LUMA, YELLOW_LUMA  # noqa: F401
+
+
+INK = (1 - np.arange(256, dtype=np.float32) / 255).astype(np.float32)  # ink coverage of a gray level
 
 
 def _u(rng, r):
@@ -24,12 +27,22 @@ def _grow(box, pad, shape):
     return max(y0 - pad, 0), min(y1 + pad, shape[0]), max(x0 - pad, 0), min(x1 + pad, shape[1])
 
 
+def _soft(img, sigma):
+    """GaussianBlur of img; a wide one (sigma >= 8 px) on img f times smaller (still >= 4 px there), resized back: the
+    same smooth field (within ~1% of its range) at a fraction of the cost."""
+    f = max(1, int(sigma // 4))
+    if f == 1:
+        return cv2.GaussianBlur(img, (0, 0), sigma)
+    small = cv2.resize(img, (max(1, img.shape[1] // f), max(1, img.shape[0] // f)), interpolation=cv2.INTER_AREA)
+    return cv2.resize(cv2.GaussianBlur(small, (0, 0), sigma / f), img.shape[::-1], interpolation=cv2.INTER_LINEAR)
+
+
 def _blur(m, box, sigma):
-    """GaussianBlur of m (zero outside box) computed around box only: the same values. -> blurred m, its box."""
+    """GaussianBlur of m (zero outside box) computed around box only. -> blurred m, its box."""
     out = np.zeros_like(m)
     big = _grow(box, int(np.ceil(4 * sigma)) + 2, m.shape)
     sl = np.s_[big[0] : big[1], big[2] : big[3]]
-    out[sl] = cv2.GaussianBlur(m[sl], (0, 0), sigma)
+    out[sl] = _soft(m[sl], sigma)
     return out, big
 
 
@@ -51,20 +64,19 @@ def _blob_mask(rng, shape, center, radius, harmonics=3):
 
 
 def variable_blur(img, sigma_map, levels=BLUR_LEVELS):
-    """Per-pixel Gaussian blur of sigma_map (px), linear between pre-blurred levels."""
+    """Per-pixel Gaussian blur of sigma_map (px), linear between pre-blurred levels (only the levels sigma_map reaches)."""
     pos = np.interp(sigma_map, levels, np.arange(len(levels))).astype(np.float32)
     if img.ndim == 3:
         pos = pos[..., None]
     out = np.zeros_like(img)
-    for k, s in enumerate(levels):
-        wk = np.clip(1 - np.abs(pos - k), 0, 1)
-        if wk.any():
-            out += wk * (img if s == 0 else cv2.GaussianBlur(img, (0, 0), s))
+    for k in range(int(np.floor(pos.min())), min(int(np.ceil(pos.max())), len(levels) - 1) + 1):
+        wk = np.maximum(1 - np.abs(pos - k), 0)
+        out += wk * (img if levels[k] == 0 else cv2.GaussianBlur(img, (0, 0), levels[k]))
     return out
 
 
-def old_crease_map(rng, w_mm, h_mm, px, sc: ShallowCreaseCfg):
-    """Height map [mm] of old creases at raster size px (w, h), from the shallow crease generator."""
+def old_crease_map(rng, w_mm, h_mm, sc: ShallowCreaseCfg):
+    """Height map [mm] of old creases on the crease generator's grid (pitch sc.pitch_mm), from the shallow crease generator."""
     lines = shallow.sample(
         rng,
         w_mm,
@@ -77,8 +89,7 @@ def old_crease_map(rng, w_mm, h_mm, px, sc: ShallowCreaseCfg):
         sc.singles_per_group,
         sc.k,
     )
-    h = shallow.render(lines, w_mm, h_mm, sc.pitch_mm, sc.w_max_mm)
-    return cv2.resize(h, px, interpolation=cv2.INTER_LINEAR), lines
+    return shallow.render(lines, w_mm, h_mm, sc.pitch_mm, sc.w_max_mm), lines
 
 
 def _logu(rng, r):
@@ -109,8 +120,9 @@ def paper_texture(rng, h, w, px_per_mm, p, k, kp=1.0):
         t -= _u(rng, p["fleck_amp"]) * fleck_mask(
             sd + 40, h, w, k * _logu(rng, (0.5, 4.0)) * px_per_mm, rng.uniform(0.04, 0.12), rng.uniform(0.1, 0.5)
         )
-    grain = cv2.GaussianBlur(rng.standard_normal((h, w), dtype=np.float32), (0, 0), kp * _u(rng, p["grain_px"]))
-    return t + _u(rng, p["grain_amp"]) * grain / max(float(grain.std()), 1e-6)
+    grain = cv2.GaussianBlur(gauss(rng, (h, w)), (0, 0), kp * _u(rng, p["grain_px"]))
+    t += np.float32(_u(rng, p["grain_amp"]) / max(float(cv2.meanStdDev(grain)[1][0, 0]), 1e-6)) * grain
+    return t
 
 
 def apply(rng, gray, px_per_mm, c: LayoutCfg, sc: ShallowCreaseCfg):
@@ -120,7 +132,7 @@ def apply(rng, gray, px_per_mm, c: LayoutCfg, sc: ShallowCreaseCfg):
     ns = rng.uniform(*c.noise_scale)  # factor of this page's noise feature sizes
     fx = {k: e for k, e in c.effects.items() if rng.random() < e.prob}
     h, w = gray.shape
-    a = 1.0 - gray.astype(np.float32) / 255.0
+    a = cv2.LUT(gray, INK)
 
     if "print_spread" in fx:
         p = fx["print_spread"].params
@@ -147,11 +159,12 @@ def apply(rng, gray, px_per_mm, c: LayoutCfg, sc: ShallowCreaseCfg):
     creases = None
     if "old_creases" in fx:
         p = fx["old_creases"].params
-        hmap, _ = old_crease_map(rng, w / px_per_mm, h / px_per_mm, (w, h), sc)
-        gy, gx = np.gradient(hmap * px_per_mm)
+        hs, _ = old_crease_map(rng, w / px_per_mm, h / px_per_mm, sc)  # slope and ridge on the crease grid, then to the page
+        gy, gx = np.gradient(hs / sc.pitch_mm)
         az = rng.uniform(0, 2 * np.pi)
-        creases = (np.cos(az) * gx + np.sin(az) * gy, np.abs(hmap) / (np.abs(hmap).max() + 1e-6), p)
-        a *= 1 - _u(rng, p["ink_loss"]) * creases[1] ** 4
+        up = lambda f: cv2.resize(f.astype(np.float32), (w, h), interpolation=cv2.INTER_LINEAR)
+        creases = (up(np.cos(az) * gx + np.sin(az) * gy), up(np.abs(hs) / (np.abs(hs).max() + 1e-6)), p)
+        a *= 1 - np.float32(_u(rng, p["ink_loss"])) * np.square(np.square(creases[1]))
 
     paper, ink = _u(rng, c.paper_tone), _u(rng, c.ink_tone)
     tex = np.ones((h, w), np.float32)
@@ -159,41 +172,46 @@ def apply(rng, gray, px_per_mm, c: LayoutCfg, sc: ShallowCreaseCfg):
         tex += paper_texture(rng, h, w, px_per_mm, fx["paper_texture"].params, ns, kp)
     if "show_through" in fx:
         p = fx["show_through"].params
-        back = cv2.GaussianBlur(a[:, ::-1], (0, 0), kp * _u(rng, p["blur_px"]))
-        tex -= _u(rng, p["strength"]) * back
-    t = 1 - a * (1 - ink / paper)  # ink transmittance
-    lum = paper * tex * t
+        tex -= np.float32(_u(rng, p["strength"])) * _soft(cv2.flip(a, 1), kp * _u(rng, p["blur_px"]))
+    t = a * np.float32(ink / paper - 1)
+    t += 1  # ink transmittance
+    lum = tex
+    lum *= t
+    lum *= np.float32(paper)
     if "print_spread" in fx:  # optical dot gain: light entering the paper beside ink spreads under it and is absorbed
         p = fx["print_spread"].params  # (Yule-Nielsen), so paper darkens over ~1 mm around ink, as in real page photos
-        lum *= 1 - _u(rng, p["light_w"]) * (1 - cv2.GaussianBlur(t, (0, 0), kp * _u(rng, p["light_px"])))
+        lw = _u(rng, p["light_w"])
+        lum *= _soft(t, kp * _u(rng, p["light_px"])) * np.float32(lw) + np.float32(1 - lw)
 
     if "yellowing" in fx:
         p = fx["yellowing"].params
         e = _u(rng, p["edge_mm"]) * px_per_mm
-        yy, xx = np.arange(h), np.arange(w)
-        dist = np.minimum.outer(np.minimum(yy, h - 1 - yy), np.minimum(xx, w - 1 - xx)).astype(np.float32)
-        y = _u(rng, p["strength"]) * (0.4 + 0.6 * np.exp(-dist / e))
-        lum = lum * (1 - YELLOW_LUMA * y)
+        yy, xx = np.arange(h, dtype=np.float32), np.arange(w, dtype=np.float32)
+        y = np.exp(np.minimum.outer(np.minimum(yy, h - 1 - yy), np.minimum(xx, w - 1 - xx)) * np.float32(-1 / e))
+        k = YELLOW_LUMA * _u(rng, p["strength"])
+        lum *= y * np.float32(-0.6 * k) + np.float32(1 - 0.4 * k)
     if "stains" in fx:
         p = fx["stains"].params
         for _ in range(rng.integers(p["n"][0], p["n"][1] + 1)):
             r = _u(rng, p["size_mm"]) * px_per_mm / 2
             m, box = _blob_mask(rng, (h, w), rng.uniform([0, 0], [w, h]), r)
+            b = None
             if rng.random() < 0.5:
                 b, box = _blur(m, box, 0.15 * r)
-                m = np.clip(m - b * 0.8, 0, 1)
             sl = np.s_[box[0] : box[1], box[2] : box[3]]
-            lum[sl] = lum[sl] * (1 - STAIN_LUMA * _u(rng, p["strength"]) * m[sl])
+            ms = m[sl] if b is None else np.clip(m[sl] - b[sl] * 0.8, 0, 1)
+            lum[sl] *= 1 - np.float32(STAIN_LUMA * _u(rng, p["strength"])) * ms
     if creases is not None:
         shade, ridge, p = creases
-        lum = lum * (1 + _u(rng, p["shade"]) * np.clip(shade, -1, 1)) * (1 - _u(rng, p["darken"]) * ridge)
+        lum *= (1 + np.float32(_u(rng, p["shade"])) * np.clip(shade, -1, 1)) * (1 - np.float32(_u(rng, p["darken"])) * ridge)
     if "local_blur" in fx:
         p = fx["local_blur"].params
         smap, boxes = np.zeros((h, w), np.float32), []
         for _ in range(rng.integers(p["n"][0], p["n"][1] + 1)):
             sigma = kp * _u(rng, p["sigma_px"])
             m, box = _blob_mask(rng, (h, w), rng.uniform([0, 0], [w, h]), _u(rng, p["size_mm"]) * px_per_mm / 2)
-            smap = np.maximum(smap, sigma * m)
+            sl = np.s_[box[0] : box[1], box[2] : box[3]]
+            smap[sl] = np.maximum(smap[sl], sigma * m[sl])
             boxes.append(box)
         y0, y1, x0, x1 = (f(b[k] for b in boxes) for k, f in enumerate((min, max, min, max)))
         big = _grow((y0, y1, x0, x1), int(np.ceil(4 * kp * BLUR_LEVELS[-1])) + 2, (h, w))
@@ -203,4 +221,4 @@ def apply(rng, gray, px_per_mm, c: LayoutCfg, sc: ShallowCreaseCfg):
             tuple(kp * b for b in BLUR_LEVELS),
         )
         lum[y0:y1, x0:x1] = part[y0 - big[0] : y1 - big[0], x0 - big[2] : x1 - big[2]]
-    return np.clip(lum * 255 + 0.5, 0, 255).astype(np.uint8), sorted(fx)
+    return cv2.convertScaleAbs(lum, alpha=255), sorted(fx)  # lum >= 0: rounded, saturated at 255

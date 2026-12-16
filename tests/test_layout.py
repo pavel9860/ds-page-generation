@@ -228,3 +228,28 @@ def test_page_size_is_the_files_not_the_reduced_render():
     img[100:700:20, 50:500] = 0
     r = _page_record(img, "x.jpg", 0, "en", "text", True, (1024, 1447))
     assert r["kind"] == "raster" and (r["used_w"], r["used_h"]) == (1024, 1447)
+
+
+def test_wide_blur_on_a_smaller_page_matches_the_full_blur():
+    """paper._soft: blurs of sigma >= 8 px made on the page scaled down stay within 1% of the field's range of the full
+    GaussianBlur; narrow ones are the GaussianBlur itself."""
+    from dspages.layout.paper import _soft
+
+    rng = np.random.default_rng(0)
+    img = (rng.random((300, 200)) < 0.05).astype(np.float32)  # sparse ink dots and a stain-like blob
+    cv2.circle(img, (90, 140), 60, 1.0, -1)
+    for s in (1.0, 5.5, 8.0, 12.0, 25.0):
+        ref = cv2.GaussianBlur(img, (0, 0), s)
+        err = np.abs(_soft(img, s) - ref)[int(3 * s) : -int(3 * s), int(3 * s) : -int(3 * s)].max()
+        assert err <= (0 if s < 8 else 0.01 * np.ptp(ref)), (s, err)
+
+
+def test_paper_level_is_numpys_95th_percentile():
+    """layout.generate._paper (histogram) = int(np.percentile(page, 95)) exactly."""
+    from dspages.layout.generate import _paper
+
+    rng = np.random.default_rng(0)
+    for k in range(2000):
+        n = int(rng.integers(1, 3000))
+        a = np.clip(rng.normal(rng.uniform(0, 255), rng.uniform(0, 40), n), 0, 255).astype(np.uint8)
+        assert _paper(a) == int(np.percentile(a, 95)), (k, n)

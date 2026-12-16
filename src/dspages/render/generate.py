@@ -16,13 +16,14 @@ mask   (h, w) bool: photo pixels on the flat's part of the page
 
 import cv2
 import numpy as np
+from numba import njit
 
 from ..config import Preset
 from ..geometry.surface import page_points
 from ..layout.generate import draw_layout
 from ..layout.grid import crossings
 from . import photo
-from .camera import make_camera, project, vertex_normals
+from .camera import bounds, make_camera, project, vertex_normals
 from .config import BG_STEP, CROSS_DEPTH_MM, FLAT_ROUNDS, SHADOW_STEP, SS  # noqa: F401
 from .raster import grid_faces, rasterize
 
@@ -31,22 +32,52 @@ def _nodes(n, step):
     return np.unique(np.r_[0:n:step, n - 1])
 
 
+@njit(cache=True, fastmath=True)
+def _footprint(mx, my, inner):
+    """Per photo pixel the long axis (ex, ey) of its footprint on the page, one pixel's length (0 off the inner mask), from
+    the Jacobian of mx, my (np.gradient's differences: central, one-sided at the edges); and the largest long half-axis^2."""
+    h, w = mx.shape
+    ex, ey = np.zeros((h, w), np.float32), np.zeros((h, w), np.float32)
+    top = 1.0
+    for y in range(h):
+        y0, y1 = max(y - 1, 0), min(y + 1, h - 1)
+        for x in range(w):
+            if not inner[y, x]:
+                continue
+            x0, x1 = max(x - 1, 0), min(x + 1, w - 1)
+            a, c = (mx[y, x1] - mx[y, x0]) / (x1 - x0), (my[y, x1] - my[y, x0]) / (x1 - x0)  # d/dx
+            b, d = (mx[y1, x] - mx[y0, x]) / (y1 - y0), (my[y1, x] - my[y0, x]) / (y1 - y0)  # d/dy
+            m11, m12, m22 = a * a + b * b, a * c + b * d, c * c + d * d  # J J^T: the footprint ellipse on the page
+            lam = 0.5 * (m11 + m22 + np.sqrt((m11 - m22) ** 2 + 4 * m12 * m12))  # its long half-axis^2
+            top = max(top, lam)
+            u, v = (lam - m22, m12) if m11 >= m22 else (m12, lam - m11)
+            k = np.sqrt(lam / max(u * u + v * v, 1e-12))
+            ex[y, x], ey[y, x] = u * k, v * k
+    return ex, ey, top
+
+
 def _page_in_photo(lin, mx, my, mask):
     """The page at photo pixels (mx, my in page px): each pixel the mean of bilinear taps (one per page px, at most SS) spread over its footprint
     on the page along the footprint's long axis (the major axis of the local Jacobian of mx, my; across it the
-    footprint is at most ~1 page px, which the bilinear tap covers): no aliasing on steep views, no blur along the page."""
-    inner = cv2.erode(mask.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool)  # edge pixels: one tap
-    (b, a), (d, c) = np.gradient(mx), np.gradient(my)  # a = dmx/dx, b = dmx/dy, c = dmy/dx, d = dmy/dy
-    m11, m12, m22 = a * a + b * b, a * c + b * d, c * c + d * d  # J J^T: the footprint ellipse on the page
-    lam = 0.5 * (m11 + m22 + np.sqrt((m11 - m22) ** 2 + 4 * m12 * m12))  # its long half-axis^2
-    ex, ey = np.where(m11 >= m22, lam - m22, m12), np.where(m11 >= m22, m12, lam - m11)
-    k = np.where(inner, np.sqrt(lam / np.maximum(ex * ex + ey * ey, 1e-12)), 0)
-    ex, ey = (ex * k).astype(np.float32), (ey * k).astype(np.float32)  # the long axis, one pixel's length
-    n = int(np.clip(np.ceil(np.sqrt(lam[inner].max(initial=1.0))), 1, SS))  # taps: one per page px of the longest footprint
-    out = np.zeros(mx.shape, np.float32)
+    footprint is at most ~1 page px, which the bilinear tap covers): no aliasing on steep views, no blur along the page.
+    Edge pixels of the mask: one tap."""
+    out = np.zeros(mx.shape, np.float32)  # only the mask's box is sampled (0 elsewhere, the table's)
+    rows, cols = np.flatnonzero(mask.any(1)), np.flatnonzero(mask.any(0))
+    if not len(rows):
+        return out
+    box = np.s_[rows[0] : rows[-1] + 1, cols[0] : cols[-1] + 1]
+    inner = cv2.erode(mask.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool)[box]
+    mx, my = mx[box], my[box]
+    ex, ey, top = _footprint(mx, my, inner)  # the box's edge pixels are not inner unless on the photo's edge: as on the whole photo
+    n = int(np.clip(np.ceil(np.sqrt(top)), 1, SS))  # taps: one per page px of the longest footprint
+    if n == 1:
+        out[box] = cv2.remap(lin, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+        return out
+    acc = np.zeros(mx.shape, np.float32)
     for t in [(i + 0.5) / n - 0.5 for i in range(n)]:
-        out += cv2.remap(lin, mx + t * ex, my + t * ey, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
-    return out / n
+        acc += cv2.remap(lin, mx + t * ex, my + t * ey, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+    out[box] = acc / n
+    return out
 
 
 def _in_view(inside, span, content):
@@ -124,7 +155,7 @@ def make_sample(rng, layout, surf, P: Preset):
     pix, depth = project(Pts, cam)
     uu, vv = np.meshgrid(np.linspace(0, 1, nu), np.linspace(0, 1, nv))
     shading = c.effects["shading"].prob > 0 and rng.random() < c.effects["shading"].prob
-    centre = 0.5 * (Pts.min(0) + Pts.max(0))
+    centre = 0.5 * sum(bounds(Pts))
     light = photo.sample_light(rng, c.light, centre) if shading else None
     if shading:
         sv, su = _nodes(nv, SHADOW_STEP), _nodes(nu, SHADOW_STEP)
@@ -146,9 +177,9 @@ def make_sample(rng, layout, surf, P: Preset):
     y0 = int(np.clip(round(crop[1] * ph), 0, ph - px[1]))
     flat = page[y0 : y0 + px[1], x0 : x0 + px[0]]
     crop = np.array([x0 / (pw - 1), y0 / (ph - 1), (x0 + px[0] - 1) / (pw - 1), (y0 + px[1] - 1) / (ph - 1)])
-    lin = photo.SRGB_TO_LINEAR[page]
-    mx = (np.nan_to_num(uv[..., 0]) * (pw - 1)).astype(np.float32)
-    my = (np.nan_to_num(uv[..., 1]) * (ph - 1)).astype(np.float32)
+    lin = cv2.LUT(page, photo.SRGB_TO_LINEAR)
+    mx = np.where(mask, uv[..., 0] * np.float32(pw - 1), np.float32(0))
+    my = np.where(mask, uv[..., 1] * np.float32(ph - 1), np.float32(0))
     pg = _page_in_photo(lin, mx, my, mask)
     img = (pg + gl * (1.0 - pg)) * lf  # ink (dark) glares toward the paper level where the light mirrors into the camera
     if c.background in ("texture", "gray") and rng.random() >= c.black_prob:
@@ -166,7 +197,11 @@ def make_sample(rng, layout, surf, P: Preset):
         )
         if shading:
             q = photo.table_points(cam, px, BG_STEP)
-            ok = np.isfinite(q[..., 0])
+            k = BG_STEP  # only the points the resize below takes table pixels from: cells with table, and their neighbours
+            hk, wk = q.shape[:2]
+            off = np.pad(~mask, ((0, hk * k - mask.shape[0]), (0, wk * k - mask.shape[1])))
+            near = cv2.dilate(off.reshape(hk, k, wk, k).any((1, 3)).astype(np.uint8), np.ones((3, 3), np.uint8)) > 0
+            ok = np.isfinite(q[..., 0]) & near
             t = np.ones(q.shape[:2], np.float32)
             t[ok] = photo.shade(q[ok], np.tile([0.0, 0.0, 1.0], (int(ok.sum()), 1)), cam["eye"], light, maps)
             bg = bg * cv2.resize(t, px, interpolation=cv2.INTER_LINEAR)
@@ -186,8 +221,9 @@ def make_sample(rng, layout, surf, P: Preset):
     )
     grid3d, cpix = _flat_nodes(surf, crop, cam)
     grid2d = ((cpix - 0.5) / (np.array(px) - 1) * 2 - 1).T.reshape(2, nv, nu).astype(np.float32)
-    u, v = np.nan_to_num(uv[..., 0], nan=-1), np.nan_to_num(uv[..., 1], nan=-1)
-    mask = (u >= crop[0]) & (u <= crop[2]) & (v >= crop[1]) & (v <= crop[3])
+    with np.errstate(invalid="ignore"):  # NaN (off the page): False
+        u, v = uv[..., 0], uv[..., 1]
+        mask = (u >= crop[0]) & (u <= crop[2]) & (v >= crop[1]) & (v <= crop[3])
     o = dict(flat=flat, warped=warped, grid2d=grid2d, grid3d=grid3d, mask=mask, meta=meta)
     if layout["kind"] == "grid":
         o["cross"] = _crossings(layout, surf, cam, zmap, P)

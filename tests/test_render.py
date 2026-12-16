@@ -75,3 +75,30 @@ def test_page_in_photo_sharp_and_unaliased():
     rows = (y[2:-2, 2:198].astype(int) // 2) % 2
     assert np.abs(out[rows == 0]).max() < 1e-6  # dark rows stay dark: not blurred along y
     assert np.abs(out[rows == 1] - 0.5).max() < 0.2  # 1 px stripes, 3 a pixel: a box mean (1/3, 2/3), not 0 / 1
+
+
+def test_footprint_is_the_jacobians_long_axis():
+    """_footprint (one numba pass) = the long axis of J J^T from np.gradient of the page coordinates, 0 off the mask."""
+    from dspages.render.generate import _footprint
+
+    rng = np.random.default_rng(0)
+    y, x = np.mgrid[0:40, 0:50].astype(np.float32)
+    mx, my = (2.5 * x + 0.3 * y + rng.normal(0, 0.2, x.shape)).astype(np.float32), (0.4 * x + 1.2 * y).astype(np.float32)
+    inner = np.ones(x.shape, bool)
+    inner[:3] = False
+    ex, ey, top = _footprint(mx, my, inner)
+    (b, a), (d, c) = np.gradient(mx), np.gradient(my)
+    m11, m12, m22 = a * a + b * b, a * c + b * d, c * c + d * d
+    lam = 0.5 * (m11 + m22 + np.sqrt((m11 - m22) ** 2 + 4 * m12 * m12))
+    u, v = np.where(m11 >= m22, lam - m22, m12), np.where(m11 >= m22, m12, lam - m11)
+    k = np.where(inner, np.sqrt(lam / np.maximum(u * u + v * v, 1e-12)), 0)
+    assert np.allclose(ex, u * k, atol=1e-4) and np.allclose(ey, v * k, atol=1e-4)
+    assert np.isclose(top, lam[inner].max(), rtol=1e-5)
+
+
+def test_bounds_are_numpys_min_max():
+    from dspages.render.camera import bounds
+
+    P = np.random.default_rng(0).normal(size=(30, 20, 3))
+    lo, hi = bounds(P)
+    assert np.array_equal(lo, P.min((0, 1))) and np.array_equal(hi, P.max((0, 1)))

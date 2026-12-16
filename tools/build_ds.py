@@ -57,7 +57,7 @@ def record(r):
     if path.lower().endswith(".pdf"):
         with pymupdf.open(path) as d:
             page = d[r[1]]
-            img, scan, size = render(page)[0], is_scan(page), (page.rect.width * RASTER_ZOOM, page.rect.height * RASTER_ZOOM)
+            img, scan, size = render(page, gray=True)[0], is_scan(page), (page.rect.width * RASTER_ZOOM, page.rect.height * RASTER_ZOOM)
     else:
         got = read_image(path)
         if got is None:
@@ -130,10 +130,11 @@ def _init():
 PNG = [cv2.IMWRITE_PNG_COMPRESSION, 1, cv2.IMWRITE_PNG_STRATEGY, cv2.IMWRITE_PNG_STRATEGY_RLE]  # the noisy photos: faster and 12% smaller than level 3
 
 
-def encode(o):
+def encode(o, flat=True):
+    """-> warped png, grid blob, flat png (None unless flat: only the holdout shards keep it)."""
     g = np.concatenate([o["grid2d"], o["grid3d"]]).astype(np.float32)
     png = lambda a: cv2.imencode(".png", a, PNG)[1].tobytes()
-    return png(o["warped"]), zlib.compress(np.ascontiguousarray(g.view(np.uint8).reshape(-1, 4).T).tobytes(), 1), png(o["flat"])
+    return png(o["warped"]), zlib.compress(np.ascontiguousarray(g.view(np.uint8).reshape(-1, 4).T).tobytes(), 1), png(o["flat"]) if flat else None
 
 
 def job(args):
@@ -143,8 +144,8 @@ def job(args):
         desc, _ = cli._layout(i, False)
         surf = cli._geometry(i, False)
         o = make_sample(cli._rng(i, "render"), desc, surf, sample_preset(cli._W["P"], cli._W["plan"][i]))
-        w, g, f = encode(o)
-        return i, w, g, dict(sample=f"{i:07d}", **o["meta"]), f if flat else None
+        w, g, f = encode(o, flat)
+        return i, w, g, dict(sample=f"{i:07d}", **o["meta"]), f
     except Exception as e:
         return i, f"{type(e).__name__}: {e}"
 
@@ -221,21 +222,24 @@ def cmd_build(a):
         c.add_done_callback(lambda c: print(f"ds {ds}: {'UPLOAD FAILED (listing): ' + repr(c.exception()) if c.exception() else c.result()}", flush=True))
         futs.append(c)
 
+    path = lambda s: WORK / f"ds_{s // SHARDS_PER_DS:02d}" / f"s{s:03d}.npz"
+    rows = lambda s: order[s * SHARD : (s + 1) * SHARD].tolist()
+    todo = [s for s in range(n_sh) if not path(s).exists()]
     with ProcessPoolExecutor(WORKERS, initializer=_init) as pool:
+        # every missing shard's samples in one stream: the workers go on into the next shard while one is written
+        res = pool.map(job, [(i, s >= n_sh - HOLDOUT) for s in todo for i in rows(s)], chunksize=4)
         for s in range(n_sh):
             ds = s // SHARDS_PER_DS
-            d = WORK / f"ds_{ds:02d}"
+            d = path(s).parent
             d.mkdir(exist_ok=True)
-            path = d / f"s{s:03d}.npz"
-            if not path.exists():
-                path.with_name(path.name + ".tmp").unlink(missing_ok=True)  # a shard a stopped run left half written
-                flat = s >= n_sh - HOLDOUT
-                got = list(pool.map(job, [(i, flat) for i in order[s * SHARD : (s + 1) * SHARD].tolist()], chunksize=4))
+            if s in todo:
+                path(s).with_name(path(s).name + ".tmp").unlink(missing_ok=True)  # a shard a stopped run left half written
+                got = [next(res) for _ in rows(s)]
                 bad = [x for x in got if isinstance(x[1], str)]
-                if bad:
-                    sys.exit(f"shard {s}: sample {bad[0][0]} failed: {bad[0][1]} ({len(bad)} of {len(got)} failed; shards before it are kept)")
-                write_shard(path, got)
-                print(f"shard {s}: {len(got)} samples, {int(time.time() - t0)} s", flush=True)
+                for x in bad:  # a sample that fails is left out of its shard (the shard keeps the others)
+                    print(f"shard {s}: sample {x[0]} failed, left out: {x[1]}", flush=True)
+                write_shard(path(s), [x for x in got if not isinstance(x[1], str)])
+                print(f"shard {s}: {len(got) - len(bad)} samples, {int(time.time() - t0)} s", flush=True)
             if (s + 1) % SHARDS_PER_DS == 0 or s == n_sh - 1:
                 if k:
                     files = sorted(p for p in d.iterdir() if p.suffix == ".npz")
