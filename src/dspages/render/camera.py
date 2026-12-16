@@ -58,35 +58,32 @@ def _worst_cos(eyes, P, N):
 
 
 @njit(cache=True, fastmath=True)
-def _nearest(dirs, target, P, N, cos_max, cap, first):
+def _nearest(dirs, target, P, N, cos_max, cap, first, skip=0):
     """Per view direction d the smallest distance D from target with every point P (unit normals N) seen within
     arccos(cos_max) of its normal from target + D d and from any farther eye on that ray (per point the condition
     N.(w + D d) >= cos_max |w + D d|, w = target - P, holds beyond the larger root of a quadratic in D, and only when
-    N.d > cos_max); inf when no distance up to cap[d] is (the points stop being checked then). first: stop at the first
-    possible direction (the others stay inf)."""
+    N.d > cos_max); inf when no distance up to cap[d] is. first: stop at the first
+    possible direction (the others stay inf). skip: that many points may break the condition (the distance is then
+    the skip+1-th largest of the points' own)."""
     c2 = cos_max * cos_max
     out = np.full(dirs.shape[0], np.inf)
+    d = np.empty(P.shape[0])
     for i in range(dirs.shape[0]):
         dx, dy, dz = dirs[i, 0], dirs[i, 1], dirs[i, 2]
-        need = 0.0
         for j in range(P.shape[0]):
             wx, wy, wz = target[0] - P[j, 0], target[1] - P[j, 1], target[2] - P[j, 2]
             a = N[j, 0] * dx + N[j, 1] * dy + N[j, 2] * dz
             if a <= cos_max:
-                need = np.inf
-                break
+                d[j] = np.inf
+                continue
             b = N[j, 0] * wx + N[j, 1] * wy + N[j, 2] * wz
             dw = dx * wx + dy * wy + dz * wz
             A, B, Cq = a * a - c2, 2.0 * (a * b - c2 * dw), b * b - c2 * (wx * wx + wy * wy + wz * wz)
             disc = B * B - 4.0 * A * Cq
-            d = max((-B + np.sqrt(disc)) / (2.0 * A) if disc >= 0 else -np.inf, -b / a)
-            if d > need:
-                need = d
-                if need > cap[i]:
-                    need = np.inf
-                    break
-        out[i] = need
-        if first and need < np.inf:
+            d[j] = max((-B + np.sqrt(disc)) / (2.0 * A) if disc >= 0 else -np.inf, -b / a, 0.0)
+        need = np.partition(d, d.size - 1 - skip)[d.size - 1 - skip]
+        out[i] = need if need <= cap[i] else np.inf
+        if first and out[i] < np.inf:
             break
     return out
 
@@ -108,8 +105,10 @@ def views(P, N, c: CameraCfg, offset, first=False):
     hi = np.minimum(c.dist_mm[1], reach / np.maximum(np.sin(tilts), 1e-9))
     s = c.view_step
     sub = lambda A: np.ascontiguousarray(A[::s, ::s].reshape(-1, 3), np.float64)
+    m = sub(P).shape[0]
     lo = np.maximum(
-        _nearest(dirs, target, sub(P), sub(N), np.cos(np.radians(c.incidence_deg)), hi, first), c.dist_mm[0]
+        _nearest(dirs, target, sub(P), sub(N), np.cos(np.radians(c.incidence_deg)), hi, first, int(c.incidence_skip * m)),
+        c.dist_mm[0],
     )
     return target, dirs, tilts, azs, lo, hi
 
@@ -155,7 +154,7 @@ def make_camera(rng, P, N, size, c: CameraCfg, content=(0.0, 0.0, 1.0, 1.0)):
     if ok.size:
         k = int(rng.choice(ok))
         dist = float(np.exp(rng.uniform(np.log(lo[k]), np.log(hi[k]))))
-        full = _nearest(dirs[k : k + 1], target, P, N, np.cos(np.radians(c.incidence_deg)), np.array([np.inf]), False)[
+        full = _nearest(dirs[k : k + 1], target, P, N, np.cos(np.radians(c.incidence_deg)), np.array([np.inf]), False, int(c.incidence_skip * len(P)))[
             0
         ]
         dist = max(dist, full) if np.isfinite(full) else dist

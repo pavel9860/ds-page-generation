@@ -476,6 +476,8 @@ class CameraCfg:
     shift: float = 0.3  # page centre offset, fraction of the free space
     max_tilt_deg: float = 12.0  # view direction to the table normal
     incidence_deg: float = 70.0  # max view angle to the surface normal, anywhere on the page
+    incidence_skip: float = 0.0  # share of the page's nodes allowed beyond incidence_deg (sample_preset sets it)
+    real_incidence_skip: float = 0.01  # incidence_skip of a page on a real 3D map
     view_dirs: int = 256  # view directions spread evenly over the tilts the offsets allow
     view_step: int = 4  # the views are worked out on every 4th node of the page grid
     frames: tuple = (("page", 1.0), ("sides", 0.0), ("inside", 0.0))  # the plan's frame of a photo: the whole page,

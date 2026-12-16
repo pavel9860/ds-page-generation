@@ -216,7 +216,9 @@ def sample_preset(P: Preset, spec):
     return replace(
         P,
         render=replace(
-            r, light=replace(r.light, sharp_prob=float(spec["sharp"])), camera=replace(r.camera, frame=frame)
+            r, light=replace(r.light, sharp_prob=float(spec["sharp"])), camera=replace(
+                r.camera, frame=frame, incidence_skip=r.camera.real_incidence_skip if "map" in spec else 0.0
+            )
         ),
         layout=replace(
             c,
