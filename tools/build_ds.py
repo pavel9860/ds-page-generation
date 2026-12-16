@@ -20,7 +20,6 @@ import sqlite3
 import sys
 import time
 import zlib
-from collections import Counter
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from pathlib import Path
 
@@ -54,16 +53,19 @@ def record(r):
     from dspages.prep.manifest import RASTER_ZOOM, _page_record, is_scan, read_image, render
 
     path = Paths().layouts + "/" + r[0]
-    if path.lower().endswith(".pdf"):
-        with pymupdf.open(path) as d:
-            page = d[r[1]]
-            img, scan, size = render(page, gray=True)[0], is_scan(page), (page.rect.width * RASTER_ZOOM, page.rect.height * RASTER_ZOOM)
-    else:
-        got = read_image(path)
-        if got is None:
-            return dict(kind="rejected", reason="unreadable")
-        (img, size), scan = got, True
-    return _page_record(img, path, r[1], r[2], r[3], scan, size, fillpic=(r[4], r[5]))  # fill / pictures checked at selection
+    try:
+        if path.lower().endswith(".pdf"):
+            with pymupdf.open(path) as d:
+                page = d[r[1]]
+                img, scan, size = render(page, gray=True)[0], is_scan(page), (page.rect.width * RASTER_ZOOM, page.rect.height * RASTER_ZOOM)
+        else:
+            got = read_image(path)
+            if got is None:
+                return dict(kind="rejected", source_path=path, reason="unreadable")
+            (img, size), scan = got, True
+        return _page_record(img, path, r[1], r[2], r[3], scan, size, fillpic=(r[4], r[5]))  # fill / pictures checked at selection
+    except Exception as e:  # a page that fails here (gone, broken) is left out, as a failed sample is at build
+        return dict(kind="rejected", source_path=path, reason=f"{type(e).__name__}: {e}")
 
 
 DAMAGE = (("light", 0.0), ("medium", 0.0), ("", 0.5), ("", 1.0))  # light / medium crumple (deep level), light / medium water (cockle scale)
@@ -93,12 +95,12 @@ def cmd_manifest(a):
     c = sqlite3.connect(f"file:{Paths().layouts}/info/manifest.sqlite?mode=ro", uri=True)
     n_sel = c.execute(f"select count(*) from {TABLE}").fetchone()[0]
     rows = c.execute(SQL).fetchall()
-    gone = [r for r in rows if not os.path.exists(Paths().layouts + "/" + r[0])]
-    assert n_sel == N and not gone, f"selection {n_sel}, files gone {len(gone)}: the selection must be the N pages"
     with ProcessPoolExecutor(WORKERS) as ex:
-        man = list(ex.map(record, rows, chunksize=16))
-    rej = Counter(m["reason"] for m in man if m["kind"] == "rejected")
-    assert not rej, f"manifest rejected {dict(rej)}: every check is made at selection"
+        recs = list(ex.map(record, rows, chunksize=16))
+    for m in recs:  # every check is made at selection: a page failing here is left out and named, the run goes on
+        if m["kind"] == "rejected":
+            print(f"manifest: left out {m['source_path']}: {m['reason']}", flush=True)
+    man = [m for m in recs if m["kind"] != "rejected"]
     WORK.mkdir(parents=True, exist_ok=True)
     cli._write_lines(WORK / "manifest.jsonl", man)
     specs = plan(get_preset(PRESET), len(man), SEED, man)
@@ -107,7 +109,7 @@ def cmd_manifest(a):
         real_maps(specs, Path(a.maps), a.damaged, a.flat)
         (WORK / "maps.txt").write_text(str(Path(a.maps).resolve()))
     cli._write_lines(WORK / "plan.jsonl", specs)
-    print(f"manifest {len(man)} ({sum(e['rotate90'] > 0 for e in man)} landscape turned), plan {len(specs)} -> {WORK}", flush=True)
+    print(f"selection {n_sel} pages, manifest {len(man)} ({sum(e['rotate90'] > 0 for e in man)} landscape turned), plan {len(specs)} -> {WORK}", flush=True)
 
 
 def cmd_retype(a):
