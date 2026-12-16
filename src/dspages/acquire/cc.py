@@ -14,7 +14,7 @@ import pandas as pd
 import torch
 
 from . import descr, urlmodel
-from .config import PER_POINT  # noqa: F401
+from .config import PER_POINT
 from .paths import CC_INDEX, LAYOUTS, MANIFEST_DB, WORK
 
 

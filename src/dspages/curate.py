@@ -13,7 +13,7 @@ template. Everything here is pure (frames in, frames out).
 import numpy as np
 import pandas as pd
 
-from .config import DUP_SIM, MAX_CROP, MIN_FORMS, MIN_NATIVE, PIC_OUT, RATIO  # noqa: F401
+from .config import DUP_SIM, MAX_CROP, MIN_FORMS, MIN_NATIVE, RATIO
 
 OUT_LABELS = (
     "images",

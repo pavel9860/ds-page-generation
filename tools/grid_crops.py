@@ -26,7 +26,7 @@ from data import dihedral  # nn_cross_detection/src/train/data.py, next to this 
 from dspages import cli
 from dspages.conditions import _bend_cdf, _canonical, _exact, _water, factors, geometry_cond, sample_preset
 from dspages.config import get_preset
-from dspages.geometry.surface import make_surface
+from dspages.geometry.surface import make_surface, surface
 from dspages.prep import realmaps
 from dspages.render.generate import make_sample
 
@@ -96,7 +96,7 @@ def render(i):
     Ps = sample_preset(P, spec)
     desc, _ = cli._layout(i, False)
     if cli._W["maps"]:
-        surf = realmaps.surface(map_of(i)[0] / "maps" / f"{map_of(i)[1]['id']}.npz", Ps.geometry.sheet_mm)
+        surf = surface(map_of(i)[0] / "maps" / f"{map_of(i)[1]['id']}.npz", Ps.geometry.sheet_mm)
     else:
         s = make_surface(cli._rng(i, "geometry"), Ps.geometry, Ps.paper, geometry_cond(spec), Ps.render.camera)
         surf = {a: s[a].astype(np.float32) for a in ("X", "Y", "Z")} | {a: s[a] for a in ("u", "v", "W", "Wu", "Wv")}

@@ -27,7 +27,7 @@ from scipy.sparse.csgraph import connected_components
 
 from ..config import RefontCfg
 from . import indic, legacy, reffonts
-from .config import GSUB_ROUNDS, STYLE_OF, THAI_PUA, TRACE_NAME  # noqa: F401
+from .config import GSUB_ROUNDS, STYLE_OF, THAI_PUA, TRACE_NAME
 from .text import _font_cmap, find_fonts, font_info, save_font_info
 
 C = RefontCfg()

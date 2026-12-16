@@ -5,7 +5,7 @@ import cv2
 import numpy as np
 from numba import njit, vectorize
 
-from .config import C_COARSE  # noqa: F401
+from .config import C_COARSE
 
 
 @njit(cache=True, inline="always")

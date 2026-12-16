@@ -14,7 +14,7 @@ import numpy as np
 from ..config import DeepCreaseCfg
 from ..noise import smooth_noise
 from . import shallow
-from .config import FIELD_MM  # noqa: F401
+from .config import FIELD_MM
 
 
 def _ridge(rng, p, th, L, kink):

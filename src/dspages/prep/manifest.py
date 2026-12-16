@@ -32,7 +32,7 @@ from ..layout.content import bbox, content_mask, place_window, window_stats
 from ..layout.deskew import detect_rotation, estimate_deskew_angle, needs_deskew, rotate90
 from ..layout.pictures import picture_area
 from ..layout.sources import RASTER_ZOOM
-from .config import FILE_DONE  # noqa: F401
+from .config import FILE_DONE
 
 LAYOUTS = Paths().layouts
 

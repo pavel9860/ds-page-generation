@@ -14,7 +14,7 @@ import numpy as np
 import pymupdf
 
 from . import bank, paths
-from .config import CHUNKS, DPI, Config  # noqa: F401
+from .config import CHUNKS, DPI, Config
 
 U = paths.UVTM
 GA = U / "handwriting_detection/ga"

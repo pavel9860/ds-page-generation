@@ -1,4 +1,4 @@
-"""Real 3D page maps (GridPages/3d_maps: a printed grid page, its nodes found in a photo and lifted to 3D) as page geometry
+"""Real 3D page maps (GridPages/<set>/maps3d, collected to SRC: a printed grid page, its nodes found in a photo and lifted to 3D) as page geometry
 for the generator: X, Y, Z [mm] on the (256, 360) page grid, the whole sheet, in the frame of dspages.geometry (rows down
 the sheet, X across, Y up, Z toward the viewer, table at Z = 0, sheet 210 x 297 mm).
 
@@ -33,19 +33,18 @@ from scipy import ndimage
 from scipy.interpolate import LinearNDInterpolator
 from scipy.spatial import cKDTree
 
-from ..config import UVTM
-from ..geometry.surface import fit, frame, surface  # noqa: F401  (the 256 x 360 map as a surface: geometry, shared with generation)
-from .config import DUP_MM, MESH, SHEET, SPLIT  # noqa: F401
+from ..config import DS_VERSION, UVTM
+from ..geometry.surface import fit, frame, step_errors
+from .config import DUP_MM, MESH, SHEET, SPLIT
 
 LATTICE = (144, 100)  # crossings of the printed page on the photos; any other shape is a window cut from it (build_maps.py rect: scale 0.98 is 141 x 98)
-MAX_MISSING = 100  # a map with this many lattice dots missed or more is no source
 TANGENT = 8  # steps the margin's direction is taken over (extend)
 PITCH, PAD = 2.00699, 12  # printed pitch along the long side [mm] (the maps' unit); nodes added past the lattice on each side (the mesh reaches past it)
 STEP = (SHEET[0] / (MESH[0] - 1), SHEET[1] / (MESH[1] - 1))  # mesh steps [mm]: across, down
 FIT = (10, 200)  # fit's iterations on the mesh and its coarse mesh: more than a generated page takes (measured shapes stretch more; built once)
 
-SRC = Path(f"{UVTM}/GridPages/3d_maps")
-OUT = Path(f"{UVTM}/GridPages/maps3d_256x360")
+SRC = Path(f"{UVTM}/GridPages/maps3d_csv_{DS_VERSION}")  # the 3D maps collected (collect)
+OUT = Path(f"{UVTM}/GridPages/maps3d_256x360_{DS_VERSION}")
 ROT_DEG, SLIDE, ZOOM = (5.0, 15.0), (0.05, 0.15), (1.4, 1.6)
 RARE = ("Book_v1.1.0", "Book_water1.1.0")  # few sources: they get the most variants
 ZOOMED = ("Book_water1.1.0",)
@@ -107,27 +106,19 @@ def extend(B, axis, n_lo, n):
     return B if axis == 1 else B.transpose(1, 0, 2)
 
 
-def net(S, q0, dq, e=(0.0, 1.0), shape=MESH[::-1]):
+def net(S, q0, dq, eye, e=(0.0, 1.0), shape=MESH[::-1]):
     """Mesh of `shape` (rows, cols) nodes on surface S (R, C, 3) [mm], given the sheet's steps (fit): node (r, c) starts at S's own
     point at parameter q0 + (c - mid) dq[0] e + (r - mid) dq[1] f (row, col index units; e unit, the mesh rows along it, f across
     it down the rows), so each node keeps its point of the paper; fit then spreads what the measured shape cannot keep of the
-    sheet's lengths over the rows, columns and diagonals together. -> (rows, cols, 3)."""
+    sheet's lengths over the rows, columns and diagonals together; framed (frame), with the camera `eye` of S's space.
+    -> ((rows, cols, 3), eye)."""
     R, W = shape
     e = np.asarray(e, float) / np.linalg.norm(e)
     f = np.array([e[1], -e[0]]) if e[1] >= 0 else np.array([-e[1], e[0]])
     f = f if f[0] >= 0 else -f
     Q = np.asarray(q0, float) + ((np.arange(W) - (W - 1) / 2) * dq[0])[None, :, None] * e + ((np.arange(R) - (R - 1) / 2) * dq[1])[:, None, None] * f
     X = np.stack([ndimage.map_coordinates(S[..., k], Q.transpose(2, 0, 1), order=3, mode="nearest") for k in range(3)], -1)
-    return fit(X, STEP, *FIT)
-
-
-def step_error(G):
-    """Largest and 99th percentile |step / its length on the sheet - 1| of the (360, 256) grid G: rows, columns and diagonals."""
-    L = lambda a: np.linalg.norm(a, axis=-1)
-    d = np.hypot(*STEP)
-    e = np.concatenate([(L(np.diff(G, axis=1)) / STEP[0] - 1).ravel(), (L(np.diff(G, axis=0)) / STEP[1] - 1).ravel(),
-                        (L(G[1:, 1:] - G[:-1, :-1]) / d - 1).ravel(), (L(G[1:, :-1] - G[:-1, 1:]) / d - 1).ravel()])
-    return float(np.abs(e).max()), float(np.percentile(np.abs(e), 99))
+    return frame(fit(X, STEP, *FIT), eye=eye)
 
 
 def prepare(args):
@@ -145,10 +136,9 @@ def prepare(args):
     extend(B, 0, PAD, H)
     # a window cut at a missing corner or edge (build_maps.py): the part of the page the photo holds is the whole sheet, zoomed
     k = 1.0 if (H, W) == LATTICE else 1.02 * max(SHEET[0] / ((W - 1) * pitch_c), SHEET[1] / ((H - 1) * PITCH))  # the sheet 2 % inside it
-    G = net(B * k, (PAD + (H - 1) / 2, PAD + (W - 1) / 2), (STEP[0] / (pitch_c * k), STEP[1] / (PITCH * k)))  # the lattice's own points
-    G, eye = frame(G, eye=eye * k)
+    G, eye = net(B * k, (PAD + (H - 1) / 2, PAD + (W - 1) / 2), (STEP[0] / (pitch_c * k), STEP[1] / (PITCH * k)), eye * k)  # the lattice's own points
     return dict(
-        category=cat, stem=stem, missing=float(1 - ok.mean()), step_err=step_error(G), relief_mm=float(G[..., 2].max()), eye=eye.tolist()
+        category=cat, stem=stem, missing=float(1 - ok.mean()), step_err=step_errors(G, STEP), relief_mm=float(G[..., 2].max()), eye=eye.tolist()
     ), G.astype(np.float32)
 
 
@@ -183,7 +173,7 @@ def sample(G, aug, eye):
     t, s = np.radians(aug["theta"]), aug["scale"]
     if s < 1.0 or t:  # the crop, scaled up to the sheet, gets its own mesh on the shape
         q0 = ((R - 1) / 2 + aug["centre"][1] * (R - 1), (C - 1) / 2 + aug["centre"][0] * (C - 1))
-        G, eye = frame(net(G / s, q0, (s, s), (np.sin(t), np.cos(t))), eye=eye / s)
+        G, eye = net(G / s, q0, (s, s), eye / s, (np.sin(t), np.cos(t)))
     return np.moveaxis(G, -1, 0).astype(np.float32), eye
 
 
@@ -292,7 +282,7 @@ def check(out, maps, srcs):
         G = np.moveaxis(np.load(out / "maps" / f"{m['id']}.npz")["grid3d"], 0, -1)
         if G.shape != (MESH[1], MESH[0], 3) or not np.isfinite(G).all():
             bad.append(m["id"])
-        errs.append(step_error(G))
+        errs.append(step_errors(G, STEP))
     errs = np.array(errs)
     leak = {
         k: sum(len({s["split"] for s in srcs if s[k] == v}) > 1 for v in {s[k] for s in srcs})
@@ -339,36 +329,30 @@ def preview(out, rows, n=48):
 
 def collect(sets, src):
     """SRC/manifest.csv over the 3D maps of the GridPages sets (<set>/maps3d: csv, report.json rows, pitch.json): stem, set,
-    status (ok: fewer than MAX_MISSING lattice dots missed, maps_raw/maps.csv), pitch_col_mm and the solve's metrics; SRC/csv/<stem>.csv
-    hard links of the ok maps."""
+    status ok (every map the 3D solve gave, partial ones too: their missed dots are filled), dots missed (maps_raw/maps.csv),
+    pitch_col_mm and the solve's metrics; SRC/csv/<stem>.csv hard links of them."""
     out = src / "csv"
     out.mkdir(parents=True, exist_ok=True)
+    for f in out.glob("*.csv"):
+        f.unlink()
     rows = []
     for root in sets:
         rep = json.loads((root / "maps3d" / "report.json").read_text())
         pitch = json.loads((root / "maps3d" / "pitch.json").read_text())["pitch_short_mm"]
-        missing = {m["stem"]: int(m["missing"] or 0) for m in csv.DictReader(open(root / "maps_raw" / "maps.csv"))}
+        missing = {m["stem"]: m["missing"] for m in csv.DictReader(open(root / "maps_raw" / "maps.csv"))}
         for r in rep["rows"]:
             f = root / "maps3d" / "csv" / f"{r['stem']}.csv"
             if f.exists():
-                ok = missing.get(r["stem"], MAX_MISSING) < MAX_MISSING  # the mesh takes only the shape: the solve's stretch is not passed on
-                rows.append(dict(stem=r["stem"], set=root.name, status="ok" if ok else "missing", missing=missing.get(r["stem"], ""), pitch_col_mm=pitch,
-                                 worst_step=r.get("worst_step", ""), off_px=r.get("off_px", ""), stress=r.get("stress", ""), path=str(f)))
+                os.link(f, out / f"{r['stem']}.csv")
+                rows.append(dict(stem=r["stem"], set=root.name, status="ok", missing=missing.get(r["stem"], ""), pitch_col_mm=pitch,
+                                 worst_step=r.get("worst_step", ""), off_px=r.get("off_px", ""), stress=r.get("stress", "")))
     stems = [r["stem"] for r in rows]
     assert len(set(stems)) == len(stems), "a stem in two sets"
-    keep = {r["stem"] for r in rows if r["status"] == "ok"}
-    for f in out.glob("*.csv"):
-        f.unlink()
-    for r in rows:
-        if r["stem"] in keep:
-            os.link(r.pop("path"), out / f"{r['stem']}.csv")
-        else:
-            r.pop("path")
     with open(src / "manifest.csv", "w", newline="") as fh:
         w = csv.DictWriter(fh, list(rows[0]))
         w.writeheader()
         w.writerows(sorted(rows, key=lambda r: r["stem"]))
-    print(f"{len(rows)} maps of {[s.name for s in sets]}: {len(keep)} with fewer than {MAX_MISSING} dots missed -> {src}", flush=True)
+    print(f"{len(rows)} maps of {[s.name for s in sets]} -> {src}", flush=True)
 
 
 def main():
@@ -386,13 +370,9 @@ def main():
     out, rng = Path(a.out), np.random.default_rng(a.seed)
     (out / "maps").mkdir(parents=True, exist_ok=True)
     (out / "base").mkdir(exist_ok=True)
-    idx = Path(a.src) / "index_stats.csv"
-    if idx.exists():
-        items = sorted((a.src, r["category"], r["stem"], PITCH) for r in csv.DictReader(open(idx)))
-    else:  # one folder of maps (SRC/csv/<stem>.csv), the stems of the manifest.csv rows with status ok (--sets: written first)
-        if a.sets:
-            collect([Path(d) for d in a.sets], Path(a.src))
-        items = sorted((a.src, ".", r["stem"], float(r.get("pitch_col_mm") or PITCH)) for r in csv.DictReader(open(Path(a.src) / "manifest.csv")) if r["status"] == "ok")
+    if a.sets:  # SRC/csv/<stem>.csv, the stems of SRC/manifest.csv (--sets: collected first)
+        collect([Path(d) for d in a.sets], Path(a.src))
+    items = sorted((a.src, ".", r["stem"], float(r.get("pitch_col_mm") or PITCH)) for r in csv.DictReader(open(Path(a.src) / "manifest.csv")) if r["status"] == "ok")
     with ProcessPoolExecutor(a.workers) as ex:
         res = []
         for r in ex.map(based, [(out, it) for it in items], chunksize=8):

@@ -6,7 +6,7 @@ item = {k: h|p|li|l|v, t, gap, scale, align, lvl} | {k: cols, cols: [{x, w, star
 align center | right when the block is set so; lvl: indent level of a list item)
 """
 
-from .config import MAX_COLS  # noqa: F401
+from .config import MAX_COLS
 
 
 def _gap(b, prev_y1, line):

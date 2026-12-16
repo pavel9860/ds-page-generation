@@ -22,7 +22,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from .config import PER_SEED, PORT  # noqa: F401
+from .config import PER_SEED, PORT
 from .paths import LAYOUTS, STORE
 
 LENS = STORE / "lens"

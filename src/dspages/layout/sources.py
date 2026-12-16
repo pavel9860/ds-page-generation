@@ -5,7 +5,7 @@ import json
 import cv2
 import numpy as np
 
-from .config import RASTER_ZOOM  # noqa: F401
+from .config import RASTER_ZOOM
 from .deskew import rotate90, rotate_full_res
 
 

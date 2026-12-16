@@ -6,7 +6,7 @@ import unicodedata
 
 import regex
 
-from .config import NUKTA, PREFIX, RA, VIRAMA  # noqa: F401
+from .config import NUKTA, PREFIX, RA, VIRAMA
 
 _INSC = regex.compile(r"\p{InSC=Consonant}|\p{InSC=Consonant_Dead}")
 

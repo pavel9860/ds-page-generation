@@ -6,7 +6,7 @@ import cv2
 import numpy as np
 
 from .canvas import Canvas, Hand
-from .config import MARGIN  # noqa: F401
+from .config import MARGIN
 
 LETTERS = {
     "Latin": "abcdefghijklmnop",

@@ -14,7 +14,7 @@ from fontTools.pens.recordingPen import DecomposingRecordingPen
 from fontTools.ttLib import TTFont
 
 from . import legacy
-from .config import MAX_APART  # noqa: F401
+from .config import MAX_APART
 
 DIR = Path(os.environ.get("DSPAGES_FONTS_REF", Path(__file__).parent / "fonts_ref"))
 

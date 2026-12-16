@@ -15,7 +15,7 @@ from equilibrium); steps rotate no segment by more than MAX_DPHI.
 import numpy as np
 import quadprog
 
-from .config import MAX_DPHI, MAX_STEPS, REG, STEP_TOL  # noqa: F401
+from .config import MAX_DPHI, MAX_STEPS, REG, STEP_TOL
 
 # at the table can leave a cycle of about 1 um)
 

@@ -15,7 +15,7 @@ from ..config import LightCfg, RenderCfg
 from ..layout.paper import variable_blur
 from ..noise import Field, _lattice, gauss, value_noise
 from .camera import bounds, look_at, project
-from .config import AREA_SAMPLES, PLAIN_GRAY_PROB, PLAIN_PAPER_PROB, SHADOW_BIAS_MM, SHADOW_PX, TONE_LEVELS  # noqa: F401
+from .config import AREA_SAMPLES, PLAIN_GRAY_PROB, PLAIN_PAPER_PROB, SHADOW_BIAS_MM, SHADOW_PX, TONE_LEVELS
 from .raster import rasterize
 
 

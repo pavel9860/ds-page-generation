@@ -12,7 +12,7 @@ from hwsynth.scripts import text_script
 from dspages.hand import texts as T
 
 from . import paper
-from .config import MIN_LABEL_CHARS, MIN_SPOT_PX, MIN_WIDGETS, RULE_GRAY, TINT_DARK, GenCfg  # noqa: F401
+from .config import MIN_LABEL_CHARS, MIN_SPOT_PX, MIN_WIDGETS, RULE_GRAY, TINT_DARK, GenCfg
 from .hand import FontHand
 from .page import is_rtl
 

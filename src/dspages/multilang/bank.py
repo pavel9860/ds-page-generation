@@ -135,20 +135,6 @@ def para_chunk(i, cfg: Config):
     return len(items)
 
 
-def load_bank(cfg: Config, val: bool):
-    """({key: {writer id: [items]}}, {writer id: [marks]}); chunk files with index % val_chunk_every == 0 are val."""
-    by, marks = {}, {}
-    for f in sorted(cfg.bank.glob("*.pkl")):
-        if (int(f.stem) % cfg.val_chunk_every == 0) != val:
-            continue
-        for it in pickle.load(open(f, "rb")):
-            if it["key"] == "mark":
-                marks.setdefault(it["wid"], []).append(it)
-            else:
-                by.setdefault(it["key"], {}).setdefault(it["wid"], []).append(it)
-    return by, marks
-
-
 def write_chunk(path, obj):
     tmp = path.with_suffix(".tmp")
     pickle.dump(obj, open(tmp, "wb"))

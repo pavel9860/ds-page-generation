@@ -6,7 +6,7 @@ import pymupdf
 
 from ..config import Preset
 from . import paper
-from .config import INK_BORDER  # noqa: F401
+from .config import INK_BORDER
 from .content import bbox, content_mask
 from .grid import crossings, dims, grid_page, origin_mm
 from .sources import is_pdf, raster_page

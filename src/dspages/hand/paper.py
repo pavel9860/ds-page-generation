@@ -9,7 +9,7 @@ from dataclasses import dataclass
 import cv2
 import numpy as np
 
-from .config import FORMATS, LEGAL, RULE, TONES  # noqa: F401
+from .config import FORMATS, LEGAL, RULE, TONES
 
 W, H = 1024, 1440
 K = W / 210.0  # px per mm

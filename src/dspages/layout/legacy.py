@@ -29,7 +29,7 @@ from . import indic
 FONTS = "/usr/share/fonts/truetype/noto"
 CJK_FONT = "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc"
 from ..multilang.paths import TABLES
-from .config import CJK, CJK_LANG, COVER, DRAWN, FIT_PAGES, GRID, NATIVE, PATH_GLYPHS, SAME, SCREEN, SIZE, SPECS, TRUST  # noqa: F401
+from .config import CJK, CJK_LANG, COVER, DRAWN, FIT_PAGES, GRID, NATIVE, PATH_GLYPHS, SAME, SCREEN, SIZE, SPECS, TRUST
 
 CACHE = os.path.join(os.path.dirname(__file__), "legacy_data")
 # script -> (Noto font, Unicode ranges of its letters, signs and digits, longest text a glyph may stand for)

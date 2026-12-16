@@ -30,13 +30,14 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).parent))
 from dspages import cli, io  # noqa: E402
 from dspages.conditions import plan, sample_preset  # noqa: E402
+from dspages.config import DS_VERSION as VERSION  # noqa: E402
 from dspages.config import UVTM, Paths, get_preset  # noqa: E402
 from dspages.render.generate import make_sample  # noqa: E402
 
 PRESET, SEED = "full", 0
 SHARD, SHARDS_PER_DS = 1001, 20  # ~1.7 GB a shard (one file; 1001: 100 shards for 100K pages), 5 datasets of 20 shards, ~34 GB each (Kaggle: at most 50 top-level files)
 HOLDOUT = 2  # the last shards (val / test) also hold `flat`, which the evaluation reads
-N, VERSION, WORKERS = 150_000, "3.3.0", 6  # samples of the dataset (the selection's first N pages the manifest keeps)
+N, WORKERS = 150_000, 6  # samples of the dataset (the selection's first N pages the manifest keeps)
 DS_NAME = f"pavel9860/uv-ds-{N // 1000}k-{VERSION.replace('.', '-')}"
 WORK = Path(os.environ.get("DS_WORK") or Path(UVTM) / f"uv_ds_{N // 1000}k_{VERSION}")
 TABLE = "selection_v33"  # manifest.sqlite table of the layout selection (dspages.ingest.select pick --table)

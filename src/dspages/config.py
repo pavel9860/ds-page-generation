@@ -6,6 +6,7 @@ G = 9.81 * 1.5  # gravity, 1.5 x the real one: more sag
 from .paths import ROOT
 
 UVTM = str(ROOT)
+DS_VERSION = "3.3.0"  # of the dataset being built: its work dir, Kaggle name and real maps (prep.realmaps) carry it
 
 
 @dataclass(frozen=True)

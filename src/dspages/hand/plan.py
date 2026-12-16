@@ -17,7 +17,7 @@ from hwsynth.styles import personas
 
 from ..ingest.lang import garbled
 from . import paper as paper_mod
-from .config import ENGLISH, FMT_W, GROUPS, IAM_SHARE, KIND_W, PAPER_BY, XH_RANGE  # noqa: F401
+from .config import CHAR_W, ENGLISH, FMT_W, GROUPS, IAM_SHARE, KIND_W, MIN_XH_SCRIPT, PAPER_BY, XH_RANGE
 from .langs import (
     EXPECT,
     ILLEGIBLE_TYPES,
@@ -30,7 +30,7 @@ from .langs import (
     script_ok,
 )
 from .paper import paper
-from .util import CHAR_W, MAX_XH, MIN_XH, MIN_XH_SCRIPT, walk_text
+from .util import MAX_XH, MIN_XH, walk_text
 
 DENSE_SHARE, TABLE_SHARE = 0.30, 0.05
 

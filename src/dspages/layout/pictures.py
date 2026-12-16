@@ -9,7 +9,7 @@ import numpy as np
 import onnxruntime as ort
 
 from ..config import PictureCfg
-from .config import STRIDE  # noqa: F401
+from .config import STRIDE
 
 
 @lru_cache(maxsize=2)

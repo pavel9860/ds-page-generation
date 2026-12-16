@@ -174,11 +174,11 @@ def test_fit_spreads_what_a_curved_shape_cannot_keep():
     a, b = np.meshgrid(np.arange(-90, 90) * h / R, np.arange(-64, 64) * h / R, indexing="ij")
     S = R * np.stack([np.sin(b) * np.cos(a), np.sin(a), np.cos(a) * np.cos(b)], -1)  # rows along latitude: steps shrink off the equator
     G = fit(S, (h, h))
-    L = lambda d: np.linalg.norm(d, axis=-1)
-    err = lambda G: [np.abs(e).max() for e in (L(np.diff(G, axis=1)) / h - 1, L(np.diff(G, axis=0)) / h - 1, L(G[1:, 1:] - G[:-1, :-1]) / np.hypot(h, h) - 1)]
-    before, after = err(S), err(G)
-    assert max(after) < 0.5 * max(before), (before, after)
-    assert np.abs(L(G) - R).max() < 0.05
+    from dspages.geometry.surface import step_errors
+
+    before, after = step_errors(S, (h, h))[0], step_errors(G, (h, h))[0]
+    assert after < 0.5 * before, (before, after)
+    assert np.abs(np.linalg.norm(G, axis=-1) - R).max() < 0.05
 
 
 def test_spline_profile_respects_limits():

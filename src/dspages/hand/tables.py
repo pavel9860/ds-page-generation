@@ -4,7 +4,8 @@ import numpy as np
 from hwsynth.scripts import text_script
 from hwsynth.writer import Stroke
 
-from .util import CHAR_W, MAX_XH, MIN_XH, clean, trim
+from .config import CHAR_W
+from .util import MAX_XH, MIN_XH, clean, trim
 
 
 def wobbly(rng, x0, y0, x1, y1, step=3.5, noise=0.07):

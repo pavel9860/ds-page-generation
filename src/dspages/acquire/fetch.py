@@ -12,7 +12,7 @@ import time
 import pandas as pd
 import pymupdf
 
-from .config import MAX_PAGES  # noqa: F401
+from .config import MAX_PAGES
 from .paths import CC_ROOT, DB, MANIFEST_DB, STORE, WORK
 
 COLS = (

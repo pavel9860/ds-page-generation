@@ -3,7 +3,7 @@
 import cv2
 import numpy as np
 
-from .config import EDGE_STREAK, LINE_KSIZE, LINE_THRESH, PATCH_INK_EPS, SCAN_MAX_SIDE  # noqa: F401
+from .config import EDGE_STREAK, LINE_KSIZE, LINE_THRESH, PATCH_INK_EPS, SCAN_MAX_SIDE
 
 
 def content_mask(gray, max_side=SCAN_MAX_SIDE):

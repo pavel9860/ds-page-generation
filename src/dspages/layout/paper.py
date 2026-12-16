@@ -11,7 +11,7 @@ import numpy as np
 from ..config import LayoutCfg, ShallowCreaseCfg
 from ..creases import shallow
 from ..noise import fbm, fbm_rotated, fleck_mask, gauss, smooth_noise, warp
-from .config import BLUR_LEVELS, CLOUD_STEP, STAIN_LUMA, YELLOW_LUMA  # noqa: F401
+from .config import BLUR_LEVELS, CLOUD_STEP, STAIN_LUMA, YELLOW_LUMA
 
 
 INK = (1 - np.arange(256, dtype=np.float32) / 255).astype(np.float32)  # ink coverage of a gray level

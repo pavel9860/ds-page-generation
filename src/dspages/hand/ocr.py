@@ -10,7 +10,7 @@ import numpy as np
 import pymupdf
 from PIL import Image
 
-from .config import MIN_CONF, NO_SPACE, PATHS  # noqa: F401
+from .config import MIN_CONF, NO_SPACE, PATHS
 from .langs import script_ok
 
 TESS = PATHS.tessdata  # tessdata_fast of the languages

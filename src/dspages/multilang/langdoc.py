@@ -14,7 +14,7 @@ import regex
 from PIL import Image
 
 from . import translate as T
-from .config import KINDS  # noqa: F401
+from .config import KINDS
 from .config import LANGDS as C
 
 TRAIN_DOCS, VAL_DOCS = {0, 1, 3, 5}, {2, 4, 6}

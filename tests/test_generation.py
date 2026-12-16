@@ -13,7 +13,7 @@ from test_realmaps import _page
 from dspages import cli
 from dspages.conditions import geometry_cond, plan, sample_preset
 from dspages.config import get_preset
-from dspages.geometry.surface import make_surface
+from dspages.geometry.surface import make_surface, surface
 from dspages.layout.generate import make_layout
 from dspages.layout.sources import load_manifest
 from dspages.prep import realmaps
@@ -50,7 +50,7 @@ def _synthetic(P, spec, k=0):
 
 
 def _real(P, spec, maps):
-    return realmaps.surface(maps / "maps" / "m0000_00.npz", sample_preset(P, spec).geometry.sheet_mm)
+    return surface(maps / "maps" / "m0000_00.npz", sample_preset(P, spec).geometry.sheet_mm)
 
 
 def test_page_on_a_real_map(setup):

@@ -117,6 +117,16 @@ def _at_q(S, q):
     return (1 - a) * ((1 - b) * S[i, j] + b * S[i, j + 1]) + a * ((1 - b) * S[i + 1, j] + b * S[i + 1, j + 1])
 
 
+def step_errors(G, h):
+    """Largest and 99th percentile |step / its length on the sheet - 1| of grid G (rows, cols, 3) of sheet steps h (across,
+    down): rows, columns and diagonals."""
+    L = lambda a: np.linalg.norm(a, axis=-1)
+    d = np.hypot(*h)
+    e = np.concatenate([(L(np.diff(G, axis=1)) / h[0] - 1).ravel(), (L(np.diff(G, axis=0)) / h[1] - 1).ravel(),
+                        (L(G[1:, 1:] - G[:-1, :-1]) / d - 1).ravel(), (L(G[1:, :-1] - G[:-1, 1:]) / d - 1).ravel()])
+    return float(np.abs(e).max()), float(np.percentile(np.abs(e), 99))
+
+
 def fit(S, h, its=FIT_ITS, coarse_its=FIT_COARSE_ITS):
     """S (R, C, 3) laid out again as a sheet of steps h (across, down): every row, column and diagonal step pulled to its length
     on the flat sheet at once (least squares: where the shape cannot be laid without stretch, the stretch and shear are spread
@@ -142,12 +152,6 @@ def _fit(S, h, its, q):
     for _ in range(its):
         x = lu.solve(np.asfortranarray(_local(S, qk, x, float(h[0]), float(h[1]), FIT_ANCHOR))).reshape(R, C, 3)
     return x, qk - q
-
-
-def strains(X, Y, Z, u, v):
-    su = np.sqrt(np.diff(X, axis=1) ** 2 + np.diff(Y, axis=1) ** 2 + np.diff(Z, axis=1) ** 2) / np.diff(u)[None, :] - 1
-    sv = np.sqrt(np.diff(X, axis=0) ** 2 + np.diff(Y, axis=0) ** 2 + np.diff(Z, axis=0) ** 2) / np.diff(v)[:, None] - 1
-    return su, sv
 
 
 def _swap(a, b, along_long):
@@ -228,19 +232,14 @@ def _water(rng, S, g, scale):
     h = cockle.field(shape, rng, cockle.sample(rng), dict(rms=cockle.bands(Zt).std((1, 2))), scale)
     h = cockle.local(h, rng, rng.uniform(*w.cover), w.region * shape[0] / 360, w.dry)
     h = cv2.resize(h, S.shape[1::-1], interpolation=cv2.INTER_AREA if h.shape[0] > S.shape[0] else cv2.INTER_LINEAR)
-    n = np.cross(np.gradient(S, axis=1), np.gradient(S, axis=0))
-    n *= np.sign(n[..., 2].mean()) / np.linalg.norm(n, axis=-1, keepdims=True)  # one side of the sheet, not per node
-    return S + 1e-3 * h[..., None] * n
+    return cockle.along_normal(S, 1e-3 * h)
 
 
 def _relief(rng, S, g, cond, hmap, axes, u, v):
     """The sheet S (rows, cols, 3) [m] at sheet coordinates u, v [m] with the crease heights hmap (on axes) along its normal, the
     water cockling of cond["water"], then given its lengths back (fit), on the table (z >= 0)."""
     if hmap is not None:
-        h = _lerp2(axes, hmap, np.stack(np.meshgrid(v, u, indexing="ij"), -1))
-        n = np.cross(np.gradient(S, axis=1), np.gradient(S, axis=0))
-        n *= np.sign(n[..., 2].mean()) / np.linalg.norm(n, axis=-1, keepdims=True)  # one side of the sheet, not per node
-        S = S + h[..., None] * n
+        S = cockle.along_normal(S, _lerp2(axes, hmap, np.stack(np.meshgrid(v, u, indexing="ij"), -1)))
     if cond.get("water", 0.0) > 0:
         S = _water(rng, S, g, cond["water"])
     if cond["combo"][3]:
@@ -268,14 +267,15 @@ def damaged(rng, surf, g: GeometryCfg, deep="", water=0.0):
 def make_surface(rng, g: GeometryCfg, paper, cond, camera=None):
     """make_page drawn again (up to view_tries) until a camera view of it is possible (camera: CameraCfg; None: once) and its
     strain is physical (box_strain <= max_strain; cockling can stretch the sheet). No physical cockled draw: the page dry."""
-    for _ in range(g.view_tries):
-        state = rng.bit_generator.state
-        s = make_page(rng, g, paper, cond)
-        s["rng_state"] = state
-        if s["box_strain"] <= g.max_strain and (camera is None or seen(s, camera)):
+    for c in (cond, dict(cond, water=0.0)) if cond.get("water", 0.0) > 0 else (cond,):
+        for _ in range(g.view_tries):
+            state = rng.bit_generator.state
+            s = make_page(rng, g, paper, c)
+            s["rng_state"] = state
+            if s["box_strain"] <= g.max_strain and (camera is None or seen(s, camera)):
+                return s
+        if s["box_strain"] <= g.max_strain:  # no view found, but physical: not drawn dry
             return s
-    if s["box_strain"] > g.max_strain and cond.get("water", 0.0) > 0:
-        return make_surface(rng, g, paper, dict(cond, water=0.0), camera)
     return s
 
 
@@ -387,7 +387,7 @@ def make_page(rng, g: GeometryCfg, paper, cond, strips=None, sag=None):
         creases=lines,
         strips=[] if replay else solved,
         sag=sag,
-        box_strain=float(np.mean([np.abs(a).mean() for a in strains(*W, work["Wu"], work["Wv"])])),  # mean |strain| of the rows and columns
+        box_strain=float(np.mean([np.abs(np.linalg.norm(np.diff(W, axis=k), axis=0) / np.diff(t)[sl] - 1).mean() for k, t, sl in ((2, work["Wu"], np.s_[None, :]), (1, work["Wv"], np.s_[:, None]))])),  # mean |strain|, rows and columns
     )
 
 

@@ -115,20 +115,20 @@ def _layout(i, save):
     return L["desc"], L["meta"]
 
 
+def _real_surface(i, P, spec):
+    """Sample i's real 3D map in its variant, with the synthetic crumple / water its spec's damage names."""
+    from .geometry.surface import damaged, surface
+
+    s = surface(_W["maps"] / "maps" / f"{spec['map']}.npz", P.geometry.sheet_mm, *spec.get("variant", (False, False)))
+    return damaged(_rng(i, "geometry"), s, P.geometry, *spec["damage"]) if "damage" in spec else s
+
+
 def _geometry(i, save):
     """The page surface of sample i: its real 3D map when the spec names one (prep.realmaps output, _W maps), else a generated one."""
-    P = sample_preset(_W["P"], _W["plan"][i])
-    if "map" in _W["plan"][i]:
-        from .geometry.surface import surface
-
-        spec = _W["plan"][i]
-        s = surface(_W["maps"] / "maps" / f"{spec['map']}.npz", P.geometry.sheet_mm, *spec.get("variant", (False, False)))
-        if "damage" in _W["plan"][i]:  # synthetic crumple / water on the real map
-            from .geometry.surface import damaged
-
-            s = damaged(_rng(i, "geometry"), s, P.geometry, *_W["plan"][i]["damage"])
-        return s
-    s = make_surface(_rng(i, "geometry"), P.geometry, P.paper, geometry_cond(_W["plan"][i]), P.render.camera)
+    P, spec = sample_preset(_W["P"], _W["plan"][i]), _W["plan"][i]
+    if "map" in spec:
+        return _real_surface(i, P, spec)
+    s = make_surface(_rng(i, "geometry"), P.geometry, P.paper, geometry_cond(spec), P.render.camera)
     surf = {k: s[k].astype(np.float32) for k in ("X", "Y", "Z")} | {k: s[k] for k in ("u", "v", "W", "Wu", "Wv")}
     if save:
         meta = dict(

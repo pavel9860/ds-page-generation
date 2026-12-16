@@ -11,7 +11,7 @@ import httpx
 import pandas as pd
 import pymupdf
 
-from .config import CHARS, HEAD  # noqa: F401
+from .config import CHARS, HEAD
 from .paths import CC_ROOT, LAYOUTS, WORK, doc_hash
 
 pymupdf.TOOLS.mupdf_display_errors(False)

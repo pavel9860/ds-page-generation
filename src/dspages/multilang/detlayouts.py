@@ -10,7 +10,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .config import GAP, PAGE, SAME_LINE  # noqa: F401
+from .config import GAP, PAGE, SAME_LINE
 from .config import LANGDS as C
 from .paths import DATA as D
 

@@ -17,7 +17,7 @@ import cv2
 import numpy as np
 from numba import njit, prange
 
-from .config import CH, KINDS  # noqa: F401
+from .config import CH, KINDS
 
 
 def height(L):

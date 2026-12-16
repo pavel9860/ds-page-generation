@@ -13,7 +13,6 @@ import uharfbuzz as hb
 from fontTools.ttLib import TTFont
 
 from . import legacy
-from .config import SIMILAR_COST  # noqa: F401
 
 
 def _texts(script):

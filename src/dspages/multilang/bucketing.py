@@ -9,7 +9,7 @@ import pymupdf
 from . import paths
 from . import translate as T
 from .buckets import BUCKETS
-from .config import KIND, PAGES  # noqa: F401
+from .config import PAGES
 from .paths import LAYOUTS as _L
 
 LAYOUTS = str(_L) + "/"

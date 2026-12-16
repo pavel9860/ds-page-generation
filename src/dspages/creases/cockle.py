@@ -23,7 +23,7 @@ import numpy as np
 from scipy.optimize import nnls
 
 from ..noise import smooth_noise
-from .config import MC, PAD  # noqa: F401
+from .config import MC, PAD
 
 BANDS = np.array(((1, 2), (2, 4), (4, 8), (8, 16)))  # Gaussian sigma, nodes: local only (coarser = the page's global bend)
 SIGMAS = np.unique(BANDS)
@@ -179,13 +179,18 @@ def local(h, rng, cover, region, dry=0.0):
     return h * (dry + (1 - dry) * mask(h.shape, rng, cover, region))
 
 
+def along_normal(S, h):
+    """Grid S (rows, cols, 3) moved by heights h (rows, cols) along its unit normals, all to one side of the sheet."""
+    n = np.cross(np.gradient(S, axis=1), np.gradient(S, axis=0))
+    n *= np.sign(n[..., 2].mean()) / np.linalg.norm(n, axis=-1, keepdims=True)
+    return S + h[..., None] * n
+
+
 def apply(G, rng, target=None, scale=1.0, level=None, cover=1.0, region=200, dry=0.0):
     """G (rows, cols, 3) [mm] displaced along its unit normals so its Z bands reach `target` (a real page of `level`
     sampled if None), the field confined to a wet part covering `cover` of the page (local); lowest node back at Z = 0."""
     target = sample(rng, level) if target is None else target
     present = dict(rms=bands(G[..., 2]).std((1, 2)))
-    n = np.cross(np.gradient(G, axis=1), np.gradient(G, axis=0))
-    n *= np.sign(n[..., 2].mean()) / np.linalg.norm(n, axis=-1, keepdims=True)
-    out = G + local(field(G.shape[:2], rng, target, present, scale), rng, cover, region, dry)[..., None] * n
+    out = along_normal(G, local(field(G.shape[:2], rng, target, present, scale), rng, cover, region, dry))
     out[..., 2] -= out[..., 2].min()
     return out

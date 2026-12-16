@@ -8,7 +8,7 @@ from pathlib import Path
 
 from fontTools.ttLib import TTFont
 
-from .config import _MIN_SCRIPT_CMAP_SIZE  # noqa: F401
+from .config import _MIN_SCRIPT_CMAP_SIZE
 
 # Font family-name blocklists are a losing game -- font collections ship
 # dozens of single-script fonts (e.g. NotoSansElbasan, an extinct

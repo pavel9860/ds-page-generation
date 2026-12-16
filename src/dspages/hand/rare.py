@@ -19,7 +19,7 @@ from ..layout import legacy
 from . import corpus, page, spread
 from . import labelled as FL
 from . import texts as TX
-from .config import LOST, PER_DOC  # noqa: F401
+from .config import LOST, PER_DOC
 from .langs import EXPECT, NO_TEXT_LAYER, script_ok
 from .paper import FORMATS, KINDS
 from .structure import to_items

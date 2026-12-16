@@ -14,17 +14,14 @@ from hwsynth.pen import Pen, render
 from hwsynth.scripts import text_script
 from hwsynth.writer import Stroke
 
-from .config import SCRIPT_SCALE  # noqa: F401
+from .config import CHAR_W, MAX_GLYPH_MM, MIN_XH_SCRIPT, SCRIPT_SCALE
 from .paper import H as PH
 from .paper import W as PW
 from .paper import paper
 from .tables import table_block
 from .util import (
-    CHAR_W,
-    MAX_GLYPH_MM,
     MAX_XH,
     MIN_XH,
-    MIN_XH_SCRIPT,
     clean,
     flat_items,
     map_text,

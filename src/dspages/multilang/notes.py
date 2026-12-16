@@ -11,7 +11,7 @@ from dspages.pagegen.hand import FontHand, writing_height
 from . import dettext as T
 from . import linebank as LB
 from . import pages
-from .config import EDGE, LINEBANK, MAX_NOTE, MIN_NOTE, MIN_PRINTED_WORD, PAD, SLOT_H, Config  # noqa: F401
+from .config import EDGE, LINEBANK, MAX_NOTE, MIN_NOTE, MIN_PRINTED_WORD, PAD, SLOT_H, Config
 
 RTL = {"Arabic", "Hebrew", "Syriac", "Thaana"}
 EDGE_CHARS = ".,;:!?()[]\"'«»“”"

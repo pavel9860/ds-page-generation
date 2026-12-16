@@ -1,6 +1,11 @@
 import numpy as np
 
-from dspages.prep.realmaps import MESH, SHEET, draw_aug, frame, sample, step_error
+from dspages.geometry.surface import frame, step_errors
+from dspages.prep.realmaps import MESH, SHEET, STEP, draw_aug, sample
+
+
+def step_error(G):
+    return step_errors(G, STEP)
 
 
 def _page():
@@ -86,15 +91,18 @@ def _cylinder(H=170, W=125, R=60.0, stretch=0.0):
 def test_net_keeps_the_shape_and_the_sheets_lengths():
     """net: on a developable shape every row, column and diagonal step is the sheet's and every node is on the surface; a band
     of stretched steps in the input (a bad 3D solve) is spread out, not passed on; off centre the mesh covers less of it."""
-    from dspages.prep.realmaps import PITCH, STEP, net
+    from dspages.prep.realmaps import PITCH, net
 
     for stretch in (0.0, 0.01):
         P = _cylinder(stretch=stretch)
-        G = net(P, ((P.shape[0] - 1) / 2, (P.shape[1] - 1) / 2), (STEP[0] / PITCH, STEP[1] / PITCH))
+        G = net(P, ((P.shape[0] - 1) / 2, (P.shape[1] - 1) / 2), (STEP[0] / PITCH, STEP[1] / PITCH), np.zeros(3))[0]
         assert G.shape == (MESH[1], MESH[0], 3) and step_error(G)[0] < (2e-2 if stretch else 2e-4), step_error(G)
-        rad, ang = np.hypot(G[..., 0], 60 - G[..., 2]), np.arctan2(G[..., 0], 60 - G[..., 2])
+        x, z = G[..., 0].ravel(), G[..., 2].ravel()  # levelled (frame): the axis along Y, its centre found (circle fit)
+        cx, cz, c = np.linalg.lstsq(np.c_[2 * x, 2 * z, np.ones_like(x)], x**2 + z**2, rcond=None)[0]
+        rad = np.hypot(G[..., 0] - cx, G[..., 2] - cz)
+        ang = np.unwrap(np.arctan2(G[..., 0] - cx, G[..., 2] - cz), axis=1)
         assert np.abs(rad - 60).max() < (0.1 if stretch else 0.01)  # on the cylinder
-        assert abs(np.ptp(ang * 60, axis=1).mean() - SHEET[0]) < 0.5 and abs(np.ptp(G[..., 1], axis=0).mean() - SHEET[1]) < 0.5
+        assert abs(np.ptp(ang * rad, axis=1).mean() - SHEET[0]) < 0.5 and abs(np.ptp(G[..., 1], axis=0).mean() - SHEET[1]) < 0.5
 
 
 def test_window_at_scale_098_zoomed_to_sheet(tmp_path):
@@ -134,7 +142,7 @@ def test_frame_levels_a_tilted_page_rigidly():
 
 
 def test_surface_upside_down_keeps_the_sheet(tmp_path):
-    from dspages.prep.realmaps import surface
+    from dspages.geometry.surface import surface
 
     G = _page()
     np.savez(tmp_path / "m.npz", grid3d=np.moveaxis(G, -1, 0).astype(np.float32), eye=np.array([105.0, 150.0, 400.0]))
@@ -148,7 +156,8 @@ def test_surface_upside_down_keeps_the_sheet(tmp_path):
     assert surface(tmp_path / "m.npz", SHEET, True, False, False)["eye"] is not None
 
 
-def test_collect_keeps_maps_with_few_missed_dots(tmp_path):
+def test_collect_takes_every_solved_map(tmp_path):
+    """collect: every map the 3D solve gave (a csv), partial ones (many dots missed) too; its missed dots recorded."""
     import csv
     import json
 
@@ -170,5 +179,6 @@ def test_collect_keeps_maps_with_few_missed_dots(tmp_path):
     src = tmp_path / "src"
     collect(sets, src)
     m = {r["stem"]: r for r in csv.DictReader(open(src / "manifest.csv"))}
-    assert {k: (r["status"], r["set"]) for k, r in m.items()} == {"a": ("ok", "GridPages_v2.0"), "b": ("missing", "GridPages_v2.0"), "c": ("ok", "GridPages_v2.0"), "d": ("ok", "GridPages_v3.0")}
-    assert sorted(f.stem for f in (src / "csv").glob("*.csv")) == ["a", "c", "d"]
+    assert {k: (r["status"], r["set"], r["missing"]) for k, r in m.items()} == {
+        "a": ("ok", "GridPages_v2.0", "0"), "b": ("ok", "GridPages_v2.0", "100"), "c": ("ok", "GridPages_v2.0", "99"), "d": ("ok", "GridPages_v3.0", "3")}
+    assert sorted(f.stem for f in (src / "csv").glob("*.csv")) == ["a", "b", "c", "d"]

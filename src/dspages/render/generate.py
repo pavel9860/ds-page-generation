@@ -24,7 +24,7 @@ from ..layout.generate import draw_layout
 from ..layout.grid import crossings
 from . import photo
 from .camera import bounds, make_camera, project, vertex_normals
-from .config import BG_STEP, CROSS_DEPTH_MM, FLAT_ROUNDS, SHADOW_STEP, SS  # noqa: F401
+from .config import BG_STEP, CROSS_DEPTH_MM, FLAT_ROUNDS, SHADOW_STEP, SS
 from .raster import grid_faces, rasterize
 
 

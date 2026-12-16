@@ -24,14 +24,6 @@ def test_page_segments_split_leaders_labels_gaps():
     assert sum(b[1] > 80 for b in prints) == 2
 
 
-def test_strip_keeps_header_boxes_relative():
-    img = np.zeros((1000, 800, 3), np.uint8)
-    bg = pages.Bg(img, [(10, 20, 100, 40), (10, 500, 100, 520)], [], [], img[..., 0], [], img[..., 0], [])
-    strip = pages.print_strip(bg, type("R", (), {"random": lambda s: 0.0})(), CFG)
-    assert strip["top"] and strip["img"].shape[0] == 46
-    assert strip["boxes"] == [(10, 20, 100, 40)]
-
-
 def test_chunk_write_is_whole(tmp_path):
     p = tmp_path / "a.pkl"
     bank.write_chunk(p, [1, 2])
@@ -42,21 +34,6 @@ def test_config_sha_tracks_values():
     from dataclasses import replace
 
     assert CFG.sha() == Config().sha() != replace(CFG, seed=1).sha()
-
-
-def test_render_bg_finds_checkboxes():
-    doc = pymupdf.open()
-    pg = doc.new_page(width=300, height=300)
-    for y in (50, 90, 130, 170):
-        pg.insert_text((60, y + 9), "option text line", fontsize=11)
-    pg.draw_rect(pymupdf.Rect(30, 80, 42, 92))
-    doc.save("/tmp/hwdet_test_checks.pdf")
-    import random
-    from dataclasses import replace
-
-    bg = pages.render_bg("/tmp/hwdet_test_checks.pdf", random.Random(0), replace(CFG, ticks=True))
-    assert len(bg.checks) == 1
-    assert pages.render_bg("/tmp/hwdet_test_checks.pdf", random.Random(0), CFG).checks == []
 
 
 def test_degrade_keeps_shape_and_type():

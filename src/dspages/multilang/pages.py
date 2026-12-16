@@ -7,7 +7,7 @@ import cv2
 import numpy as np
 import pymupdf
 
-from dspages.pagegen.paper import blend, degrade, free_mask, page_segments  # noqa: F401  (degrade: part of this module's API)
+from dspages.pagegen.paper import blend, degrade, free_mask, page_segments  # noqa: F401  (degrade, free_mask, page_segments: this module's API)
 
 from .config import Config
 
@@ -33,46 +33,6 @@ def mostly_picture(pg, cover):
     """True when one picture of the page covers more than `cover` of it: a scan (with or without a text layer of its own OCR), not a digital page."""
     area = abs(pg.rect)
     return any(abs(pymupdf.Rect(i["bbox"]) & pg.rect) > cover * area for i in pg.get_image_info())
-
-
-def render_bg(path, rng, cfg: Config):
-    """A page of the PDF with its print boxes in pixels, or None if it is mostly picture or has too little text."""
-    with pymupdf.open(path) as doc:
-        pg = doc[rng.randrange(min(len(doc), cfg.text_pages_per_file))]
-        if mostly_picture(pg, cfg.max_picture_cover):
-            return None
-        prints, fields, labels = page_segments(pg, cfg)
-        lo, hi = cfg.mark_box_pt
-        checks = (
-            [
-                tuple(d["rect"])
-                for d in pg.get_drawings()
-                if lo <= d["rect"].width <= hi
-                and lo <= d["rect"].height <= hi
-                and cfg.mark_aspect[0] <= d["rect"].width / d["rect"].height <= cfg.mark_aspect[1]
-            ]
-            if cfg.ticks
-            else []
-        )
-        k = cfg.long_side / max(pg.rect.width, pg.rect.height)
-        px = pg.get_pixmap(matrix=pymupdf.Matrix(k, k), alpha=False)
-    img = np.frombuffer(px.samples, np.uint8).reshape(px.h, px.w, px.n)[:, :, :3].copy()
-    gray = cv2.cvtColor(img, cv2.COLOR_RGB2GRAY)
-
-    def seen(b):
-        r = gray[max(int(b[1] * k), 0) : int(b[3] * k) + 1, max(int(b[0] * k), 0) : int(b[2] * k) + 1]
-        return r.size and np.ptp(r) >= cfg.seen_contrast
-
-    prints = [tuple(v * k for v in b) for b in prints if seen(b)]
-    if not cfg.min_prints <= len(prints) <= cfg.max_prints:
-        return None
-    occ, rules = free_mask(img, prints, cfg)
-    pmask = np.zeros(img.shape[:2], np.uint8)
-    for x0, y0, x1, y1 in prints:
-        pmask[int(y0) : int(y1) + 1, int(x0) : int(x1) + 1] = 1
-    sc = lambda bs: [tuple(v * k for v in b) for b in bs]
-    overlaps = lambda c: any(c[0] < q[2] and c[2] > q[0] and c[1] < q[3] and c[3] > q[1] for q in prints)
-    return Bg(img, prints, sc(fields), sc(labels), occ, rules, pmask, [c for c in sc(checks) if not overlaps(c)])
 
 
 def scaled_alpha(ink, k):
@@ -120,20 +80,6 @@ def pick(rng, items, target, used):
 def fit(it, target):
     """Scale that brings the item's line to `target` px; never above 1 (no enlargement)."""
     return min(target / line_h(it), 1.0)
-
-
-def print_strip(bg: Bg, rng, cfg: Config):
-    """Header or footer rows of a real page with their print boxes, or None."""
-    H = bg.img.shape[0]
-    top = rng.random() < cfg.p_strip_top
-    sel = [b for b in bg.prints if (b[3] < cfg.strip_header * H if top else b[1] > cfg.strip_footer * H)]
-    if not sel:
-        return None
-    if top:
-        y0, y1 = 0, int(max(b[3] for b in sel)) + cfg.strip_pad
-    else:
-        y0, y1 = max(int(min(b[1] for b in sel)) - cfg.strip_pad, 0), H
-    return dict(img=bg.img[y0:y1], boxes=[(a, b - y0, c, d - y0) for a, b, c, d in sel], top=top)
 
 
 def yolo_rows(boxes_by_class, W, H, cfg: Config):

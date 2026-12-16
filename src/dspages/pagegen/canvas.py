@@ -9,7 +9,7 @@ import cv2
 import numpy as np
 from hwsynth.scripts import script as char_script
 
-from .config import INK_DPI, MIN_CONTRAST, PAGE, PAGE_MM, GenCfg  # noqa: F401
+from .config import INK_DPI, MIN_CONTRAST, PAGE, PAGE_MM, GenCfg
 
 
 @dataclass
@@ -329,7 +329,7 @@ def line_boxes(words, ink, cfg: GenCfg):
     return out
 
 
-def new_writer(rng, cfg: GenCfg):
+def new_writer(rng, cfg: GenCfg = GenCfg()):
     """A writer of a natural person type and style (no medical, hurried, child or decorative hands)."""
     import hwsynth as H
 

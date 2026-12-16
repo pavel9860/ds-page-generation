@@ -22,7 +22,7 @@ from .config import (
     _MIN_STRIPS,
     _N_STRIPS,
     _SKIP_ANGLE_DEG,
-)  # noqa: F401
+)
 
 # Below this we treat the page as already flat -- skip the warpAffine call
 # (and the noise it would otherwise add) entirely. Well above the coarse

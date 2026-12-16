@@ -10,7 +10,7 @@ from hwsynth.scripts import text_script
 
 from . import paper
 from .canvas import Canvas, Hand, readable
-from .config import MIN_COVER, ROW_MM, RULED, GenCfg  # noqa: F401
+from .config import MIN_COVER, ROW_MM, RULED, GenCfg
 from .config import PAGE_MARGIN as MARGIN
 from .layouts import LAYOUTS
 
@@ -76,7 +76,6 @@ def _page(layout, pool, cfg: GenCfg, rng: random.Random) -> HandwrittenPage | No
     state = rng.getstate()
 
     def lay(row, dry):
-        nonlocal fill
         rng.setstate(state)
         c = canvas(row, dry)
         rng.setstate(state)

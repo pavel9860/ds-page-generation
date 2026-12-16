@@ -21,7 +21,7 @@ import unicodedata
 
 from . import legacy as L
 from . import legacy_tables as T
-from .config import MIN_LINES  # noqa: F401
+from .config import MIN_LINES
 
 MODEL1_ROUNDS, MODEL1_MIN_P = 8, 0.08
 CANDIDATES, NGRAM_WINDOW = 4, 3

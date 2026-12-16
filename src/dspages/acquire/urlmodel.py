@@ -10,7 +10,7 @@ import pandas as pd
 import torch
 import torch.nn as nn
 
-from .config import BUCKETS  # noqa: F401
+from .config import BUCKETS
 from .paths import WORK
 
 MODEL = WORK / "urlmodel.pt"

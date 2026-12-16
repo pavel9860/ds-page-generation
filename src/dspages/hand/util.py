@@ -6,7 +6,6 @@ import unicodedata
 from hwsynth.scripts import script as char_script
 from hwsynth.scripts import text_script
 
-from .config import CHAR_W, MAX_GLYPH_MM, MIN_XH_SCRIPT  # noqa: F401
 
 MIN_XH, MAX_XH = (
     3.0,

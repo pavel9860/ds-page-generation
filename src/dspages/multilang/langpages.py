@@ -10,9 +10,8 @@ from pathlib import Path
 import pymupdf
 from hwsynth.scripts import text_script
 
-from .bucketing import KIND
 from .buckets import bucket_of
-from .config import BATCH, BINS, BODY_PT, BUCKET_NEED, FLOOR, NEED, OVERSAMPLE, Config  # noqa: F401
+from .config import BINS, BODY_PT, BUCKET_NEED, FLOOR, KIND, NEED, OVERSAMPLE, Config
 
 TEXT_CATEGORIES = {"books", "scientific_paper", "other_docs", "exams", "bureaucracy"}
 CJK = {"zh", "ja", "ko", "th", "lo", "km", "my", "bo", "dz"}
