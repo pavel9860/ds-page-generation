@@ -1,6 +1,6 @@
 """Layout selection: N real pages spread evenly over the 16-d page space, borders included (farthest-point sampling under caps).
 
-Scope: a page of the corpus (pdf/, jpg/), an image at least MIN_PX on a side, page fill > PAGE_FILL, pic < PIC, not warped, not a copy of another page (cleaned_trace: warped, warped_doc, dup).
+Scope: a page of the corpus (pdf/, jpg/), an image (file or whole PDF page) at least MIN_PX on a side, page fill > PAGE_FILL, pic < PIC, not warped, not a copy of another page (cleaned_trace: warped, warped_doc, dup).
 Space: head trained on the page kind labels and on the hw class of the box counts (HEAD, in the data folder Layouts/info/select).
 Rules: at most CAPS pages per group; every language gets LANG_MIN pages first; a scan must be DIGITAL_BONUS x farther than a digital page to be taken before it.
 Result: table `selection` of manifest.sqlite (pick order, path, page, groups).
@@ -10,13 +10,13 @@ Table `selection_gaps`: distance to the nearest page, its 3 nearest pages, their
 Extension: `extend` takes EXTEND digital-born pages (a text layer, no handwriting yet, not selected) nearest to the gap points and to the border of the
 selection (its pages with the largest 10-NN distance), PER_TARGET each, to be written by hand where the gap is large (moves a page far) or filled in where it is small (moves it little); the pages lie around the gap, so the edited page can land in it. Table `extension`.
 
-python -m dspages.ingest.select head | pick [--n 100000] | pick --more --n 40000 [--scan-cap 4000] [--gen-cap 2000] | pick --n 100000 --gen-cap 10000 | pick --n 158000 --table selection_v33 | gaps | extend"""
+python -m dspages.ingest.select head | pick [--n 100000] | pick --more --n 40000 [--scan-cap 4000] [--gen-cap 2000] | pick --n 100000 --gen-cap 10000 | pick --n 158000 --table pages_selection | gaps | extend"""
 
 import argparse
 import json
 import sqlite3
 import time
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -31,7 +31,8 @@ HEAD = INFO / "select" / "head.pt"  # data (trained weights), not code
 LABELS = INFO.parents[1] / "Labels" / "labelset"
 EMB = INFO / "emb_out"
 MANIFEST = INFO / "manifest.sqlite"
-MIN_PX = (1024, 1440)  # an image page: short side or long side at least (the sheet, 1024 x 1440)
+WORKERS = 6
+MIN_PX = (1024, 1440)  # an image page (a file, or a PDF page that is one image): short side or long side at least (the sheet, 1024 x 1440)
 PAGE_FILL, PIC, DIGITAL_BONUS = 0.6, 0.3, 1.6  # as the manifest check (config min_fill, max_image)
 CORPUS_DIRS = ("pdf/", "jpg/")  # the corpus; archive/ (extra_pictures, distorted, _part.pdf ...) is not part of it
 N = 100_000  # pages of the selection; the caps below are for 200 000 and scale with it
@@ -61,16 +62,30 @@ def page_fill(s):
     return s.fill * ox * oy
 
 
-def big_enough(path):
-    """An image of at least MIN_PX (short, long) on either side, portrait or landscape."""
+def big_enough(path, pages):
+    """Per page: its image of at least MIN_PX (short, long) on either side, portrait or landscape. An image file: its size;
+    a PDF page: the size of an image over (nearly) all of it (the PDF's records, nothing decoded), any size when it has none
+    (rendered at the sheet's zoom)."""
+    import fitz
     from PIL import Image
 
+    ok = lambda size: sorted(size)[0] >= MIN_PX[0] or sorted(size)[1] >= MIN_PX[1]
     try:
-        with Image.open(path) as im:
-            short, long = sorted(im.size)
+        if not str(path).lower().endswith(".pdf"):
+            with Image.open(path) as im:
+                return [ok(im.size)] * len(pages)
+        with fitz.open(path) as doc:
+            out = []
+            for pg in pages:
+                p = doc[int(pg)]
+                if all(ok(im[2:4]) for im in p.get_images()):  # every image large enough (0.3 ms): no placement needed
+                    out.append(True)
+                    continue
+                area = p.rect.width * p.rect.height  # a small one: is it over the whole page (8 ms)
+                out.append(all(ok((i["width"], i["height"])) for i in p.get_image_info() if fitz.Rect(i["bbox"]).get_area() >= 0.9 * area))
+            return out
     except Exception:
-        return False
-    return short >= MIN_PX[0] or long >= MIN_PX[1]
+        return [False] * len(pages)
 
 
 def pages():
@@ -100,10 +115,11 @@ def pages():
     P["scope"] = (page_fill(P) > PAGE_FILL) & (P.pic < PIC) & ~P.warped & P.path.str.startswith(CORPUS_DIRS)
     here = {p: (INFO.parent / p).exists() for p in P.path[P.scope].unique()}  # moved to archive/ since the embedding
     P["scope"] &= P.path.map(here).fillna(False).astype(bool)
-    img = [p for p in P.path[P.scope].unique() if not p.lower().endswith(".pdf")]
-    with ThreadPoolExecutor(16) as ex:  # image headers only
-        big = dict(zip(img, ex.map(lambda p: big_enough(INFO.parent / p), img)))
-    P["scope"] &= P.path.map(big).fillna(True).astype(bool)  # a PDF page is rendered at any size
+    by = P[P.scope].groupby("path").page
+    with ProcessPoolExecutor(WORKERS) as ex:  # image headers and PDF image records only (processes: fitz is not thread-safe)
+        big = ex.map(big_enough, [INFO.parent / p for p, _ in by], [g.tolist() for _, g in by], chunksize=64)
+        keep = {k: b for (p, g), bs in zip(by, big) for k, b in zip(zip([p] * len(g), g), bs)}
+    P["scope"] &= np.array([keep.get(k, True) for k in zip(P.path, P.page)])
     S = P[P.scope].assign(jpg=~P.path.str.lower().str.endswith(".pdf")).sort_values(["jpg", "row"])
     P["scope"] = P.index.isin(S.index[~S.duplicated(["h", "page"])])  # a page once: its pdf, not a jpg render of it
     return P
@@ -458,7 +474,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("cmd", choices=["head", "pick", "gaps", "extend"])
     ap.add_argument("--n", type=int, default=N)
-    ap.add_argument("--table", default="selection", help="pick: the table written (tools/build_ds.py TABLE reads it)")
+    ap.add_argument("--table", default="pages_selection", help="pick: the table written (tools/build_ds.py TABLE reads it)")
     ap.add_argument("--more", action="store_true", help="pick: --n pages added to `selection` (not in it) -> table selection_more")
     ap.add_argument("--scan-cap", type=int, help="pick: scans at most (default: CAPS scaled to --n; --more: 4000 among the new pages)")
     ap.add_argument("--gen-cap", type=int, help="pick: generated pages at most (default: CAPS scaled to --n; --more: 2000 among the new pages)")

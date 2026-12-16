@@ -40,7 +40,7 @@ HOLDOUT = 2  # the last shards (val / test) also hold `flat`, which the evaluati
 N, WORKERS = 150_000, 6  # samples of the dataset (the selection's first N pages the manifest keeps)
 DS_NAME = f"pavel9860/uv-ds-{N // 1000}k-{VERSION.replace('.', '-')}"
 WORK = Path(os.environ.get("DS_WORK") or Path(UVTM) / f"uv_ds_{N // 1000}k_{VERSION}")
-TABLE = "selection_v33"  # manifest.sqlite table of the layout selection (dspages.ingest.select pick --table)
+TABLE = "pages_selection"  # manifest.sqlite table of the layout selection (dspages.ingest.select pick --table)
 SQL = f"""select s.path, s.page, s.lang, s.type, p.fill, p.pic, p.wx, p.wy, p.ww, p.wh from {TABLE} s
          join scan_pct p on p.hash = s.h and p.page = s.page where p.fill is not null and p.wx is not null group by s.path, s.page order by s.pick"""
 
