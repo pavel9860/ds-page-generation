@@ -3,12 +3,12 @@ for the generator: X, Y, Z [mm] on the (256, 360) page grid, the whole sheet, in
 the sheet, X across, Y up, Z toward the viewer, table at Z = 0, sheet 210 x 297 mm).
 
 Source (prepare): every detected node of the CSV lattice is kept; missing nodes are put between them (linear, straight on
-past the border). Rows and columns are moved along themselves to equal steps (`even`: alternating passes as the generator's
-ISO_PASSES, a node shifts along the curve it is on, so the surface stays), the lattice is cut at (256, 360) nodes by a cubic
-spline and put in the page frame, sheet-sized. Sources whose shapes match (shots of one page) form a group; the split into
+past the border, and on past the lattice (extend). Only the shape is taken from it: `net` lays the (256, 360) mesh on it with
+every row and column step exactly the sheet's (a Chebyshev net from the middle out; a stretched patch of the 3D solve is not
+passed on), in the page frame. Sources whose shapes match (shots of one page) form a group; the split into
 train / val / test is made by group.
 Variants (sample): flip, half turn, crop with a turn of 5-15 deg or a slide of 5-15 %, a 1.5x zoom for the water-damaged
-pages; the crop is cut at (256, 360) nodes again (the cropped page is the whole sheet: the surface is scaled up with it).
+pages; the crop gets its own mesh (`net`; the cropped page is the whole sheet: the surface is scaled up with it).
 
 python -m dspages.prep.realmaps [--src DIR] [--sets SET ...] [--out DIR] [--total 10000] [--workers 6] [--plain] [--preview]
 
@@ -34,12 +34,13 @@ from scipy.interpolate import LinearNDInterpolator
 from scipy.spatial import cKDTree
 
 from ..config import UVTM
-from .config import DUP_MM, MESH, ROUNDS, SHEET, SPLIT  # noqa: F401
+from ..geometry.surface import _arc, _walk, even, frame, surface  # noqa: F401  (the 256 x 360 map as a surface: geometry, shared with generation)
+from .config import DUP_MM, MESH, SHEET, SPLIT  # noqa: F401
 
 LATTICE = (144, 100)  # crossings of the printed page on the photos; any other shape is a window cut from it (build_maps.py rect: scale 0.98 is 141 x 98)
 TANGENT = 8  # steps the margin's direction is taken over (extend)
-UNIFORM_PASSES = 3  # row and column passes to equal steps of a base grid (1 left the margins of 35 % of the maps > 3 % off)
-PITCH, PADR, PADC = 2.00699, 5, 4  # printed pitch along the long side [mm] (the maps' unit); nodes added past the lattice (rows, columns) to cover the sheet
+PITCH, PAD = 2.00699, 12  # printed pitch along the long side [mm] (the maps' unit); nodes added past the lattice on each side (the mesh reaches past it)
+STEP = (SHEET[0] / (MESH[0] - 1), SHEET[1] / (MESH[1] - 1))  # mesh steps [mm]: across, down
 
 SRC = Path(f"{UVTM}/GridPages/3d_maps")
 OUT = Path(f"{UVTM}/GridPages/maps3d_256x360")
@@ -70,85 +71,6 @@ def crumple(G, sigma_mm=10.0):
     bends, folds and bands are smoother and stay out)."""
     step = SHEET[1] / (G.shape[0] - 1)
     return float((G[..., 2] - ndimage.gaussian_filter(G[..., 2], sigma_mm / step)).std())
-
-
-def surface(path, sheet_mm, flip=False, half=False, upside=False):
-    """A written map (OUT/maps/<id>.npz) as the generator's surface (geometry.surface.make_surface's keys): X, Y, Z on
-    the page grid, u, v [mm] the sheet's coordinates of its nodes, eye the photo's camera. flip: mirrored, half: turned half a
-    circle (as sample's aug; the grid keeps its equal steps), upside: relief upside down (Z -> Z max - Z; the photo's camera
-    is then under the table: none, the renderer draws one). Exact index and sign operations: the map is in the page frame
-    already, a mirror or a half turn keeps it there."""
-    m = np.load(path)
-    G, eye = m["grid3d"], m["eye"].astype(np.float64)
-    top = G.reshape(3, -1).max(1)  # the frame's far corner: X, Y, Z >= 0, so a mirror is top - value
-    if flip:  # mirrored across: columns reversed, X mirrored
-        G, eye = G[:, :, ::-1], eye * [-1, 1, 1] + [top[0], 0, 0]
-        G = np.stack([top[0] - G[0], G[1], G[2]])
-    if half:  # turned half a circle in the page plane: rows and columns reversed, X and Y mirrored
-        G, eye = G[:, ::-1, ::-1], eye * [-1, -1, 1] + [top[0], top[1], 0]
-        G = np.stack([top[0] - G[0], top[1] - G[1], G[2]])
-    if upside:  # relief upside down; the photo's camera would be under the table
-        G, eye = np.stack([G[0], G[1], top[2] - G[2]]), None
-    X, Y, Z = (np.ascontiguousarray(G[k], np.float32) for k in range(3))
-    u, v = np.linspace(0, sheet_mm[0], X.shape[1]), np.linspace(0, sheet_mm[1], X.shape[0])
-    return dict(X=X, Y=Y, Z=Z, u=u, v=v, W=np.stack([X, Y, Z]), Wu=u, Wv=v, eye=eye)
-
-
-def frame(P, camera=None, eye=None):
-    """P (R, C, 3) in the page frame: Z along the page normal (mean cross of the row and column directions), X along the
-    columns, Y up, rows going down; shifted to X, Y, Z >= 0. With `camera` (a point), the columns are reversed first when the
-    page is seen from behind. `eye` (a point of the same space) is carried along: returned as the second value."""
-
-    def axes(P):  # the summed cross of the row and column steps (inner nodes, central) from one 3 x 3 product: cross is bilinear
-        du, dv = (P[1:-1, 2:] - P[1:-1, :-2]).reshape(-1, 3), (P[2:, 1:-1] - P[:-2, 1:-1]).reshape(-1, 3)
-        M = dv.T @ du
-        n = np.array([M[1, 2] - M[2, 1], M[2, 0] - M[0, 2], M[0, 1] - M[1, 0]])
-        return n / np.linalg.norm(n), du.mean(0)
-
-    n, du = axes(P)
-    if camera is not None and n @ (camera - P.mean((0, 1))) < 0:
-        P = P[:, ::-1]
-        n, du = axes(P)
-    ex = du - (du @ n) * n
-    ex /= np.linalg.norm(ex)
-    B = np.stack([ex, np.cross(n, ex), n])  # rows: the new X, Y, Z axes
-    Qt = B @ P.reshape(-1, 3).T  # (3, nodes): turned; the shift to X, Y, Z >= 0 takes the translation
-    o = Qt.min(1)
-    Qt -= o[:, None]
-    Q = np.moveaxis(Qt.reshape(3, *P.shape[:2]), 0, -1)
-    if eye is not None:
-        return Q, B @ eye - o
-    return Q
-
-
-def _arc(Q):
-    """(n, m) arc length from the first node along each curve of Q (n, m, 3)."""
-    t = np.zeros(Q.shape[:2])
-    np.cumsum(np.linalg.norm(np.diff(Q, axis=1), axis=-1), axis=1, out=t[:, 1:])
-    return t
-
-
-def _walk(Q, t, u):
-    """Points at arc lengths u (n, k) along the curves of Q (n, m, 3) whose nodes are at arc lengths t (n, m): all curves
-    at once, each point on the segment its arc length falls in (one searchsorted over the curves laid end to end); before
-    the first node and past the last, straight on along the end segment."""
-    n, m = t.shape
-    span = max(float(t[:, -1].max() - min(u.min(), 0.0)), 0.0) + float(np.abs(u).max()) + 1.0
-    off = np.arange(n)[:, None] * 2 * span  # curve i laid on [off_i, off_i + its length], far from the next
-    i1 = np.searchsorted((t + off).ravel(), (u + off).ravel(), side="right").reshape(u.shape) - np.arange(n)[:, None] * m
-    i1 = np.clip(i1, 1, m - 1)
-    t0, t1 = np.take_along_axis(t, i1 - 1, 1), np.take_along_axis(t, i1, 1)
-    w = np.divide(u - t0, t1 - t0, out=np.zeros_like(u), where=t1 > t0)[..., None]  # < 0, > 1: past the ends
-    q0, q1 = np.take_along_axis(Q, (i1 - 1)[..., None], 1), np.take_along_axis(Q, i1[..., None], 1)
-    return q0 + w * (q1 - q0)
-
-
-def even(V, d, axis):
-    """V (H, W, 3) with every curve along `axis` moved along itself to steps of d (anchored where the nodes move least;
-    past the curve's ends it goes straight on). The curve keeps its shape: nodes shift along it only."""
-    Q = np.moveaxis(V, axis, 1)
-    s, j = _arc(Q), np.arange(Q.shape[1]) * d
-    return np.moveaxis(_walk(Q, s, j + (s - j).mean(1, keepdims=True)), 1, axis)
 
 
 def fill(P, ok):
@@ -183,22 +105,92 @@ def extend(B, axis, n_lo, n):
     return B if axis == 1 else B.transpose(1, 0, 2)
 
 
-def spaced(G, axis):
-    """Curves of G (H, W, 3) along `axis` walked to equal arc-length steps (each curve keeps its shape and its length)."""
-    Q = np.moveaxis(G, axis, 1)
-    t = _arc(Q)
-    return np.moveaxis(_walk(Q, t, t[:, -1:] * np.linspace(0.0, 1.0, Q.shape[1])), 1, axis)
+def _line(C, q0, e, u):
+    """Parameter points of surface C (spline coefficients (3, R, C), index units) along the parameter line q0 + t e at signed
+    distances u [surface units] from q0, both ways: each a straight step of its own length from the one before it (dense
+    polyline, 32 samples per index step, then the chords corrected)."""
+    T = float(np.abs(u).max()) / max(float(np.linalg.norm(_at(C, (q0 + e)[None])[0] - _at(C, q0[None])[0])), 1e-9) + 4.0
+    t = np.linspace(-T, T, int(32 * T) + 1)
+    S = _at(C, q0 + t[:, None] * e)
+    a = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(S, axis=0), axis=1))]
+    a -= np.interp(0.0, t, a)
+    v = np.asarray(u, float).copy()
+    for _ in range(6):  # arc lengths moved until each chord from the node nearer q0 (q0 itself first) is exactly its step
+        for side in (v > 0, v < 0):
+            o = np.argsort(np.abs(u[side]))
+            ui, vi = u[side][o], v[side][o]
+            Pi = _at(C, q0 + np.interp(vi, a, t)[:, None] * e)
+            chord = np.linalg.norm(np.diff(np.vstack([_at(C, q0[None]), Pi]), axis=0), axis=1)
+            want = np.abs(np.diff(np.r_[0.0, ui]))
+            vi = vi + np.sign(ui) * np.cumsum(want - chord)
+            v[np.flatnonzero(side)[o]] = vi
+    return q0 + np.interp(v, a, t)[:, None] * e
 
 
-def uniform(G, passes=3, eye=None):
-    """G (H, W, 3) [any scale] with equal steps along every row and column (row and column passes, as in the generator's
-    ISO_PASSES), scaled so that the mean row is the sheet width and the mean column its height, then in the page frame."""
-    for _ in range(passes):
-        G = spaced(spaced(G, 1), 0)
-    w = np.linalg.norm(np.diff(G, axis=1), axis=-1).sum(1).mean()
-    h = np.linalg.norm(np.diff(G, axis=0), axis=-1).sum(0).mean()
-    k = np.mean([SHEET[0] / w, SHEET[1] / h])
-    return frame(G * k, eye=None if eye is None else eye * k)
+def _at(C, q, d=None):
+    """Surface points (n, 3) of spline coefficients C (3, R, C) at parameter points q (n, 2) [row, col index]; d: + d (n, 2)."""
+    q = q if d is None else q + d
+    return np.stack([ndimage.map_coordinates(c, q.T, order=3, mode="nearest", prefilter=False) for c in C], 1)
+
+
+def net(S, q0, e, h, shape=MESH[::-1], its=8):
+    """Mesh of `shape` (rows, cols) nodes on surface S (R, C, 3) with every row step h[0] and every column step h[1] exactly (a
+    Chebyshev net: the sheet laid on the shape without stretch). S only gives the shape (cubic spline over its node indices); the
+    mesh is centred at parameter point q0 (row, col), its rows along parameter direction e (unit, (row, col)), its columns
+    across. The middle column and row are walked out along their parameter lines, the rest filled from them outward: each node
+    at h[0] from its neighbour in its row and h[1] from its neighbour in its column (Newton, all nodes of a diagonal at once).
+    -> (rows, cols, 3)."""
+    C = np.stack([ndimage.spline_filter(S[..., k], order=3, mode="nearest") for k in range(3)])
+    R, W = shape
+    e = np.asarray(e, float) / np.linalg.norm(e)
+    f = np.array([e[1], -e[0]]) if e[1] >= 0 else np.array([-e[1], e[0]])  # across e, pointing down the rows
+    f = f if f[0] >= 0 else -f
+    i0, j0 = R // 2, W // 2
+    mid = _line(C, np.asarray(q0, float), f, np.array([(i0 - (R - 1) / 2) * h[1]]))[0]  # row i0 on the virtual middle column
+    Q = np.full((R, W, 2), np.nan)
+    Q[i0] = _line(C, _line(C, mid, e, np.array([(j0 - (W - 1) / 2) * h[0]]))[0], e, (np.arange(W) - j0) * h[0])
+    Q[:, j0] = _line(C, Q[i0, j0], f, (np.arange(R) - i0) * h[1])
+    I, J = np.meshgrid(np.arange(R), np.arange(W), indexing="ij")
+    di, dj = np.sign(I - i0), np.sign(J - j0)
+    D = np.abs(I - i0) + np.abs(J - j0)
+    D[(di == 0) | (dj == 0)] = 0
+    h2 = np.array(h, float) ** 2
+    o = np.argsort(D, axis=None, kind="stable")
+    cuts = np.searchsorted(D.ravel()[o], np.arange(2, int(D.max()) + 2))
+    for d0, d1 in zip(cuts[:-1], cuts[1:]):  # the nodes of one diagonal (distance from the middle row and column) at once
+        i, j = np.unravel_index(o[d0:d1], D.shape)
+        a, b = Q[i, j - dj[i, j]], Q[i - di[i, j], j]  # row neighbour, column neighbour (done: nearer the middle)
+        q = a + b - Q[i - di[i, j], j - dj[i, j]]
+        A, B = _at(C, a), _at(C, b)
+        res = lambda P: np.stack([((P - A) ** 2).sum(1) - h2[0], ((P - B) ** 2).sum(1) - h2[1]], 1)
+        P = _at(C, q)
+        g = res(P)
+        for _ in range(its):
+            if np.abs(g).max() < 1e-10:
+                break
+            n = len(q)
+            Dq = _at(C, np.concatenate([q + [1e-4, 0.0], q + [0.0, 1e-4]]))  # both derivatives from one evaluation
+            Su, Sv = (Dq[:n] - P) / 1e-4, (Dq[n:] - P) / 1e-4
+            ra, rb = P - A, P - B
+            M = 2 * np.stack([np.stack([(ra * Su).sum(1), (ra * Sv).sum(1)], 1), np.stack([(rb * Su).sum(1), (rb * Sv).sum(1)], 1)], 1)
+            det = M[:, 0, 0] * M[:, 1, 1] - M[:, 0, 1] * M[:, 1, 0]
+            ok = np.abs(det) > 1e-12
+            step = np.zeros_like(q)
+            step[ok] = np.stack([M[ok, 1, 1] * g[ok, 0] - M[ok, 0, 1] * g[ok, 1], M[ok, 0, 0] * g[ok, 1] - M[ok, 1, 0] * g[ok, 0]], 1) / det[ok, None]
+            step = np.clip(step, -0.5, 0.5)
+            lam = np.ones(len(q))
+            for _ in range(6):  # a step that does not lower the residual is halved
+                qn = q - lam[:, None] * step
+                Pn = _at(C, qn)
+                gn = res(Pn)
+                worse = np.abs(gn).sum(1) > np.abs(g).sum(1)
+                if not worse.any():
+                    break
+                lam[worse] *= 0.5
+            better = ~worse
+            q[better], P[better], g[better] = qn[better], Pn[better], gn[better]
+        Q[i, j] = q
+    return _at(C, Q.reshape(-1, 2)).reshape(R, W, 3)
 
 
 def step_error(G):
@@ -219,26 +211,18 @@ def prepare(args):
     if P.shape[0] < P.shape[1]:
         P, ok = np.rot90(P), np.rot90(ok)
     H, W = ok.shape
-    unit = PITCH  # mm per map unit; the columns are pitch_c apart (the anti-aliased maps carry it)
-    V = fill(np.where(ok[..., None], P, 0.0) * unit, ok)
-    for _ in range(ROUNDS):
-        V = even(even(V, unit, 0), pitch_c, 1)  # rows PITCH apart, columns pitch_c
+    V = fill(np.where(ok[..., None], P, 0.0) * PITCH, ok)  # mm: the map's unit is the printed pitch
     V, eye = frame(V, np.zeros(3), eye=np.zeros(3))  # the camera of the photo, in the page frame
-    if (H, W) != LATTICE:  # a window cut at a missing corner or edge (build_maps.py): the part of the page the photo holds is the whole sheet, zoomed
-        rr, cc = np.meshgrid(np.linspace(0, H - 1, MESH[1]), np.linspace(0, W - 1, MESH[0]), indexing="ij")
-        G, eye = uniform(np.stack([ndimage.map_coordinates(V[..., k], [rr, cc], order=3, mode="nearest") for k in range(3)], -1), UNIFORM_PASSES, eye)
-        return dict(category=cat, stem=stem, missing=float(1 - ok.mean()), step_err=step_error(G), relief_mm=float(G[..., 2].max()), eye=eye.tolist()), G.astype(np.float32)
-    # the printed grid, straight on past the lattice up to the sheet's edges
-    B = np.zeros((H + 2 * PADR, W + 2 * PADC, 3))  # 144 x 100: the crossings on the photos
-    B[PADR : PADR + H, PADC : PADC + W] = V
-    extend(B[PADR : PADR + H], 1, PADC, W)  # the lattice's rows (the margin rows are made from them next)
-    extend(B, 0, PADR, H)
-    xs, ys = (np.linspace(0, SHEET[0], MESH[0]) - (SHEET[0] - (W - 1) * pitch_c) / 2) / pitch_c + PADC, (np.linspace(0, SHEET[1], MESH[1]) - (SHEET[1] - (H - 1) * PITCH) / 2) / PITCH + PADR
-    rr, cc = np.meshgrid(ys, xs, indexing="ij")
-    G, eye = uniform(np.stack([ndimage.map_coordinates(B[..., k], [rr, cc], order=3, mode="nearest") for k in range(3)], -1), UNIFORM_PASSES, eye)
-    err = step_error(G)
+    B = np.zeros((H + 2 * PAD, W + 2 * PAD, 3))  # the lattice, straight on past it (the sheet reaches past the printed grid)
+    B[PAD : PAD + H, PAD : PAD + W] = V
+    extend(B[PAD : PAD + H], 1, PAD, W)
+    extend(B, 0, PAD, H)
+    # a window cut at a missing corner or edge (build_maps.py): the part of the page the photo holds is the whole sheet, zoomed
+    k = 1.0 if (H, W) == LATTICE else 1.02 * max(SHEET[0] / ((W - 1) * pitch_c), SHEET[1] / ((H - 1) * PITCH))  # the sheet 2 % inside it
+    G = net(B * k, (PAD + (H - 1) / 2, PAD + (W - 1) / 2), (0.0, 1.0), STEP)  # only the shape is taken: a mesh of equal steps on it
+    G, eye = frame(G, eye=eye * k)
     return dict(
-        category=cat, stem=stem, missing=float(1 - ok.mean()), step_err=err, relief_mm=float(G[..., 2].max()), eye=eye.tolist()
+        category=cat, stem=stem, missing=float(1 - ok.mean()), step_err=step_error(G), relief_mm=float(G[..., 2].max()), eye=eye.tolist()
     ), G.astype(np.float32)
 
 
@@ -258,13 +242,9 @@ def sample(G, aug, eye):
     G, eye = frame(G, eye=eye)
     R, C = G.shape[:2]
     t, s = np.radians(aug["theta"]), aug["scale"]
-    if s < 1.0 or t:
-        w, h = s * (C - 1), s * (R - 1)
-        i, j = np.meshgrid(np.linspace(-0.5, 0.5, MESH[0]) * w, np.linspace(-0.5, 0.5, MESH[1]) * h)
-        col = (C - 1) / 2 + aug["centre"][0] * (C - 1) + i * np.cos(t) - j * np.sin(t)
-        row = (R - 1) / 2 + aug["centre"][1] * (R - 1) + i * np.sin(t) + j * np.cos(t)
-        G = np.stack([ndimage.map_coordinates(G[..., k], [row, col], order=3, mode="nearest") for k in range(3)], -1)
-    G, eye = uniform(G, 2, eye)
+    if s < 1.0 or t:  # the crop, scaled up to the sheet, gets its own mesh of equal steps on the shape
+        q0 = ((R - 1) / 2 + aug["centre"][1] * (R - 1), (C - 1) / 2 + aug["centre"][0] * (C - 1))
+        G, eye = frame(net(G / s, q0, (np.sin(t), np.cos(t)), STEP), eye=eye / s)
     return np.moveaxis(G, -1, 0).astype(np.float32), eye
 
 

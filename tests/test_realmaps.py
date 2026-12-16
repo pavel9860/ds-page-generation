@@ -54,8 +54,8 @@ def test_prepare_takes_a_cut_window_as_the_whole_sheet(tmp_path):
 
 
 def test_margin_past_a_noisy_lattice_edge_keeps_equal_steps(tmp_path):
-    """The margin put past the lattice (extend) follows the edge's direction over TANGENT steps: detection noise on the last
-    nodes of a curled page barely turn or stretch it (p99 step within 2 % of nominal; the worst, at a corner, within 30 %)."""
+    """The margin put past the lattice (extend) follows the edge's direction over TANGENT steps, and the mesh laid on it keeps
+    exact steps (p99 within 0.1 %) even with detection noise on the last nodes of a curled page."""
     from dspages.prep.realmaps import PITCH, prepare
 
     H, W = 144, 100
@@ -70,30 +70,48 @@ def test_margin_past_a_noisy_lattice_edge_keeps_equal_steps(tmp_path):
     (tmp_path / "csv").mkdir()
     (tmp_path / "csv" / "a.csv").write_text("\n".join(rows))
     _, G = prepare((str(tmp_path), ".", "a", PITCH))
-    assert step_error(G)[1] < 0.02 and step_error(G)[0] < 0.3, step_error(G)
+    assert step_error(G)[1] < 1e-3, step_error(G)  # exact steps but where 15 % jitter folds the edge (real maps: all exact)
 
 
-def test_curves_walked_to_equal_steps_keep_shape_and_go_straight_on():
-    """spaced: every curve at equal steps, same ends and length, nodes on the curve (a circle stays a circle). even: steps
-    of d, past the ends straight on along the end segment; a repeated node (zero-length step) is harmless."""
-    from dspages.prep.realmaps import even, spaced
+def test_even_steps_and_straight_past_the_ends():
+    """even: steps of d along every curve, past the ends straight on along the end segment; a repeated node is harmless."""
+    from dspages.prep.realmaps import even
 
     a = np.sort(np.random.default_rng(0).uniform(0, np.pi, (3, 40)), 1)
     a[:, 0], a[:, -1] = 0.0, np.pi
     a[1, 5] = a[1, 4]  # a repeated node
     Q = np.stack([np.cos(a), np.sin(a), np.zeros_like(a)], -1) * 50.0
-    line = np.stack([a * 10, 2 * a, np.zeros_like(a)], -1)  # uneven nodes on a straight line: exactly equal steps
-    st = np.linalg.norm(np.diff(spaced(line, 1), axis=1), axis=-1)
-    assert np.allclose(st, st.mean(1, keepdims=True), rtol=1e-9)
-    S = spaced(Q, 1)  # on the arc: on the polyline (within its sagitta), ends kept
-    r, sag = np.linalg.norm(S[..., :2], axis=-1), 50.0 * np.cos(np.diff(a, axis=1).max() / 2)
-    assert np.all((r <= 50.0 + 1e-9) & (r >= sag - 1e-9)) and np.allclose(S[:, [0, -1]], Q[:, [0, -1]])
     L = np.linalg.norm(np.diff(Q, axis=1), axis=-1).sum(1)
     E = even(Q, 1.1 * L[0] / 39, 1)  # longer steps: the ends are passed
     assert np.allclose(np.linalg.norm(np.diff(E[0, 2:-2], axis=0), axis=-1), 1.1 * L[0] / 39, rtol=1e-2)
     d0, d1 = E[0, 1] - E[0, 0], Q[0, 1] - Q[0, 0]  # before the first node: along the first segment
     assert abs(np.dot(d0, d1) / np.linalg.norm(d0) / np.linalg.norm(d1)) > 0.999
     assert np.allclose(even(Q.transpose(1, 0, 2), 1.0, 0), even(Q, 1.0, 1).transpose(1, 0, 2))
+
+
+def _cylinder(H=170, W=125, R=60.0, stretch=0.0):
+    """a lattice bent round a cylinder of radius R [mm] (developable: lies flat without stretch), rows PITCH apart; stretch:
+    the columns past the middle moved on by that share of the width (a band of stretched steps, as a bad 3D solve leaves)."""
+    from dspages.prep.realmaps import PITCH
+
+    r, c = np.meshgrid(np.arange(H), np.arange(W), indexing="ij")
+    a = ((c - (W - 1) / 2) * PITCH + stretch * W * PITCH * (c > (W - 1) / 2 + 5)) / R
+    return np.stack([R * np.sin(a), (r - (H - 1) / 2) * PITCH, R * (1 - np.cos(a))], -1)
+
+
+def test_net_lays_equal_steps_on_the_shape():
+    """net: every row and column step exactly the mesh step, every node on the surface, the sheet's width as arc along the bend;
+    a stretched band of the input is not passed on (the steps stay exact, the mesh covers less of it)."""
+    from dspages.prep.realmaps import STEP, net
+
+    for stretch in (0.0, 0.04):
+        P = _cylinder(stretch=stretch)
+        G = net(P, ((P.shape[0] - 1) / 2, (P.shape[1] - 1) / 2), (0.0, 1.0), STEP)
+        assert G.shape == (MESH[1], MESH[0], 3) and step_error(G)[0] < 1e-3, step_error(G)
+        rad, ang = np.hypot(G[..., 0], 60 - G[..., 2]), np.arctan2(G[..., 0], 60 - G[..., 2])
+        assert stretch or np.abs(rad - 60).max() < 0.02  # on the cylinder (the cubic spline between lattice nodes)
+        assert abs(np.ptp(ang * 60, axis=1).mean() - SHEET[0]) < 0.05 and abs(np.ptp(G[..., 1], axis=0).mean() - SHEET[1]) < 0.05
+    assert np.ptp(net(P, ((P.shape[0] - 1) / 2, 20.0), (0.0, 1.0), STEP)[..., 0], axis=1).mean() < SHEET[0]  # off centre: also exact
 
 
 def test_a_window_cut_at_scale_098_is_zoomed_to_the_sheet(tmp_path):
@@ -130,7 +148,6 @@ def test_frame_levels_a_tilted_page_rigidly():
     i, j = np.random.default_rng(0).integers(0, G.shape[0] * G.shape[1], (2, 200))
     d = lambda A: np.linalg.norm(A.reshape(-1, 3)[i] - A.reshape(-1, 3)[j], axis=1)
     assert np.allclose(d(Q), d(G), atol=1e-6)
-
 
 
 def test_surface_upside_down_keeps_the_sheet(tmp_path):
