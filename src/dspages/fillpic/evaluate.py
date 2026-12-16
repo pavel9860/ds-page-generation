@@ -2,6 +2,7 @@
 
 import time
 from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -52,7 +53,6 @@ def _why(job):
     _, number, path = job
     try:
         with time_limit(CONFIG.kaggle.local_render_seconds):
-            from pathlib import Path
 
             if not Path(path).exists():
                 return "file missing"

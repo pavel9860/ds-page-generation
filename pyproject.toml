@@ -58,6 +58,7 @@ where = ["src"]
 testpaths = ["tests"]
 addopts = "-n auto"
 markers = ["slow: long-running tests"]
+filterwarnings = ["ignore::DeprecationWarning:py_mini_racer.*"]
 
 [tool.ruff]
 line-length = 120

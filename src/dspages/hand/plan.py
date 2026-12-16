@@ -8,6 +8,7 @@ import argparse
 import json
 import re
 from collections import Counter, defaultdict
+from pathlib import Path
 
 import hwsynth as H
 import numpy as np
@@ -37,8 +38,6 @@ DENSE_SHARE, TABLE_SHARE = 0.30, 0.05
 
 def fitted_tune(rng, spread=0.12):
     """Writer genes fitted to the distributions of real lines (fitted_tune.json: component sizes, joins, word gaps), each moved a little per page."""
-    import json
-    from pathlib import Path
 
     base = json.loads((Path(__file__).parent / "fitted_tune.json").read_text())["tune"]
     wide = dict(

@@ -1,7 +1,6 @@
 """Page composition: hwsynth lines on real PDF pages (forms filled, text gaps) and on handwritten pages"""
 
 import hashlib
-from dataclasses import dataclass
 
 import cv2
 import numpy as np
@@ -10,18 +9,6 @@ import pymupdf
 from dspages.pagegen.paper import blend, degrade, free_mask, page_segments  # noqa: F401  (degrade, free_mask, page_segments: this module's API)
 
 from .config import Config
-
-
-@dataclass
-class Bg:
-    img: np.ndarray
-    prints: list
-    fields: list
-    labels: list
-    occ: np.ndarray
-    rules: list
-    pmask: np.ndarray
-    checks: list
 
 
 def is_val(name):

@@ -17,3 +17,18 @@ def test_real_maps_every_variant_then_damaged_least_crumpled(tmp_path):
     assert len(dmg) == 40 and {s["map"] for s in dmg} == {"m0005_00", "m0004_00"}  # the least crumpled sources only
     assert len({(s["map"], tuple(s["variant"]), tuple(s["damage"])) for s in dmg}) == 40  # no repeat
     assert {tuple(s["damage"]) for s in dmg} == set(build_ds.DAMAGE)
+
+
+def test_paths_carry_one_dataset_version():
+    """build_ds's work dir and Kaggle name and realmaps's maps all carry dspages.config.DS_VERSION; ds_run.sh takes them from there"""
+    from pathlib import Path
+
+    import build_ds as b
+
+    from dspages.config import DS_VERSION
+    from dspages.prep import realmaps
+
+    assert b.VERSION == DS_VERSION and b.WORK.name.endswith(DS_VERSION) and b.DS_NAME.endswith(DS_VERSION.replace(".", "-"))
+    assert realmaps.OUT.name.endswith(DS_VERSION) and realmaps.SRC.name.endswith(DS_VERSION)
+    sh = (Path(__file__).parents[1] / "tools" / "ds_run.sh").read_text()
+    assert "realmaps as r" in sh and DS_VERSION not in sh  # no version written in the script

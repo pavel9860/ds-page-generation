@@ -2,8 +2,8 @@ import numpy as np
 
 from conftest import bent_page
 
-from dspages.geometry.surface import frame, step_errors
-from dspages.prep.realmaps import MESH, SHEET, STEP, draw_aug, sample
+from dspages.geometry.surface import frame, step_errors, surface
+from dspages.prep.realmaps import MESH, PITCH, SHEET, STEP, TANGENT, collect, draw_aug, extend, net, prepare, sample
 
 
 def step_error(G):
@@ -37,8 +37,6 @@ def _csv(path, H, W, hole=None):
 
 
 def test_prepare_takes_cut_window_as_whole_sheet(tmp_path):
-    from dspages.prep.realmaps import PITCH, prepare
-
     (tmp_path / "csv").mkdir()
     _csv(tmp_path / "csv" / "a.csv", 144, 100)
     _csv(tmp_path / "csv" / "b.csv", 101, 70, hole=(20, 24, 30, 35))  # a window cut at scale 0.7, with a filled hole
@@ -51,8 +49,6 @@ def test_prepare_takes_cut_window_as_whole_sheet(tmp_path):
 def test_margin_past_noisy_lattice_keeps_equal_steps(tmp_path):
     """The margin put past the lattice (extend) follows the edge's direction over TANGENT steps, and the mesh laid on it keeps
     the sheet's steps (rows, columns and diagonals) past the band of detection noise on the last nodes of a curled page."""
-    from dspages.prep.realmaps import PITCH, prepare
-
     H, W = 144, 100
     rng = np.random.default_rng(0)
     r, c = np.meshgrid(np.arange(H), np.arange(W), indexing="ij")
@@ -71,8 +67,6 @@ def test_margin_past_noisy_lattice_keeps_equal_steps(tmp_path):
 def _cylinder(H=170, W=125, R=60.0, stretch=0.0):
     """a lattice bent round a cylinder of radius R [mm] (developable: lies flat without stretch), rows PITCH apart; stretch:
     the columns past the middle moved on by that share of the width (a band of stretched steps, as a bad 3D solve leaves)."""
-    from dspages.prep.realmaps import PITCH
-
     r, c = np.meshgrid(np.arange(H), np.arange(W), indexing="ij")
     a = ((c - (W - 1) / 2) * PITCH + stretch * W * PITCH * (c > (W - 1) / 2 + 5)) / R
     return np.stack([R * np.sin(a), (r - (H - 1) / 2) * PITCH, R * (1 - np.cos(a))], -1)
@@ -81,8 +75,6 @@ def _cylinder(H=170, W=125, R=60.0, stretch=0.0):
 def test_net_keeps_the_shape_and_the_sheets_lengths():
     """net: on a developable shape every row, column and diagonal step is the sheet's and every node is on the surface; a band
     of stretched steps in the input (a bad 3D solve) is spread out, not passed on; off centre the mesh covers less of it."""
-    from dspages.prep.realmaps import PITCH, net
-
     for stretch in (0.0, 0.01):
         P = _cylinder(stretch=stretch)
         G = net(P, ((P.shape[0] - 1) / 2, (P.shape[1] - 1) / 2), (STEP[0] / PITCH, STEP[1] / PITCH), np.zeros(3))[0]
@@ -98,8 +90,6 @@ def test_net_keeps_the_shape_and_the_sheets_lengths():
 def test_window_at_scale_098_zoomed_to_sheet(tmp_path):
     """build_maps.py's rect() cuts 141 x 98 at scale 0.98: a window zoomed to the whole sheet, so a page curled across keeps its curl
     out to the sheet's edge (the 144 x 100 lattice instead gets straight margins past it)."""
-    from dspages.prep.realmaps import PITCH, prepare
-
     def curled(H, W):
         r, c = np.meshgrid(np.arange(H), np.arange(W), indexing="ij")
         a = (c - W / 2) / W * 1.2
@@ -132,8 +122,6 @@ def test_frame_levels_a_tilted_page_rigidly():
 
 
 def test_surface_upside_down_keeps_the_sheet(tmp_path):
-    from dspages.geometry.surface import surface
-
     G = bent_page()
     np.savez(tmp_path / "m.npz", grid3d=np.moveaxis(G, -1, 0).astype(np.float32), eye=np.array([105.0, 150.0, 400.0]))
     for flip in (False, True):
@@ -150,8 +138,6 @@ def test_collect_takes_every_solved_map(tmp_path):
     """collect: every map the 3D solve gave (a csv), partial ones (many dots missed) too; its missed dots recorded."""
     import csv
     import json
-
-    from dspages.prep.realmaps import collect
 
     sets = []
     miss = dict(a=0, b=100, c=99, d=3, gone=0)
@@ -176,8 +162,6 @@ def test_collect_takes_every_solved_map(tmp_path):
 
 def test_extend_puts_the_margins_straight_on():
     """extend: the nodes outside the filled stretch continue its end steps in straight lines, the stretch kept"""
-    from dspages.prep.realmaps import TANGENT, extend
-
     rng = np.random.default_rng(0)
     B = rng.normal(size=(4, 20, 3))
     inner = B[:, 5:15].copy()
@@ -188,3 +172,22 @@ def test_extend_puts_the_margins_straight_on():
     assert np.allclose(out[:, :5], inner[:, :1] - np.arange(5, 0, -1)[None, :, None] * lo[:, None])
     assert np.allclose(out[:, 15:], inner[:, -1:] + np.arange(1, 6)[None, :, None] * hi[:, None])
     assert np.allclose(np.swapaxes(extend(np.swapaxes(B.copy(), 0, 1), 0, 5, 10), 0, 1), out)
+
+
+def test_check_counts_bad_files_leaks_and_steps(tmp_path):
+    """check -> qc.json: a broken map named, a source in two splits counted, step shares over the good maps"""
+    import json
+
+    from dspages.prep.realmaps import check
+
+    (tmp_path / "maps").mkdir()
+    G = np.moveaxis(bent_page(), -1, 0).astype(np.float32)
+    np.savez(tmp_path / "maps" / "m0_0.npz", grid3d=G)
+    np.savez(tmp_path / "maps" / "m1_0.npz", grid3d=np.full_like(G, np.nan))
+    maps = [dict(id="m0_0", split="train"), dict(id="m1_0", split="val")]
+    srcs = [dict(source=0, group=0, split="train", category=".", stem="a", missing=0.0),
+            dict(source=0, group=1, split="val", category=".", stem="b", missing=0.1)]
+    qc = check(tmp_path, maps, srcs)
+    assert qc == json.loads((tmp_path / "qc.json").read_text())
+    assert qc["bad_files"] == ["m1_0"] and qc["leaks_across_splits"] == {"source": 1, "group": 0}
+    assert qc["sources_over_5pct_missing"] == 1 and qc["maps_with_filled_nodes"] == 0.5

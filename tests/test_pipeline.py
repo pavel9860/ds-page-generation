@@ -77,9 +77,7 @@ def test_flat_is_sheet_slice_with_content_in_photo(full_small, frame):
         assert (flat == page[y0 : y0 + flat.shape[0], x0 : x0 + flat.shape[1]]).all()
         ink = np.array(desc["ink"])
         assert u0 <= ink[0] + 1e-3 and v0 <= ink[1] + 1e-3 and u1 >= ink[2] - 1e-3 and v1 >= ink[3] - 1e-3
-        assert m["view"]["cut"] == (frame != "page")
-        g = o["grid2d"]
-        assert np.isfinite(g).all() and np.abs(g).max() < 1 + 2 / min(o["warped"].shape)
+        assert m["view"]["cut"] == (frame != "page")  # grid2d bounds: test_render
 
 
 def test_paper_effects_independent_of_resolution(full_small):

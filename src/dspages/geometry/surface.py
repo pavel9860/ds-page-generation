@@ -202,11 +202,11 @@ def _crease_heights(rng, g: GeometryCfg, cond, fold_ls, lm_to_p):
     return 1e-3 * h, (np.arange(h.shape[0]) * pitch * 1e-3, np.arange(h.shape[1]) * pitch * 1e-3), lines
 
 
-def _open_book(solve, length, pp, n, halves, y):
+def _open_book(length, pp, n, halves, y):
     """An open book's profile: each half solved from the spine in the middle out (clamped there), the first one mirrored.
     y: the halves' states (None: rest). -> s, x, z, states."""
     (sl, xl, zl, yl), (sr, xr, zr, yr) = (
-        solve(0.5 * length, pp["q"], pp["bending"], (), (), hf["clamp"], n, y0, hf["base"])
+        solve_strip(0.5 * length, pp["q"], pp["bending"], (), (), hf["clamp"], n, y0, hf["base"])
         for hf, y0 in zip(halves, y or (None, None))
     )
     return (
@@ -269,9 +269,7 @@ def make_surface(rng, g: GeometryCfg, paper, cond, camera=None):
     strain is physical (box_strain <= max_strain; cockling can stretch the sheet). No physical cockled draw: the page dry."""
     for c in (cond, dict(cond, water=0.0)) if cond.get("water", 0.0) > 0 else (cond,):
         for _ in range(g.view_tries):
-            state = rng.bit_generator.state
             s = make_page(rng, g, paper, c)
-            s["rng_state"] = state
             if s["box_strain"] <= g.max_strain and (camera is None or seen(s, camera)):
                 return s
         if s["box_strain"] <= g.max_strain:  # no view found, but physical: not drawn dry
@@ -289,21 +287,10 @@ def seen(s, camera):
     return bool((lo <= hi).any())
 
 
-def make_page(rng, g: GeometryCfg, paper, cond, strips=None, sag=None):
+def make_page(rng, g: GeometryCfg, paper, cond):
     """-> dict with the page grid X, Y, Z [mm] (rows down the sheet, columns across; face up, right-handed: Y points
-    up the sheet; levelled by prep.realmaps.frame: Z along the page's mean normal, the lowest point at Z = 0) and what made it: scenes at both ends, paper, conditions, crease lines, max membrane strain of the
-    laid-out box, the solved strips (s, x, z) in solve order and the sag at the shell nodes (None: no sag). strips, sag:
-    those of a page of the same rng state, not solved again."""
-    solved = [] if strips is None else list(strips)
-    replay = strips is not None
-
-    def solve(*a):
-        if replay:
-            return (*solved.pop(0), None)
-        r = solve_strip(*a)
-        solved.append(r[:3])
-        return r
-
+    up the sheet; levelled by prep.realmaps.frame: Z along the page's mean normal, the lowest point at Z = 0) and what made it: scenes at both ends, paper, conditions, crease lines, mean membrane strain of the
+    laid-out box."""
     pp = paper_props(paper, cond["gsm"])
     sw, sh = (s * 1e-3 for s in g.sheet_mm)
     length, width = _swap(sw, sh, cond["along_long"])
@@ -328,9 +315,9 @@ def make_page(rng, g: GeometryCfg, paper, cond, strips=None, sag=None):
         if sc.get("curve") is not None:
             s, x, z = curve_profile(sc["curve"], lp, g.strip_segments)
         elif sc["halves"]:
-            s, x, z, y = _open_book(solve, lp, pp, g.strip_segments // 2, sc["halves"], y)
+            s, x, z, y = _open_book(lp, pp, g.strip_segments // 2, sc["halves"], y)
         else:
-            s, x, z, y = solve(
+            s, x, z, y = solve_strip(
                 lp, pp["q"], pp["bending"], sc["folds"], sc["supports"], sc["clamp"], g.strip_segments, y, sc["base"]
             )
         raw.append((s, x, z))
@@ -357,10 +344,9 @@ def make_page(rng, g: GeometryCfg, paper, cond, strips=None, sag=None):
         a0 = rng.uniform(max(0.0, 0.5 - f), min(0.5, 1 - f)) * wg
         span = (a0, a0 + f * wg)
     if span[1] - span[0] < wg:
-        if not replay:
-            zs = np.array([np.interp(up, s_, z_) for s_, _, z_ in raw])
-            zb = blend(vg[:, None], lambda k: zs[k.ravel()])
-            sag = solve_sag(up, vg, zb, span, pp, g.shell_nodes)
+        zs = np.array([np.interp(up, s_, z_) for s_, _, z_ in raw])
+        zb = blend(vg[:, None], lambda k: zs[k.ravel()])
+        sag = solve_sag(up, vg, zb, span, pp, g.shell_nodes)
         z = z + sag_field(up, vg, g.shell_nodes, sag, pn, qn)
 
     hmap, axes, lines = _crease_heights(rng, g, cond, [f[0] for f in sa["folds"]], lm_to_p)
@@ -385,8 +371,6 @@ def make_page(rng, g: GeometryCfg, paper, cond, strips=None, sag=None):
         paper=pp,
         cond=cond,
         creases=lines,
-        strips=[] if replay else solved,
-        sag=sag,
         box_strain=float(np.mean([np.abs(np.linalg.norm(np.diff(W, axis=k), axis=0) / np.diff(t)[sl] - 1).mean() for k, t, sl in ((2, work["Wu"], np.s_[None, :]), (1, work["Wv"], np.s_[:, None]))])),  # mean |strain|, rows and columns
     )
 

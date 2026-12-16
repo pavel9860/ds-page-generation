@@ -4,8 +4,10 @@ import hashlib
 import json
 import random
 import re
+from collections import Counter
 from pathlib import Path
 
+import numpy as np
 import pymupdf
 from PIL import Image
 
@@ -128,7 +130,6 @@ class Text:
 
 def common_chars(pool, share=0.995):
     """The characters that make up `share` of the pool's text, as a string"""
-    from collections import Counter
 
     c = Counter(ch for k in ("p", "h", "li") for x in pool[k] for ch in x if not ch.isspace())
     out, tot, run = [], sum(c.values()), 0
@@ -232,7 +233,6 @@ def make_synth(job):
         if kind == "handwritten":
             rl = [("h", T.heading())] if rng.random() < 0.5 else []
             rl += [("p", T.para()) for _ in range(30)]
-            import numpy as np
 
             hb = []
             page = D.hand_page(rl, D.writer_of(rng), rng, boxes=hb, rtl=lang in D.RTL)

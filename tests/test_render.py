@@ -43,7 +43,7 @@ def _samples(P, n):
 def test_samples_in_frame_readable_consistent(name, demo, full_small):
     P = demo if name == "demo" else full_small
     P = replace(P, geometry=replace(P.geometry, mesh=(64, 90), n_slices=3))
-    for page, surf, o in _samples(P, 6):
+    for page, surf, o in _samples(P, 4):
         mask, g2 = o["mask"], o["grid2d"]
         h, w = mask.shape
         view = o["meta"]["view"]

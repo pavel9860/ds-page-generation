@@ -57,3 +57,13 @@ def test_items_are_never_enlarged():
             it = pages.pick(rng, items, target, set())
             assert pages.fit(it, target) <= 1.0
             assert pages.line_h(it) >= target or it is max(items, key=pages.line_h)
+
+
+def test_bucket_languages_skip_aliases_and_dv():
+    """buckets.own / languages: no alias of another language (LANGDS.alias); "dv" (Latin PDFs) only when asked"""
+    from dspages.multilang.buckets import languages, own
+    from dspages.multilang.config import LANGDS
+
+    assert own("en kz dv fr") == ["en", "fr"] and own("en kz dv fr", dv=True) == ["en", "dv", "fr"]
+    every, without = languages(dv=True), languages()
+    assert every == sorted(set(every)) and set(every) - set(without) == {"dv"} and not set(every) & set(LANGDS.alias)

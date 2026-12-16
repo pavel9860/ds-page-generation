@@ -170,3 +170,16 @@ NAMES = dict(
     zu="Zulu",
 )
 NAMES["is"] = NAMES.pop("is_")
+
+
+def own(members, dv=False):
+    """The languages of a bucket's members (space-separated) that are no alias of another (LANGDS.alias); "dv" only when dv."""
+    from .config import LANGDS
+
+    return [m for m in members.split() if m not in LANGDS.alias and (dv or m != "dv")]
+
+
+def languages(dv=False):
+    """Every bucket language that is no alias, sorted (own)."""
+    return sorted({m for ms in BUCKETS.values() for m in own(ms, dv)})
+

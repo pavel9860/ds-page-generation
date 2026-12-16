@@ -2,7 +2,7 @@
 fill / pic (scan_pct: the detector on the shards, the only fill / pic source) and the text / handwriting boxes (hw_det + the detection shards). Read-only, against the real data; skipped when it is
 not on this machine. Disk checks use fixed random samples.
 
-  pytest tests/test_data_integrity.py -n 0"""
+  pytest -m slow tests/test_data_integrity.py -n 0"""
 
 import json
 import sqlite3
@@ -22,9 +22,10 @@ INFO = LAYOUTS / "info"
 DB = LAYOUTS / "info" / "manifest.sqlite"
 DIM, SAMPLE = 1536, 500
 
-pytestmark = pytest.mark.skipif(
-    not (DB.exists() and (EMB / "ids.npy").exists()), reason="corpus data not on this machine"
-)
+pytestmark = [
+    pytest.mark.skipif(not (DB.exists() and (EMB / "ids.npy").exists()), reason="corpus data not on this machine"),
+    pytest.mark.slow,  # a check of the corpus data, not of the code: run on its own
+]
 
 
 def keys(doc, page):

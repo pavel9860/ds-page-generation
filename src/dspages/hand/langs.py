@@ -1,5 +1,6 @@
 """Languages and scripts of the text sources: which script a language is written in, and checks that a passage is real text of it."""
 
+import json
 import os
 import unicodedata
 from collections import Counter
@@ -131,7 +132,6 @@ def _paras(lang):
     """Real prose of the language: the paragraphs of its corpus pages as the restyling reader decoded them (DECODED: legacy fonts and drawn text
     read) and its curated paragraphs (langds paras); headings and list items left out."""
     import glob
-    import json
 
     from ..layout.legacy import PARAS
 

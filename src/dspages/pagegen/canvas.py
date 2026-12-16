@@ -228,11 +228,6 @@ class Hand:
             self.ref_row = raw[1]
             self.model = (raw[0].shape[1] / max(1, len(text)) / raw[1], raw[0].shape[0] / raw[1])
 
-    def fit_height(self, height):
-        """Sets the size once, before any line is written"""
-        if self.model:
-            self.row_mm = height / (self.px_mm * self.model[1])
-
     def char_px(self, sample: str):
         """Mean width in px of one character, from a sample line."""
         if self.dry:

@@ -10,6 +10,7 @@ letters of the script (real Unicode) is left alone."""
 import collections
 import contextvars
 import io
+import json
 import math
 import os
 import pickle
@@ -552,7 +553,6 @@ def lexicon(lang):
     """(function of a text -> how much of it reads as the language): the sum of the Zipf frequencies of its words (wordfreq where it has the language),
     else the number of its words in the real paragraphs of the language (multilang/tables/paras); Han / kana / Hangul and the unspaced scripts
     count the adjacent character pairs found in those paragraphs (no word boundaries there)."""
-    import json
 
     pool = []
     f = f"{PARAS}/{lang}.json"
@@ -720,7 +720,6 @@ def family(name):
 def store(script):
     if script not in _store:
         try:
-            import json
 
             _store[script] = json.load(open(STORE_FILE)).get(script, {})
         except (OSError, ValueError):
@@ -749,7 +748,6 @@ def consensus(script, fam, min_votes=3, share=0.6):
 
 def save_store(extra=None):
     """Merge the votes of this process (and `extra` votes of other processes) into the stored file."""
-    import json
 
     cur = {}
     try:
@@ -1343,7 +1341,6 @@ def path_glyphs(page):
 
 @lru_cache(maxsize=1)
 def path_read():
-    import json
 
     return json.load(open(PATH_READ, encoding="utf-8")) if os.path.exists(PATH_READ) else {}
 
@@ -1351,7 +1348,6 @@ def path_read():
 def mark_no_text(pdf):
     """<pdf>.paths.json: the glyph outlines left on each page of a pdf we made by replacing all its text (a translated form: the outlines the source's
     reading has as no text, a picture) read as no text, so path_lines reads the pdf."""
-    import json
 
     import pymupdf
 
@@ -1368,7 +1364,6 @@ def path_lines(page):
     """rawdict-like lines of the text a page draws as paths, as the agents read it (path_read): a read line's characters on its outlines where they match
     one to one, else over its box evenly; a pdf we made reads from its <pdf>.paths.json (mark_no_text). A page with path text nobody read (or that reads
     other lines now) raises: its text is not known."""
-    import json
 
     import pymupdf
 

@@ -9,7 +9,7 @@ from dspages.pagegen.handfonts import can_write
 from dspages.pagegen.source import scripts_of
 
 from ..paths import type_dirs
-from .buckets import BUCKETS
+from .buckets import BUCKETS, languages
 from .config import LANGDS as C
 from .langds import plan
 from .paths import TABLES
@@ -27,10 +27,6 @@ def source_files(layouts):
                 if lang:
                     n[(lang, typ)][0 if f.lower().endswith(".pdf") else 1] += 1
     return n
-
-
-def languages():
-    return sorted({m for ms in BUCKETS.values() for m in ms.split()} - {"dv"} - set(C.alias))
 
 
 def inventory(layouts, out, work):

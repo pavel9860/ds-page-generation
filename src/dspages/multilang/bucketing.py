@@ -4,11 +4,12 @@ import json
 import re
 from pathlib import Path
 
+import numpy as np
 import pymupdf
 
 from . import paths
 from . import translate as T
-from .buckets import BUCKETS
+from .buckets import languages
 from .config import PAGES
 from .paths import LAYOUTS as _L
 
@@ -49,7 +50,6 @@ def table_blocks(name):
     return out
 
 
-ALIAS = {"kz", "tj", "fil", "nb"}
 NAMES = {
     "ku": "Kurdish in Arabic script",
     "ckb": "Central Kurdish (Sorani)",
@@ -74,10 +74,6 @@ NAMES = {
 }
 
 
-def languages():
-    return sorted(l for ls in BUCKETS.values() for l in ls.split() if l not in ALIAS)
-
-
 def prepare(work, only=None):
     """work/src.json (blocks of the source pages with their bbox and size) and work/in_<lang>_<page>.json {lang"""
     work = Path(work)
@@ -91,7 +87,7 @@ def prepare(work, only=None):
             src.append(dict(path=LAYOUTS + f, page=i, blocks=T.paragraphs(doc[i])))
     (work / "src.json").write_text(json.dumps(src))
     count = 0
-    for lang in languages():
+    for lang in languages(dv=True):
         for n, s in enumerate(src):
             if only is not None and (lang, n) not in only:
                 continue
@@ -138,7 +134,6 @@ def embed(work, pagetype_dir=None):
     """work/emb.json {lang: [vector per page]} from the SigLIP 2 embedder of corpus_collecting/pagetype (needs torch)."""
     import sys
 
-    import numpy as np
     from PIL import Image
 
     sys.path.insert(0, str(pagetype_dir or paths.CORPUS))

@@ -4,6 +4,7 @@ import json
 import random
 import re
 import unicodedata
+from collections import Counter
 from functools import cache, lru_cache
 
 from .config import VALUES as V
@@ -90,7 +91,6 @@ def clean_pool(lang, script=None):
     if not texts:
         return ()
     if script is None:
-        from collections import Counter
 
         script = Counter(script_of(t) for t in texts[:200]).most_common(1)[0][0]
     return tuple(t for t in texts if script_of(t) == script and same_language(t, lang))

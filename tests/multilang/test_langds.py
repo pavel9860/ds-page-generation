@@ -228,7 +228,7 @@ def _make(kind, lang, tmp_path, seed=1):
 
     try:
         row = make_synth((kind, lang, seed, str(tmp_path), _pool(lang), "train"))
-    except Exception as e:
+    except FileNotFoundError as e:
         pytest.skip(f"the handwriting font index is not available: {e}")
     assert row, (kind, lang)
     return row, Image.open(tmp_path / row["file"])

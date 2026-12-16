@@ -11,7 +11,7 @@ from pathlib import Path
 
 from dspages.pagegen.handfonts import can_write
 
-from .buckets import BUCKETS, bucket_of
+from .buckets import BUCKETS, bucket_of, own
 from .config import LANGDS as C
 
 
@@ -26,7 +26,7 @@ def plan(real_rows, n_per_class=300):
     """{(lang, type): quota} and the real rows chosen"""
     quota = {}
     for members in BUCKETS.values():
-        langs = [m for m in members.split() if m != "dv" and m not in C.alias]
+        langs = own(members)
         if not langs:
             continue
         per = max(len(C.types) * C.min_per_type, n_per_class // len(langs))
@@ -137,8 +137,7 @@ def report(rows):
     short = sorted(
         (lang, t, per_lang[lang][t])
         for members in BUCKETS.values()
-        for lang in members.split()
-        if lang != "dv" and lang not in C.alias
+        for lang in own(members)
         for t in C.types
         if per_lang[lang][t] < C.min_per_type and (t not in C.hand or writable(lang))
     )
