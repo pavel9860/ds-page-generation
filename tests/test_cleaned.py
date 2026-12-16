@@ -26,7 +26,7 @@ def test_flag_rows_kept_is_clean_deleted_is_warped(C):
     assert [(r[1], r[2], r[3]) for r in rows] == [("clean", "aaa", "0"), ("warped", "bbb", "3")]  # the page is text, as in the table
 
 
-def test_forget_takes_the_rows_of_the_documents_aside_and_leaves_the_trace(C, monkeypatch, tmp_path):
+def test_forget_sets_rows_aside_and_leaves_trace(C, monkeypatch, tmp_path):
     db = sqlite3.connect(":memory:")
     db.execute(f"attach database '{tmp_path / 'aside.sqlite'}' as aside")
     db.execute("create table plan (doc text, lang text)")

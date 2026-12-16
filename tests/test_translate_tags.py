@@ -22,7 +22,7 @@ def test_keyed_lost_tag_is_none():  # seen: the opening tag gone, its </p> left
     assert seed_texts.keyed('<p id="0">a</p>\n</p>\n<p id="2">c</p>', 3) == ["a", None, "c"]
 
 
-def test_keyed_ignores_ids_out_of_range_and_repeats():
+def test_keyed_ignores_out_of_range_and_repeated_ids():
     assert seed_texts.keyed('<p id="0">a</p><p id="0">x</p><p id="7">y</p>', 1) == ["a"]
 
 

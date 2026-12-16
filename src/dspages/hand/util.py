@@ -32,6 +32,9 @@ def trim(text, chars):
     if len(text) <= chars:
         return text
     cut = text[:chars]
+    end = max((m.end() for m in re.finditer(r"[.!?。！？…؟।॥։]['\"”»)]*(?= |$)", cut)), default=0)
+    if end > 0.3 * chars:  # a text that stops ends with a sentence
+        return cut[:end]
     sp = cut.rfind(" ")
     return cut[:sp] if sp > 0.7 * chars else cut
 

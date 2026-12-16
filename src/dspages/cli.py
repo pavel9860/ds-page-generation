@@ -107,6 +107,7 @@ def _layout(i, save):
         _W["fonts"],
         spec["combo"][0] == "open",
         spec.get("font_pt"),
+        _W["manifest"][spec["entry2"]] if "entry2" in spec else None,
     )
     if save:
         page = draw_layout(L["desc"], 0.5, sample_preset(_W["P"], spec))[0]
@@ -118,7 +119,7 @@ def _geometry(i, save):
     """The page surface of sample i: its real 3D map when the spec names one (prep.realmaps output, _W maps), else a generated one."""
     P = sample_preset(_W["P"], _W["plan"][i])
     if "map" in _W["plan"][i]:
-        from .prep.realmaps import surface
+        from .geometry.surface import surface
 
         spec = _W["plan"][i]
         s = surface(_W["maps"] / "maps" / f"{spec['map']}.npz", P.geometry.sheet_mm, *spec.get("variant", (False, False)))

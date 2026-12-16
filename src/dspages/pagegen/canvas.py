@@ -9,7 +9,7 @@ import cv2
 import numpy as np
 from hwsynth.scripts import script as char_script
 
-from .config import INK_DPI, MIN_CONTRAST, PAGE_MM, GenCfg  # noqa: F401
+from .config import INK_DPI, MIN_CONTRAST, PAGE, PAGE_MM, GenCfg  # noqa: F401
 
 
 @dataclass
@@ -57,12 +57,12 @@ def count_words(text):
 
 
 class Canvas:
-    """Paper of A4 proportions with a long side of cfg.long_side px; `put` blends ink in the writer's pen colour."""
+    """Paper of the sheet's proportions (PAGE.ratio) with a long side of cfg.long_side px; `put` blends ink in the writer's pen colour."""
 
     def __init__(self, cfg: GenCfg, rng: random.Random, ruled_mm=None, first_mm=0.0, dry=False):
         self.cfg, self.rng, self.dry = cfg, rng, dry
         self.H = cfg.long_side
-        self.W = int(self.H * PAGE_MM[0] / PAGE_MM[1])
+        self.W = round(self.H * PAGE.ratio)
         self.px_mm = self.H / PAGE_MM[1]
         if dry:
             self.img = None

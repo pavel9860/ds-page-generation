@@ -159,7 +159,7 @@ def fill_window(fid, m, answers, v, path=None):
             values[i] = [t, " ".join(t.split()[: max(1, round(0.6 * len(t.split())))])]
     img, hand_boxes, n, words = forms.fill(form, values, height, cfg, rng)
     gray = cv2.cvtColor(img, cv2.COLOR_RGB2GRAY)
-    k = C.side / max(gray.shape)
+    k = C.side / min(gray.shape)  # the short side is the sheet's width
     gray = cv2.resize(gray, (round(gray.shape[1] * k), round(gray.shape[0] * k)), interpolation=cv2.INTER_AREA)
     scale = lambda bs: [[round(v * k) for v in b[:4]] for b in bs]
     return gray, scale(hand_boxes), scale(lines([tuple(b) + ("",) for b in form.prints])), n, words

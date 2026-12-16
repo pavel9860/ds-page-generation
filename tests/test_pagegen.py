@@ -29,7 +29,7 @@ def lines(pitch, n=20):
     return [(10, 100 + i * pitch, 200, 100 + i * pitch + 0.6 * pitch) for i in range(n)]
 
 
-def test_height_follows_the_pitch_and_the_page_limits():
+def test_height_follows_pitch_within_page_limits():
     H = 1000
     for pitch in (50, 70, 90):
         got = [writing_height(lines(pitch), H, random.Random(s)) for s in range(50)]
@@ -50,3 +50,11 @@ def test_handwritten_page_deterministic():
         pytest.skip("seed rejected")
     assert pages[0].img.ndim == 3 and pages[0].words > 0
     assert (pages[0].img == pages[1].img).all()
+
+
+def test_handfonts_latin_whitelist_matches_exact_stems():
+    from dspages.pagegen import handfonts as hf
+
+    ok = lambda f: hf.Restricted._ok(None, "Latin", f)
+    assert ok("Caveat[wght].ttf") and ok("PlaypenSans[wght].ttf")
+    assert not ok("Kristi-Regular.ttf") and not ok("PlaypenSansDeva[wght].ttf")  # ornate faces and script variants stay out

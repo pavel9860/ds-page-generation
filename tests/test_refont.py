@@ -108,7 +108,7 @@ def columns_with_a_short_first_line(doc, header=False):
 
 
 @pytest.mark.parametrize("seed", [1, 2, 3])
-def test_a_long_paragraph_does_not_hold_back_its_neighbour_column(fonts, seed):
+def test_long_paragraph_does_not_hold_back_neighbour(fonts, seed):
     doc = pymupdf.open()
     columns_with_a_short_first_line(doc)
     lay, img = lay_out(doc, seed, fonts)
@@ -118,7 +118,7 @@ def test_a_long_paragraph_does_not_hold_back_its_neighbour_column(fonts, seed):
         assert longest <= 4 * line, f"column {c0:.0f}-{c1:.0f} has a {longest}px empty stretch (line {line:.0f}px)"
 
 
-def test_running_headers_of_the_next_pages_are_not_set_into_the_text(fonts):
+def test_next_page_headers_not_set_in_text(fonts):
     doc = pymupdf.open()
     for _ in range(3):
         columns_with_a_short_first_line(doc, header=True)
@@ -139,7 +139,7 @@ def test_sheet_keeps_its_margin_and_is_reproducible(fonts, tmp_path):
     assert info["body_px"] >= info["body_src_pt"] * (512 - 2 * 51) / 595  # the source size, scaled with the page
 
 
-def test_tiles_of_one_picture_are_joined_and_scattered_dots_are_not():
+def test_picture_tiles_joined_scattered_dots_not():
     grid = [(x, y, x + 10, y + 10) for x in range(0, 100, 10) for y in range(0, 50, 10)]
     dots = [(x, 0, x + 1, 1) for x in range(0, 100, 5)] + [(x, 99, x + 1, 100) for x in range(0, 100, 5)]
     assert [tuple(r) for r in refont.join_tiles(grid)] == [(0, 0, 100, 50)]
@@ -157,13 +157,13 @@ def justified(doc, wide):
     return doc
 
 
-def test_words_set_far_apart_in_justified_text_stay_one_paragraph():
+def test_justified_far_words_stay_one_paragraph():
     doc = justified(pymupdf.open(), True)
     blocks = refont.page_blocks(refont.Source(doc), 0, True)
     assert len(blocks) == 1 and len(blocks[0]["lines"]) == 7
 
 
-def test_a_list_marker_joins_its_text_and_numbered_items_are_paragraphs():
+def test_list_markers_form_paragraphs():
     doc = pymupdf.open()
     p = doc.new_page(width=595, height=842)
     for k in range(3):
@@ -176,7 +176,7 @@ def test_a_list_marker_joins_its_text_and_numbered_items_are_paragraphs():
     )
 
 
-def test_a_label_with_a_field_on_its_line_is_not_flowing_text():
+def test_label_with_field_is_not_flowing_text():
     doc = pymupdf.open()
     p = doc.new_page(width=595, height=842)
     for k in range(8):
@@ -186,7 +186,7 @@ def test_a_label_with_a_field_on_its_line_is_not_flowing_text():
     assert all(l.get("tabbed") for b in blocks for l in b["lines"])
 
 
-def test_a_line_does_not_join_a_paragraph_over_a_block_between_them():
+def test_line_does_not_join_paragraph_across_block():
     doc = pymupdf.open()
     p = doc.new_page(width=595, height=842)
     line = text(11, 1)
@@ -197,7 +197,7 @@ def test_a_line_does_not_join_a_paragraph_over_a_block_between_them():
     assert sorted(len(b["lines"]) for b in blocks) == [1, 1, 1]
 
 
-def test_a_quarter_turned_page_has_the_turned_shape_and_its_text_fits(fonts):
+def test_quarter_turned_page_shape_and_text_fit(fonts):
     doc = pymupdf.open()
     page(doc, 100, 90)
     src = refont.Source(doc)
@@ -217,7 +217,7 @@ def test_a_quarter_turned_page_has_the_turned_shape_and_its_text_fits(fonts):
             )
 
 
-def test_turned_page_stretches_tables_and_keeps_the_shape_of_pictures(fonts):
+def test_turned_page_stretches_tables_keeps_pictures(fonts):
     doc = pymupdf.open()
     p = doc.new_page(width=595, height=842)
     p.insert_textbox(pymupdf.Rect(50, 60, 545, 200), text(80, 1), fontsize=11, fontname="helv", align=3)
@@ -235,7 +235,7 @@ def test_turned_page_stretches_tables_and_keeps_the_shape_of_pictures(fonts):
     assert horizontal and all(abs(w - 495 * 842 / 595) < 1 for w in horizontal)
 
 
-def test_a_tounicode_map_that_only_spells_out_winansi_is_no_text_map():
+def test_winansi_only_tounicode_is_no_text_map():
     cmap = b"begincmap\n2 beginbfrange\n<20><20><0020>\n<41><43><0041>\nendbfrange\n2 beginbfchar\n<80><20ac>\n<c7><00c7>\nendbfchar\nendcmap"
     assert refont._winansi_only(cmap)
     assert not refont._winansi_only(cmap.replace(b"<c7><00c7>", b"<c7><0995>"))

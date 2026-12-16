@@ -66,7 +66,7 @@ def test_page_on_a_real_map(setup):
     assert abs(float(o["warped"].astype(float).mean()) - float(o["flat"].astype(float).mean())) < 120
 
 
-def test_the_plan_names_the_map_and_cli_uses_it(setup, tmp_path):
+def test_plan_names_map_and_cli_uses_it(setup, tmp_path):
     P, man, specs, maps = setup
     plan_rows = [dict(s, map="m0000_00") if k == 0 else s for k, s in enumerate(specs)]
     (tmp_path / "plan.jsonl").write_text("".join(json.dumps(r) + "\n" for r in plan_rows))
@@ -97,7 +97,7 @@ def test_same_seed_same_page(setup):
             assert np.array_equal(a[k], b[k]), k
 
 
-def test_one_pass_of_several_attributes_is_the_passes_of_each():
+def test_multi_attribute_pass_equals_single_passes():
     nu, nv = 9, 7
     uu, vv = np.meshgrid(np.linspace(0, 1, nu), np.linspace(0, 1, nv))
     rng = np.random.default_rng(0)

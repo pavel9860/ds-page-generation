@@ -59,25 +59,38 @@ def paper_props(p: PaperCfg, gsm):
 
 
 @dataclass(frozen=True)
+class SplineCfg:
+    """A profile by its tangent angle to the table: a smooth spline over the whole length plus turns (smooth steps of the angle)."""
+
+    knots: tuple = (4, 8)  # the spline's knots, drawn in [4, 8)
+    turns: tuple = (1, 9)  # turns on top, drawn in [1, 9)
+    r_mm: tuple = (10.0, 300.0)  # a turn's radius, log-uniform (sharp .. gentle); the smallest also bounds the curvature
+    deg: float = 45.0  # the tangent angle's bound (the page normal to the vertical)
+    strength: tuple = (0.1, 1.0)  # peak angle as a share of deg, log-uniform (relaxed .. strongest)
+
+
+@dataclass(frozen=True)
 class SceneCfg:
-    combos: tuple = (  # (clamp, n_supports, folds, crumple): weight; clamp "book",
-        # "open":
-        ((False, 0, True, False), 0.16),
-        ((False, 1, False, False), 0.09),
-        ((False, 2, False, False), 0.09),
-        ((False, 3, False, False), 0.05),
-        ((False, 1, True, False), 0.09),
-        ((False, 2, True, False), 0.09),
-        ((False, 3, True, False), 0.04),
-        ((True, 0, False, False), 0.09),
-        ((True, 1, False, False), 0.05),
-        ((True, 2, False, False), 0.03),
-        ((True, 0, True, False), 0.06),
-        ((True, 1, True, False), 0.04),
-        ((False, 0, False, True), 0.0463),  # crumple
-        (("book", 0, False, False), 0.3288),  # book page: 24% of all
-        (("open", 0, False, False), 0.1395),
-    )  # open book: 10% of all
+    combos: tuple = (  # (clamp, n_supports, folds, crumple): weight; clamp "book", "open". Equal weights: every shape
+        # the same share (ds 3.2: the 0-support shapes were the crowded 10% of train in the model's embedding)
+        ((False, 0, True, False), 1.0),
+        ((False, 1, False, False), 1.0),
+        ((False, 2, False, False), 1.0),
+        ((False, 3, False, False), 1.0),
+        ((False, 1, True, False), 1.0),
+        ((False, 2, True, False), 1.0),
+        ((False, 3, True, False), 1.0),
+        ((True, 0, False, False), 1.0),
+        ((True, 1, False, False), 1.0),
+        ((True, 2, False, False), 1.0),
+        ((True, 0, True, False), 1.0),
+        ((True, 1, True, False), 1.0),
+        ((False, 0, False, True), 1.0),  # crumple
+        (("book", 0, False, False), 1.0),  # book page
+        (("open", 0, False, False), 1.0),  # open book (restyled pages only; without them its rows take other shapes)
+        (("spline", 0, False, False), 1.0),  # a smooth profile of its own at each end when two (SplineCfg)
+    )
+    spline: SplineCfg = SplineCfg()
     book_deg: tuple = (10.0, 50.0)  # book page: spine edge angle; the rest lies on a plane of
     book_h: tuple = (0.0, 0.040)  # height book_h (<= book_reach of the rise to it) from
     book_plane: tuple = (0.4, 0.8)  # book_plane of the length on
@@ -373,9 +386,9 @@ class LayoutCfg:
         0.12,
         0.20,
     )  # the margin of restyled pages whose frame cuts the page (room around the content)
-    min_fill: float = 0.70  # fraction of the content window's patches with ink
+    min_fill: float = 0.60  # fraction of the content window's patches with ink
     fill_grid: int = 16
-    max_image: float = 0.25  # max share of the window covered by pictures
+    max_image: float = 0.30  # max share of the window covered by pictures
     pictures: PictureCfg = PictureCfg()
     max_zoom: float = 4.0  # PDF re-render limit for a 1:1 window
     manifest_pages: int = 20000  # pages the manifest collects, shared by script_mix

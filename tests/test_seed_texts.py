@@ -23,7 +23,7 @@ def ST():
 # --- texts are never lost -------------------------------------------------------------------------------------------------------------------------
 
 
-def test_load_done_keeps_whole_lines_and_repairs_a_torn_last_line(ST, tmp_path):
+def test_load_done_keeps_whole_lines_repairs_torn_last(ST, tmp_path):
     f = tmp_path / "hw.jsonl"
     a, b = dict(path="p/a.pdf", page=1, lang="en", text="x"), dict(path="p/b.pdf", page=2, lang="ja", text="y")
     f.write_text(json.dumps(a) + "\n" + json.dumps(b) + "\n" + '{"path": "p/c.pdf", "pa')  # a kill in the middle of the third line
@@ -37,7 +37,7 @@ def test_load_done_of_a_missing_file_is_empty(ST, tmp_path):
     assert ST.load_done(tmp_path / "none.jsonl") == {}
 
 
-def test_a_relabelled_page_is_still_done(ST, tmp_path):
+def test_relabelled_page_is_still_done(ST, tmp_path):
     """The key is (path, page), not the language: a page relabelled en -> kn must not be read again at the next start."""
     f = tmp_path / "hw.jsonl"
     f.write_text(json.dumps(dict(path="p/a.pdf", page=5, lang="kn", text="x")) + "\n")
@@ -54,7 +54,7 @@ def test_text_length_follows_the_page_capacity(ST):
 # --- the garbled check ------------------------------------------------------------------------------------------------------------------------------
 
 
-def test_garbled_is_local_and_catches_broken_extractions():
+def test_garbled_is_local_and_catches_broken_extraction():
     from dspages.ingest import lang
 
     assert lang.garbled("some text \udf06 with a lone surrogate " * 5) is True
@@ -74,7 +74,7 @@ def test_usable_script_switch():
     assert plan.usable(kn_as_en, repeats=True, script=False) is True  # the seed flow keeps it (and relabels it)
 
 
-def test_seed_set_is_not_checked_again_at_plan_time(tmp_path, monkeypatch):
+def test_seed_set_not_rechecked_at_plan_time(tmp_path, monkeypatch):
     """load_texts of a seed set (repeats) keeps every passage as read: no second script / Google check (it was an hour of Google calls, then; garbled is local now)."""
     from dspages.hand import plan
 
@@ -84,7 +84,7 @@ def test_seed_set_is_not_checked_again_at_plan_time(tmp_path, monkeypatch):
     assert len(plan.load_texts([str(f)], repeats=True)) == 3
 
 
-def test_filled_form_skips_only_the_unread_outline_error(monkeypatch, tmp_path):
+def test_filled_form_skips_only_unread_outline_error(monkeypatch, tmp_path):
     from dspages.multilang import filledforms as FF
 
     make_pdf(str(tmp_path / "f.pdf"), ["Name: ________  Date: ________ " * 3])
@@ -120,7 +120,7 @@ def make_pdf(path, paras):
     doc.close()
 
 
-def test_passage_starts_on_any_block_not_only_a_capitalised_one(tmp_path):
+def test_passage_starts_on_any_block(tmp_path):
     """A page whose blocks all start in lowercase (or in an uncased script that Python calls lowercase, Georgian) is still a page."""
     from dspages.hand import texts
 
@@ -140,7 +140,7 @@ def test_passage_length_follows_cut(tmp_path):
     assert len(short["text"]) < len(long["text"])
 
 
-def test_unread_outlines_read_as_the_text_layer_only_when_asked(monkeypatch):
+def test_unread_outlines_use_text_layer_on_request(monkeypatch):
     """legacy.path_lines raises for outline text nobody has read; a seed page with a real text layer reads as its layer instead (UNREAD_OK)."""
     import pymupdf
 
@@ -202,7 +202,7 @@ def prepared_forms(work, labels=("Name", "Date of birth", "Name")):
     return item
 
 
-def test_labels_are_translated_once_per_unique_label_in_one_call(ST, tmp_path, monkeypatch):
+def test_labels_translated_once_per_unique_label(ST, tmp_path, monkeypatch):
     calls = []
     monkeypatch.setattr(ST, "tagged_lines", lambda texts, tl, sl="auto": calls.append(list(texts)) or [t.upper() for t in texts])
     work = tmp_path / "forms_work"
@@ -214,7 +214,7 @@ def test_labels_are_translated_once_per_unique_label_in_one_call(ST, tmp_path, m
     assert not list(work.glob("*.tmp"))
 
 
-def test_labels_already_translated_are_not_asked_again(ST, tmp_path, monkeypatch):
+def test_translated_labels_are_not_asked_again(ST, tmp_path, monkeypatch):
     monkeypatch.setattr(ST, "tagged_lines", lambda *a, **k: pytest.fail("asked Google again"))
     work = tmp_path / "forms_work"
     item = prepared_forms(work, ("Name",))
@@ -241,24 +241,24 @@ def run_fill_cpu(tmp_path, monkeypatch, label_en):
     return out
 
 
-def test_fill_cpu_runs_end_to_end_on_translated_labels(tmp_path, monkeypatch):
+def test_fill_cpu_end_to_end_on_translated_labels(tmp_path, monkeypatch):
     out = run_fill_cpu(tmp_path, monkeypatch, label_en=True)
     answers = json.loads((out / "answers.json").read_text())
     assert set(answers["f1"]) <= {"0", "1"} and answers["f1"]  # a value per field it can fill, keyed by box number
 
 
-def test_fill_cpu_refuses_untranslated_labels_instead_of_crawling(tmp_path, monkeypatch):
+def test_fill_cpu_refuses_untranslated_labels(tmp_path, monkeypatch):
     with pytest.raises(SystemExit, match="seed_texts.py labels"):
         run_fill_cpu(tmp_path, monkeypatch, label_en=False)
 
 
-def test_table_of_empty_cells_is_left_out_not_a_crash():
+def test_table_of_empty_cells_is_skipped():
     from dspages.hand import tables
 
     assert tables.table_block([["", " "], [""]], None, 2.0, 100.0, 100.0, None, 0, 0.0) == ([], [], 0.0)
 
 
-def test_a_unit_that_measures_negative_gives_no_strokes_not_a_crash():
+def test_negative_unit_gives_no_strokes():
     """A run of kashida (U+0640) in an Arabic handwriting font measured negative and crashed the whole page (Image.new: width < 0)."""
     from hwsynth import fonts, skeleton
 
@@ -269,7 +269,7 @@ def test_a_unit_that_measures_negative_gives_no_strokes_not_a_crash():
         skeleton.glyph(f, "ـ" * 12)  # must not raise
 
 
-def test_vline_in_place_equals_the_old_transposed_copy():
+def test_vline_in_place_equals_transposed_copy():
     """paper.vline draws on the columns of the sheet itself; it used to copy the whole sheet twice per line (a third of the paper's time). Same pixels."""
     import numpy as np
 
@@ -304,7 +304,7 @@ def scan_pdf(path, picture):
     doc.close()
 
 
-def test_a_scan_with_a_text_layer_is_not_a_digital_page(tmp_path):
+def test_scan_with_text_layer_is_not_digital(tmp_path):
     """b20d9cafdf0d p1: one picture over the whole page with a hidden OCR text layer on it. mostly_picture is the one test (the page backgrounds
     of the language dataset and the listing of scan pages use it)."""
     import pymupdf
@@ -332,7 +332,7 @@ class FakeStrips:
         return type("S", (), {"alpha": np.zeros((10, 8 * len(text)))})()
 
 
-def test_best_fit_writes_the_shorter_option_only_when_the_longer_does_not_fit():
+def test_best_fit_shorter_option_only_if_longer_fails():
     from dspages.pagegen.forms import best_fit
 
     full, short = "a long answer of several words", "a long answer"
@@ -356,7 +356,7 @@ def test_median_below_equals_numpy_median():
         assert np.array_equal(_median_below(row, 175), np.median(row, axis=0) < 175), rows
 
 
-def test_a_language_without_a_line_bank_fills_what_it_can(monkeypatch):
+def test_language_without_line_bank_still_fills(monkeypatch):
     """'mul' (unknown language, 9 forms) has no line bank: script_of crashed the whole fill run after the labels were translated. The fields that
     need a bank stay empty, the others are filled."""
     from dspages.multilang import formfill as FF
@@ -367,7 +367,7 @@ def test_a_language_without_a_line_bank_fills_what_it_can(monkeypatch):
     assert isinstance(answers, dict) and set(answers) <= {"0", "1"}
 
 
-def test_clean_expands_latin_ligatures_and_nothing_else():
+def test_clean_expands_only_latin_ligatures():
     from dspages.hand.util import clean
 
     assert clean("ﬁnd the oﬃce, ﬂow ﬀ ﬆ") == "find the office, flow ff st"
@@ -375,7 +375,7 @@ def test_clean_expands_latin_ligatures_and_nothing_else():
     assert clean("① ½") == "① ½"  # no other compatibility folding
 
 
-def test_form_pages_read_with_the_text_layer_fallback(monkeypatch, tmp_path):
+def test_form_pages_fall_back_to_text_layer(monkeypatch, tmp_path):
     """prep_one and fill_window read a form page whose outlines are unread (a logo) through its text layer: 147 of 331 skipped forms."""
     from dspages.layout import legacy
     from dspages.multilang import filledforms as FF

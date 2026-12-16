@@ -100,11 +100,32 @@ def open_scale(c):
     return c.sheet_mm[1] / 2 / c.sheet_mm[0]
 
 
+def _partner(rng, manifest, e):
+    """The right-hand page of an open book made of raster pages: another page of the same source in the manifest
+    (the nearest page number), else a random raster page."""
+    global _BY_SRC, _RASTER
+    if _BY_SRC is None or _BY_SRC[0] is not manifest:
+        by = {}
+        for k, m in enumerate(manifest):
+            if m["kind"] == "raster":
+                by.setdefault(m["source_path"], []).append(k)
+        _BY_SRC = (manifest, by)
+        _RASTER = np.array([k for v in by.values() for k in v])
+    same = [k for k in _BY_SRC[1].get(manifest[e]["source_path"], ()) if k != e]
+    if same:
+        return min(same, key=lambda k: abs(manifest[k]["page_index"] - manifest[e]["page_index"]))
+    k = int(rng.choice(_RASTER))
+    return k if k != e or len(_RASTER) == 1 else int(_RASTER[(np.flatnonzero(_RASTER == e)[0] + 1) % len(_RASTER)])
+
+
+_BY_SRC, _RASTER = None, None
+
+
 def plan(P: Preset, n, seed, manifest):
     """min(n, pages of the manifest) sample specs with exact factor marginals: every manifest page at most once, no
     script quota or other filter (the manifest is the selection). Open books (a landscape spread, the spine across the
-    width) take restyled pages only: when there are fewer of them than open combos, the rest take the combo of a random closed
-    one. Restyled pages get a
+    width) take any page: a restyled page with its PDF neighbour, a raster page with a partner (entry2, _partner).
+    Restyled pages get a
     body size (font_pt) spread evenly over font_pt, open books over open_font_pt, by the rank of their own (open book
     pages on half the sheet): every page as near its source size as the even spread allows. Book pages bend with the
     spine on the long side (bend direction over the whole range)."""
@@ -113,16 +134,8 @@ def plan(P: Preset, n, seed, manifest):
     n = min(n, len(manifest))
     cols = {k: _exact(rng, v, n) for k, v in factors(P).items()}
     perm = rng.permutation(len(manifest))[:n].astype(int)
-    restyled = np.array([manifest[e]["kind"] == "refont" for e in perm])
     opened = np.array([cb[0] == "open" for cb in cols["combo"]])
-    excess = np.flatnonzero(opened)[restyled.sum() :]
-    for a, b in zip(excess, rng.choice(np.flatnonzero(~opened), len(excess))):
-        cols["combo"][a] = cols["combo"][b]
-    opened = np.array([cb[0] == "open" for cb in cols["combo"]])
-    o = perm[restyled][: opened.sum()]
-    entry = np.empty(n, int)
-    entry[opened] = o
-    entry[~opened] = rng.permutation(perm[~np.isin(perm, o)])
+    entry = perm
     cols["script"] = [script(manifest[e], c.scripts) for e in entry]
     t, F = _bend_cdf(P.geometry)
     font = np.full(n, np.nan)
@@ -143,11 +156,40 @@ def plan(P: Preset, n, seed, manifest):
             s["bend_dir"] = 0.0
             s["gsm"] = float(rng.uniform(*P.paper.open_gsm))
         s["entry"] = int(entry[i])
+        if opened[i] and manifest[entry[i]]["kind"] == "raster":
+            s["entry2"] = _partner(rng, manifest, int(entry[i]))
         if np.isfinite(font[i]):
             s["font_pt"] = float(font[i])
         specs.append(s)
     _water(P.geometry.water, specs, seed)
     return specs
+
+
+def retype(P: Preset, specs, rows, seed):
+    """The shape types of the sample specs at `rows` (generated 3D maps; a spec with a real `map` is left) drawn anew with equal shares: combo (without the
+    open book, which needs partner pages), bend bin (the direction inside its bin), crumple depth, two profiles. Everything else of the spec stays."""
+    rng = np.random.default_rng([seed, 3])
+    f = factors(P)
+    rows = [i for i in rows if "map" not in specs[i]]
+    n = len(rows)
+    eq = lambda k, keep=lambda v: True: _exact(rng, tuple((v, 1.0) for v, _ in f[k] if keep(v)), n)
+    cols = dict(
+        combo=eq("combo", lambda c: c[0] != "open"),
+        bend_bin=eq("bend_bin"),
+        deep=eq("deep"),
+        two=eq("two"),
+        bend_deep=eq("bend_deep"),
+    )
+    for j, i in enumerate(rows):
+        s = specs[i]
+        c = _canonical(dict({k: s[k] for k in ("along_long", "gsm", "shallow")}, **{k: v[j] for k, v in cols.items()}))
+        lo, hi = c.pop("bend_bin")
+        s.update(c, bend_dir=float(rng.uniform(lo, hi)))
+        if s["combo"][0] == "book":
+            s["along_long"] = False
+        if s["combo"][3] or s["shallow"] or s["deep"]:
+            s.pop("water", None)
+    return rows
 
 
 def _water(w, specs, seed):

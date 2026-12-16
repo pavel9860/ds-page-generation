@@ -19,7 +19,7 @@ from ..creases import cockle, deep, shallow
 from ..render.camera import vertex_normals, views
 from .config import ISO_PASSES  # noqa: F401
 from .sag import sag_field, solve_sag
-from .scenes import lerp_scene, sample_ends, scene_label
+from .scenes import curve_profile, lerp_scene, sample_ends, scene_label
 from .strip import solve_strip
 
 
@@ -183,7 +183,6 @@ def damaged(rng, surf, g: GeometryCfg, deep="", water=0.0):
     cond = dict(combo=(None, 0, False, bool(deep)), shallow=False, deep=deep, along_long=False, water=water)
     u, v = (np.linspace(0.0, L * 1e-3, n) for L, n in zip(g.sheet_mm, g.mesh))
     hmap, axes, _ = _crease_heights(rng, g, cond, [], lambda l_, m_: l_)
-    from ..prep.realmaps import even
 
     if hmap is not None:
         hmap = hmap - hmap.mean()  # no offset of the whole sheet along its normal
@@ -262,7 +261,9 @@ def make_page(rng, g: GeometryCfg, paper, cond, strips=None, sag=None):
     raw, y = [], None
     for tk in t:
         sc = lerp_scene(sa, sb, tk)
-        if sc["halves"]:
+        if sc.get("curve") is not None:
+            s, x, z = curve_profile(sc["curve"], lp, g.strip_segments)
+        elif sc["halves"]:
             s, x, z, y = _open_book(solve, lp, pp, g.strip_segments // 2, sc["halves"], y)
         else:
             s, x, z, y = solve(
@@ -302,7 +303,6 @@ def make_page(rng, g: GeometryCfg, paper, cond, strips=None, sag=None):
     z = np.maximum(z, 0.0)
     X, Y = _swap((x - p0) * cb - (qn - g0) * sn, (x - p0) * sn + (qn - g0) * cb, cond["along_long"])
     S = _relief(rng, np.stack([X, sh - Y, z], -1), g, cond, hmap, axes, u, v)
-    from ..prep.realmaps import frame
 
     W = 1e3 * np.moveaxis(frame(S), -1, 0)  # levelled as the real maps: Z along the page's mean normal, lowest point on the table
     work = dict(W=W, Wu=1e3 * u, Wv=1e3 * v)
@@ -325,3 +325,83 @@ def make_page(rng, g: GeometryCfg, paper, cond, strips=None, sag=None):
         sag=sag,
         box_strain=float(max(np.abs(a).max() for a in strains(*W, work["Wu"], work["Wv"]))),
     )
+
+
+# ---- real 3D maps (prep.realmaps output, 256 x 360): read as a surface, levelled, curves re-spaced ----------------------
+def surface(path, sheet_mm, flip=False, half=False, upside=False):
+    """A written map (OUT/maps/<id>.npz) as the generator's surface (geometry.surface.make_surface's keys): X, Y, Z on
+    the page grid, u, v [mm] the sheet's coordinates of its nodes, eye the photo's camera. flip: mirrored, half: turned half a
+    circle (as sample's aug; the grid keeps its equal steps), upside: relief upside down (Z -> Z max - Z; the photo's camera
+    is then under the table: none, the renderer draws one). Exact index and sign operations: the map is in the page frame
+    already, a mirror or a half turn keeps it there."""
+    m = np.load(path)
+    G, eye = m["grid3d"], m["eye"].astype(np.float64)
+    top = G.reshape(3, -1).max(1)  # the frame's far corner: X, Y, Z >= 0, so a mirror is top - value
+    if flip:  # mirrored across: columns reversed, X mirrored
+        G, eye = G[:, :, ::-1], eye * [-1, 1, 1] + [top[0], 0, 0]
+        G = np.stack([top[0] - G[0], G[1], G[2]])
+    if half:  # turned half a circle in the page plane: rows and columns reversed, X and Y mirrored
+        G, eye = G[:, ::-1, ::-1], eye * [-1, -1, 1] + [top[0], top[1], 0]
+        G = np.stack([top[0] - G[0], top[1] - G[1], G[2]])
+    if upside:  # relief upside down; the photo's camera would be under the table
+        G, eye = np.stack([G[0], G[1], top[2] - G[2]]), None
+    X, Y, Z = (np.ascontiguousarray(G[k], np.float32) for k in range(3))
+    u, v = np.linspace(0, sheet_mm[0], X.shape[1]), np.linspace(0, sheet_mm[1], X.shape[0])
+    return dict(X=X, Y=Y, Z=Z, u=u, v=v, W=np.stack([X, Y, Z]), Wu=u, Wv=v, eye=eye)
+
+
+def frame(P, camera=None, eye=None):
+    """P (R, C, 3) in the page frame: Z along the page normal (mean cross of the row and column directions), X along the
+    columns, Y up, rows going down; shifted to X, Y, Z >= 0. With `camera` (a point), the columns are reversed first when the
+    page is seen from behind. `eye` (a point of the same space) is carried along: returned as the second value."""
+
+    def axes(P):  # the summed cross of the row and column steps (inner nodes, central) from one 3 x 3 product: cross is bilinear
+        du, dv = (P[1:-1, 2:] - P[1:-1, :-2]).reshape(-1, 3), (P[2:, 1:-1] - P[:-2, 1:-1]).reshape(-1, 3)
+        M = dv.T @ du
+        n = np.array([M[1, 2] - M[2, 1], M[2, 0] - M[0, 2], M[0, 1] - M[1, 0]])
+        return n / np.linalg.norm(n), du.mean(0)
+
+    n, du = axes(P)
+    if camera is not None and n @ (camera - P.mean((0, 1))) < 0:
+        P = P[:, ::-1]
+        n, du = axes(P)
+    ex = du - (du @ n) * n
+    ex /= np.linalg.norm(ex)
+    B = np.stack([ex, np.cross(n, ex), n])  # rows: the new X, Y, Z axes
+    Qt = B @ P.reshape(-1, 3).T  # (3, nodes): turned; the shift to X, Y, Z >= 0 takes the translation
+    o = Qt.min(1)
+    Qt -= o[:, None]
+    Q = np.moveaxis(Qt.reshape(3, *P.shape[:2]), 0, -1)
+    if eye is not None:
+        return Q, B @ eye - o
+    return Q
+
+
+def _arc(Q):
+    """(n, m) arc length from the first node along each curve of Q (n, m, 3)."""
+    t = np.zeros(Q.shape[:2])
+    np.cumsum(np.linalg.norm(np.diff(Q, axis=1), axis=-1), axis=1, out=t[:, 1:])
+    return t
+
+
+def _walk(Q, t, u):
+    """Points at arc lengths u (n, k) along the curves of Q (n, m, 3) whose nodes are at arc lengths t (n, m): all curves
+    at once, each point on the segment its arc length falls in (one searchsorted over the curves laid end to end); before
+    the first node and past the last, straight on along the end segment."""
+    n, m = t.shape
+    span = max(float(t[:, -1].max() - min(u.min(), 0.0)), 0.0) + float(np.abs(u).max()) + 1.0
+    off = np.arange(n)[:, None] * 2 * span  # curve i laid on [off_i, off_i + its length], far from the next
+    i1 = np.searchsorted((t + off).ravel(), (u + off).ravel(), side="right").reshape(u.shape) - np.arange(n)[:, None] * m
+    i1 = np.clip(i1, 1, m - 1)
+    t0, t1 = np.take_along_axis(t, i1 - 1, 1), np.take_along_axis(t, i1, 1)
+    w = np.divide(u - t0, t1 - t0, out=np.zeros_like(u), where=t1 > t0)[..., None]  # < 0, > 1: past the ends
+    q0, q1 = np.take_along_axis(Q, (i1 - 1)[..., None], 1), np.take_along_axis(Q, i1[..., None], 1)
+    return q0 + w * (q1 - q0)
+
+
+def even(V, d, axis):
+    """V (H, W, 3) with every curve along `axis` moved along itself to steps of d (anchored where the nodes move least;
+    past the curve's ends it goes straight on). The curve keeps its shape: nodes shift along it only."""
+    Q = np.moveaxis(V, axis, 1)
+    s, j = _arc(Q), np.arange(Q.shape[1]) * d
+    return np.moveaxis(_walk(Q, s, j + (s - j).mean(1, keepdims=True)), 1, axis)

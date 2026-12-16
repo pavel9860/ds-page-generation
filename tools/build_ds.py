@@ -4,6 +4,7 @@ shards, one Kaggle dataset per SHARDS_PER_DS shards (~25 GB), each uploaded (in 
   python tools/build_ds.py manifest [--maps DIR]   # WORK/manifest.jsonl, plan.jsonl from the selection (record: each page's
                                           window on its own ink / picture masks, landscape pages turned onto the portrait sheet);
                                           --maps: every page on a real 3D map (prep.realmaps output, maps taken in turn from a seeded shuffle)
+  python tools/build_ds.py retype                  # new equal shape types for the generated-map pages of the val / test shards
   python tools/build_ds.py build [--limit N] [--public] [--no-upload]
 
 WORK = <UVTM>/uv_ds_<N>k_<VERSION> (DS_WORK overrides). Samples are shuffled over the whole plan (seeded), shard k = SHARD samples of that order, dataset i
@@ -35,7 +36,7 @@ from dspages.render.generate import make_sample  # noqa: E402
 PRESET, SEED = "full", 0
 SHARD, SHARDS_PER_DS = 1001, 20  # ~1.7 GB a shard (one file; 1001: 100 shards for 100K pages), 5 datasets of 20 shards, ~34 GB each (Kaggle: at most 50 top-level files)
 HOLDOUT = 2  # the last shards (val / test) also hold `flat`, which the evaluation reads
-N, VERSION, WORKERS = 150_000, "3.3.0", 12  # samples of the dataset (the selection's first N pages the manifest keeps)
+N, VERSION, WORKERS = 150_000, "3.3.0", 6  # samples of the dataset (the selection's first N pages the manifest keeps)
 DS_NAME = f"pavel9860/uv-ds-{N // 1000}k-{VERSION.replace('.', '-')}"
 WORK = Path(os.environ.get("DS_WORK") or Path(UVTM) / f"uv_ds_{N // 1000}k_{VERSION}")
 TABLE = "selection_v33"  # manifest.sqlite table of the layout selection (dspages.ingest.select pick --table)
@@ -91,12 +92,12 @@ def real_maps(specs, maps, damaged, flat):
 def cmd_manifest(a):
     c = sqlite3.connect(f"file:{Paths().layouts}/info/manifest.sqlite?mode=ro", uri=True)
     n_sel = c.execute(f"select count(distinct path || page) from {TABLE}").fetchone()[0]
-    rows = c.execute(SQL).fetchall()[: int(a.n * 1.05)]  # the manifest rejects a few: N kept of them
+    rows = c.execute(SQL).fetchall()[: a.n]  # the selection's first n: farthest-point order, so the n-page selection
     gone = [r for r in rows if not os.path.exists(Paths().layouts + "/" + r[0])]  # moved to archive/rejected_distorted since the selection
     rows = [r for r in rows if r not in gone]
     with ProcessPoolExecutor(WORKERS) as ex:
         recs = list(ex.map(record, rows, chunksize=16))
-    man = [m for m in recs if m["kind"] != "rejected"][: a.n]
+    man = [m for m in recs if m["kind"] != "rejected"]  # only an unreadable file: every check is made at selection
     rej = Counter(m["reason"] for m in recs if m["kind"] == "rejected")
     WORK.mkdir(parents=True, exist_ok=True)
     cli._write_lines(WORK / "manifest.jsonl", man)
@@ -109,14 +110,29 @@ def cmd_manifest(a):
     print(f"selection {n_sel} pages, manifest {len(man)} ({sum(e['rotate90'] > 0 for e in man)} landscape turned; rejected {dict(rej)}; no scan_pct or duplicate: {n_sel - len(recs) - len(gone)}, file gone: {len(gone)}), plan {len(specs)} -> {WORK}", flush=True)
 
 
+def cmd_retype(a):
+    """plan.jsonl: the generated-map pages of the last HOLDOUT shards (val / test) get new equal shape types (conditions.retype)."""
+    from dspages.conditions import retype
+
+    specs = [json.loads(l) for l in open(WORK / "plan.jsonl")]
+    order = np.random.default_rng(SEED).permutation(len(specs))
+    rows = order[(-(-len(order) // SHARD) - HOLDOUT) * SHARD :].tolist()
+    done = retype(get_preset(PRESET), specs, rows, SEED)
+    cli._write_lines(WORK / "plan.jsonl", specs)
+    print(f"{len(done)} of {len(rows)} val / test pages: new shape types (the rest are on real maps)", flush=True)
+
+
 def _init():
     m = WORK / "maps.txt"
     cli._init(PRESET, str(WORK), SEED, str(WORK / "manifest.jsonl"), maps=m.read_text() if m.exists() else None)
 
 
+PNG = [cv2.IMWRITE_PNG_COMPRESSION, 1, cv2.IMWRITE_PNG_STRATEGY, cv2.IMWRITE_PNG_STRATEGY_RLE]  # the noisy photos: faster and 12% smaller than level 3
+
+
 def encode(o):
     g = np.concatenate([o["grid2d"], o["grid3d"]]).astype(np.float32)
-    png = lambda a: cv2.imencode(".png", a, [cv2.IMWRITE_PNG_COMPRESSION, 3])[1].tobytes()
+    png = lambda a: cv2.imencode(".png", a, PNG)[1].tobytes()
     return png(o["warped"]), zlib.compress(np.ascontiguousarray(g.view(np.uint8).reshape(-1, 4).T).tobytes(), 1), png(o["flat"])
 
 
@@ -197,12 +213,12 @@ def cmd_build(a):
 
     def sent(ds, f):
         if f.exception() or f.result() is None:
-            print(f"ds {ds}: {f.exception() or 'already listed'}", flush=True)
+            print(f"ds {ds}: {'UPLOAD FAILED: ' + repr(f.exception()) if f.exception() else 'already listed'}", flush=True)
             futs.append(f)
             return
         print(f"ds {ds}: sent, {int(time.time() - t0)} s", flush=True)
         c = check_pool.submit(wait_listed, k, f.result(), a.public)
-        c.add_done_callback(lambda c: print(f"ds {ds}: {c.exception() or c.result()}", flush=True))
+        c.add_done_callback(lambda c: print(f"ds {ds}: {'UPLOAD FAILED (listing): ' + repr(c.exception()) if c.exception() else c.result()}", flush=True))
         futs.append(c)
 
     with ProcessPoolExecutor(WORKERS, initializer=_init) as pool:
@@ -241,6 +257,7 @@ if __name__ == "__main__":
     m.add_argument("--damaged", type=int, default=30_000, help="pages on damaged real maps (besides every map in every variant)")
     m.add_argument("--flat", type=int, default=1000, help="least crumpled sources that take the damaged pages")
     m.set_defaults(f=cmd_manifest)
+    sub.add_parser("retype").set_defaults(f=cmd_retype)
     b = sub.add_parser("build")
     b.add_argument("--limit", type=int, default=0)
     b.add_argument("--private", dest="public", action="store_false")

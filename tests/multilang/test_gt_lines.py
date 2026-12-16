@@ -29,19 +29,19 @@ def plain_lines(monkeypatch):
     )
 
 
-def test_cutting_loses_no_word_and_makes_short_lines():
+def test_cut_keeps_every_word_in_short_lines():
     for text in (PAR, LONG, LONG + ", " + PAR):
         lines = gt.LB.phrases(text, "en")
         assert " ".join(lines).split() == text.replace(",", "").replace(".", "").split()
         assert all(len(line.split()) <= gt.LB.C.max_words for line in lines)
 
 
-def test_unspaced_text_is_cut_into_graphemes_without_loss():
+def test_cut_unspaced_text_by_grapheme():
     text = "这是一个很长的句子没有任何标点符号所以需要被切开成几个较短的部分" * 2
     assert "".join(gt.LB.phrases(text, "zh")) == text
 
 
-def test_translate_all_keeps_every_paragraph_in_order_and_marks_failures():
+def test_translate_all_keeps_order_and_marks_failures():
     jobs = [("aa", "fr", PAR), ("aa", "fr", PAR + " Another one."), ("bb", "de", PAR)]
     out = gt.translate_all(lambda l, sl, p: p.upper() if sl == "fr" else None, jobs, workers=3)
     assert (
@@ -51,7 +51,7 @@ def test_translate_all_keeps_every_paragraph_in_order_and_marks_failures():
     )
 
 
-def test_a_429_is_waited_out_then_the_text_comes(monkeypatch):
+def test_translate_retries_after_429(monkeypatch):
     answers = iter([429, 429, 200])
 
     class R:
@@ -68,7 +68,7 @@ def test_a_429_is_waited_out_then_the_text_comes(monkeypatch):
     assert gtranslate.google("x", "ur") is None
 
 
-def test_lines_are_unique_and_none_translation_gives_none():
+def test_lines_unique_and_none_for_no_translation():
     raw = [
         {"from": "fr", "src": "a", "tr": PAR},
         {"from": "fr", "src": "b", "tr": PAR},
@@ -78,7 +78,7 @@ def test_lines_are_unique_and_none_translation_gives_none():
     assert len(lines) == len({gt.LB.key(x) for x in lines}) and "Ask the clerk if unsure" in lines
 
 
-def test_plan_uses_every_paragraph_once_and_covers_the_need(monkeypatch):
+def test_plan_uses_each_paragraph_once(monkeypatch):
     src = {"en": [PAR + f" {i}" for i in range(60)], "fr": [PAR + f" f{i}" for i in range(60)]}
     monkeypatch.setattr(gt, "missing", lambda l: 30 if l in ("aa", "bb") else 0)
     plan = gt.plan(["aa", "bb", "cc"], src)
@@ -87,7 +87,7 @@ def test_plan_uses_every_paragraph_once_and_covers_the_need(monkeypatch):
     assert all(sum(len(gt.LB.phrases(p, s)) for s, p in v) >= 30 for v in plan.values())
 
 
-def test_missing_counts_translated_lines_and_translated_paragraphs_are_not_planned_again(monkeypatch, tmp_path):
+def test_missing_skips_translated_lines_and_paragraphs(monkeypatch, tmp_path):
     monkeypatch.setattr(gt.LB, "BANK", tmp_path / "bank")
     monkeypatch.setattr(gt.LB, "TRANSLATED", tmp_path / "tr")
     (tmp_path / "bank").mkdir()
@@ -102,7 +102,7 @@ def test_missing_counts_translated_lines_and_translated_paragraphs_are_not_plann
     assert gt.sources(["aa"]) == {"en": ["p2"]}
 
 
-def test_page_lines_come_back_one_per_line_also_when_google_merges_lines(monkeypatch):
+def test_page_lines_one_per_line_when_google_merges(monkeypatch):
     monkeypatch.setattr(gtranslate.time, "sleep", lambda s: None)
     replies = {"a\nb": "A B", "a": "A", "b": "B"}
     monkeypatch.setattr(gtranslate, "google", lambda text, tl, sl="auto": replies[text])

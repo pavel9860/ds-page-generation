@@ -67,7 +67,7 @@ def test_bamini_reads_by_its_own_table():
 
 
 @corpus
-def test_polytonic_greek_letters_are_not_code_page_bytes():
+def test_polytonic_greek_is_not_code_page_bytes():
     from dspages.hand import rare
 
     bl, _ = rare.page_blocks(Path(f"{_P.ROOT}/Layouts/pdf/text/edadc5e6a4b4_el.pdf"), 1, "el")
@@ -76,7 +76,7 @@ def test_polytonic_greek_letters_are_not_code_page_bytes():
 
 
 @corpus
-def test_reference_font_names_the_conjuncts_of_a_wrong_map():
+def test_reference_font_names_conjuncts_of_wrong_map():
     from dspages.layout import reffonts
 
     if "nikosh" not in reffonts.references():

@@ -55,10 +55,10 @@ def _raster_ink(entry, src, k):
     return (b[2] / mask.shape[1], b[0] / mask.shape[0], (b[3] + 1) / mask.shape[1], (b[1] + 1) / mask.shape[0])
 
 
-def make_layout(rng, entry, P: Preset, fonts, spread=False, font_pt=None):
+def make_layout(rng, entry, P: Preset, fonts, spread=False, font_pt=None, partner=None):
     """-> dict(desc: what draw_layout draws at any scale, meta). Raster pages (window) and restyled PDF pages (body size,
     scale, margin and seed) as the manifest checked them, grid pages. spread: an open book, the restyled page and its
-    neighbour in the PDF side by side in the same fonts; font_pt: a restyled page's body size. desc["ink"]: the ink box
+    neighbour in the PDF side by side in the same fonts, a raster page and partner (a raster entry) side by side; font_pt: a restyled page's body size. desc["ink"]: the ink box
     (x0, y0, x1, y1) as shares of the sheet."""
     c = P.layout
     pw, ph = c.page_px
@@ -79,11 +79,27 @@ def make_layout(rng, entry, P: Preset, fonts, spread=False, font_pt=None):
         desc.update(kind="grid", origin=o, ink=(x0 / sw, y0 / sh, (o[0] + ext[0]) / sw, (o[1] + ext[1]) / sh))
         meta.update(kind="grid", margin=float(x0 / sw), fill=1.0, crossings_mm=crossings(o, c.sheet_mm, c.grid))
     elif entry["kind"] == "raster":
+        pages = [entry, partner] if spread and partner is not None else [entry]
+        inks, images = [], []
+        for e in pages:
+            x, y, w, h = e["window"]
+            k = min(1.0, SCAN_MAX_SIDE / max(w, h)) if is_pdf(e) else 1.0
+            src = raster_page(e, k)
+            inks.append(_raster_ink(e, src, k))
+            images.append(None if is_pdf(e) else src)
+        n = len(pages)
+        ink = [((a + i) / n, b, (c2 + i) / n, d) for i, (a, b, c2, d) in enumerate(inks)]
+        desc.update(
+            kind="raster",
+            ink=(min(v[0] for v in ink), min(v[1] for v in ink), max(v[2] for v in ink), max(v[3] for v in ink)),
+            image=images[0],
+        )
+        if n > 1:
+            desc.update(entries=pages, images=images)
         x, y, w, h = entry["window"]
-        k = min(1.0, SCAN_MAX_SIDE / max(w, h)) if is_pdf(entry) else 1.0
-        src = raster_page(entry, k)
-        desc.update(kind="raster", ink=_raster_ink(entry, src, k), image=None if is_pdf(entry) else src)
         meta.update(window=(x, y, w, h), fill=entry["fill"], image_share=entry["picture_share"], margin=entry["margin"])
+        if n > 1:
+            meta.update(partner=dict(source=partner["source_path"], page_index=partner["page_index"], window=partner["window"]))
     else:
         m = rng.uniform(*c.margin_frac)
         n, seed = entry["page_index"], int(rng.integers(1 << 31))
@@ -127,6 +143,12 @@ def draw_layout(desc, s, P: Preset):
     ppm = desc["ppm"] * s
     if desc["kind"] == "grid":
         gray = grid_page(pw, ph, c.sheet_mm, desc["origin"], c.grid)
+    elif desc["kind"] == "raster" and "entries" in desc:  # open book: the pages side by side, each on half the sheet
+        n = len(desc["entries"])
+        xs = [round(i * pw / n) for i in range(n + 1)]
+        gray = np.hstack(
+            [_raster_sheet(e, xs[i + 1] - xs[i], ph, c, im)[0] for i, (e, im) in enumerate(zip(desc["entries"], desc["images"]))]
+        )
     elif desc["kind"] == "raster":
         gray, _ = _raster_sheet(desc["entry"], pw, ph, c, desc["image"])
     else:

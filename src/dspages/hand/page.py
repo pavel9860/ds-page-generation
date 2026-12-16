@@ -254,7 +254,7 @@ def layout(plan, items, w, pp, xh, st, rng, mult):
                 "v",
             ):  # a cut paragraph ends at its last sentence end, not in mid-sentence
                 ends = [i for i in sorted(keep) if SENT_END.search(lay.words[i].text)]
-                if not ends or ends[-1] < 0.4 * len(keep):
+                if not ends:
                     if words:
                         break  # the page ends after the item before; on an empty page the lines that fit stay
                 else:
@@ -379,6 +379,7 @@ def prepare(plan, w, items):
     """Fonts that cover the page; the text cleaned (strict: nothing dropped); no jumping letters, no absurd widths."""
     for g, v in (
         ("caps", 0.0),
+        ("upper", 0.0),  # no page in capitals only (the block_capitals type): real notes are in mixed case
         ("allo", 0.0),
         ("size_sd", 0.05),
         ("base_sd", 0.05),

@@ -67,12 +67,12 @@ def test_newline_is_not_a_control_character():
         ("这是一个句子，用全角逗号。", "这是一个句子，用全角逗号。"),
     ],
 )
-def test_what_can_be_repaired_is_repaired_not_rejected(broken, fixed):
+def test_repairable_pages_are_repaired(broken, fixed):
     assert repair(broken) == fixed
     assert clean_ok(repair(broken), "ar" if "ه" in broken else "zh" if "这" in broken else "de")
 
 
-def test_arabic_presentation_forms_become_base_letters():
+def test_arabic_presentation_forms_to_base_letters():
     shaped = "ﺍﻟﺴﻼﻡ ﻋﻠﻴﻜﻢ"
     text = repair(shaped)
     assert text == "السلام عليكم"
@@ -122,7 +122,7 @@ def test_every_language_is_in_one_class():
     assert all(bucket_of(lang) for lang in LANGS)
 
 
-def test_plan_gives_every_language_every_printed_type():
+def test_plan_covers_every_language_and_printed_type():
     quota, _ = plan([])
     for lang in LANGS:
         for t in C.types:
@@ -131,7 +131,7 @@ def test_plan_gives_every_language_every_printed_type():
             assert quota[(lang, t)] >= C.min_per_type, (lang, t)
 
 
-def test_plan_has_no_handwriting_where_there_is_no_realistic_font():
+def test_plan_no_handwriting_without_realistic_font():
     quota, _ = plan([])
     for lang in LANGS:
         for t in C.hand:
@@ -257,7 +257,7 @@ def test_page_text_has_no_glyph_the_font_lacks(tmp_path):
     assert row["script"] == "Devanagari"
 
 
-def test_a_page_never_repeats_a_paragraph_while_the_pool_has_more(tmp_path):
+def test_page_has_no_repeated_paragraph(tmp_path):
     from dspages.multilang.synthpages import Text
 
     t = Text(_pool("de"), random.Random(0), "Latin")

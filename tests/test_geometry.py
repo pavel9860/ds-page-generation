@@ -2,8 +2,9 @@ import numpy as np
 import pytest
 from conftest import DATA
 
+from dspages.config import SceneCfg
 from dspages.creases import deep, shallow
-from dspages.geometry.scenes import sample_ends
+from dspages.geometry.scenes import _spline, curve_profile, sample_ends
 from dspages.geometry.strip import solve_strip
 from dspages.geometry.surface import make_surface
 
@@ -92,7 +93,7 @@ def _tilt_deg(X, Y, Z):
     return float(np.degrees(np.arccos(abs(n[2]) / np.linalg.norm(n))))
 
 
-@pytest.mark.parametrize("i", range(13))
+@pytest.mark.parametrize("i", [i for i, (c, _) in enumerate(SceneCfg().combos) if c[0] != "open"])  # the open book has its own strain bound
 def test_surface_isometric_on_table(full_small, i):
     cond = list(_conds(full_small))[i]
     s = make_surface(np.random.default_rng(i), full_small.geometry, full_small.paper, cond)
@@ -131,7 +132,7 @@ def test_crease_heights_bounded(full_small):
         assert 0 < np.ptp(h) <= g.deep.max_depth_mm[level]
 
 
-def test_a_surface_does_not_depend_on_what_ran_before(full_small):
+def test_surface_independent_of_previous_runs(full_small):
     """The parts of a sample draw from their own streams: a layout made first does not change the page surface."""
     from dspages.layout import paper
 
@@ -150,7 +151,7 @@ def test_a_surface_does_not_depend_on_what_ran_before(full_small):
     assert np.array_equal(a, b)
 
 
-def test_creases_stand_out_along_the_normal_of_a_tilted_sheet():
+def test_creases_rise_along_normal_of_tilted_sheet():
     from dspages.geometry.surface import _spaced
 
     x, y = np.linspace(0, 0.2, 200), np.linspace(0, 0.2, 190)
@@ -163,3 +164,34 @@ def test_creases_stand_out_along_the_normal_of_a_tilted_sheet():
         Q = _spaced(_spaced(Q, x, 1), y, 0)
     assert abs(((Q - P) @ np.array([-np.sin(t), 0, np.cos(t)])).max() - 0.002) < 1e-4
     assert np.allclose(np.linalg.norm(np.diff(Q, axis=1), axis=2), np.diff(x)[0], rtol=1e-3)
+
+
+def test_spline_profile_respects_limits():
+    c, rng, L, n = SceneCfg().spline, np.random.default_rng(0), 0.3, 600
+    peaks, radii = [], []
+    for _ in range(300):
+        s, x, z = curve_profile(_spline(rng, c, L), L, n)
+        a = np.arctan2(np.diff(z), np.diff(x))
+        assert np.allclose(np.hypot(np.diff(x), np.diff(z)), L / n) and z.min() == 0.0  # arc length kept, on the table
+        peaks.append(np.degrees(np.abs(a).max()))
+        radii.append(1e3 * L / n / max(np.abs(np.diff(a)).max(), 1e-12))
+    assert max(peaks) <= c.deg + 0.1 and min(radii) >= 0.95 * c.r_mm[0]
+    assert np.percentile(peaks, 10) < 0.2 * c.deg < 0.5 * c.deg < np.percentile(peaks, 90)  # relaxed .. strong
+    assert np.percentile(radii, 10) < 60 and np.percentile(radii, 90) > 150  # sharp .. gentle
+
+
+def test_spline_ends_share_knots(full_small):
+    c, rng = full_small.geometry.scene, np.random.default_rng(1)
+    sa, sb = sample_ends(rng, c, 0.3, 0.2, False, ("spline", 0, False, False))
+    assert sa is sb
+    sa, sb = sample_ends(rng, c, 0.3, 0.2, True, ("spline", 0, False, False))
+    assert np.array_equal(sa["curve"][0], sb["curve"][0]) and not np.allclose(sa["curve"][1], sb["curve"][1])
+
+
+@pytest.mark.parametrize("two,along_long", [(False, False), (True, False), (False, True), (True, True)], ids=["same_horizontal", "two_horizontal", "same_vertical", "two_vertical"])
+def test_spline_surface_strain_and_height(full_small, two, along_long):
+    g = full_small.geometry
+    cond = dict(combo=("spline", 0, False, False), two=two, along_long=along_long, bend_dir=17.0, gsm=80, shallow=False, deep="")
+    s = make_surface(np.random.default_rng(0), g, full_small.paper, cond)
+    assert s["label"] == "spline" and s["box_strain"] <= g.max_strain and s["Z"].min() >= -0.02 and s["Z"].max() > 1.0
+    assert _tilt_deg(s["X"], s["Y"], s["Z"]) < 0.1

@@ -7,8 +7,8 @@ from dataclasses import dataclass
 class PageCfg:
     """The page of the detection set"""
 
-    ratio: float = 768 / 1024
-    long_side: int = 1024
+    ratio: float = 1024 / 1440
+    long_side: int = 1440
     margin: float = 0.05
     tolerance: float = 0.2  # a source page is used only when its ratio is within this share of A4
     min_hw: float = 0.02  # handwriting is at least this share of the page height
@@ -24,7 +24,7 @@ class PageCfg:
 
 @dataclass(frozen=True)
 class GenCfg:
-    long_side: int = 1024
+    long_side: int = 1440
     text_min_font: float = 3
     natural_persons: tuple = (
         "school_cursive",

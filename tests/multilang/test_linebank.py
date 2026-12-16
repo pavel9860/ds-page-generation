@@ -88,7 +88,7 @@ def test_page_note_from_a_full_bank():
     assert a.used and all(not any(c.isdigit() for c in text) for text in a.used)
 
 
-def test_lines_of_marked_scripts_are_cut_at_their_own_marks():
+def test_marked_scripts_cut_at_own_marks():
     samples = {
         "dz": "ལས་འགུལ་འདི་ཨའི་ཌི་ཨི་ནང་ལུ་ནང་འདྲེན་འབད་ནི་ལུ། འདི་ནི་དཔེ་ཅིག་ཨིན། ཁྱོད་ཀྱིས་ཡིག་ཆ་འདི་ལྟ་ནི་ཨིན།",
         "my": "ပရောဂျက်ကို တင်သွင်းရန်၊ အောက်ပါအတိုင်း အဆင့်များကို လုပ်ဆောင်ပါ။ ဤအရာသည် ဥပမာတစ်ခုဖြစ်သည်။",

@@ -18,7 +18,7 @@ def test_type_dirs_only_lists_existing_folders(tmp_path):
     assert type_dirs("maps", tmp_path) == []
 
 
-def test_document_type_is_the_majority_of_its_pages():
+def test_document_type_is_page_majority():
     pytest.importorskip("pymupdf")
     from dspages.ingest.classify import vote
 
@@ -47,3 +47,14 @@ def test_missing_names_the_incomplete_shards(tmp_path, monkeypatch):
     for f in (out / "hw" / "pages_r_00.npz", out / "scan_pct_pages_r_00.npz", out / "embeddings.npy", out / "ids.npy"):
         f.touch()
     assert kaggle.missing("r") == []
+
+
+def test_selection_size_filter_either_side(tmp_path):
+    from PIL import Image
+
+    from dspages.ingest.select import big_enough
+
+    for (w, h), ok in (((569, 800), False), ((1024, 1300), True), ((1300, 1024), True), ((900, 1440), True), ((1440, 900), True), ((1000, 1400), False)):
+        Image.new("L", (w, h)).save(tmp_path / "p.png")
+        assert big_enough(tmp_path / "p.png") == ok, (w, h)
+    assert not big_enough(tmp_path / "none.jpg")

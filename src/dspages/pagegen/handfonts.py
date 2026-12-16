@@ -3,6 +3,22 @@
 from functools import cache
 
 REALISTIC = {
+    # ornate or display-like Latin faces (Kristi, Zeyada, LaBelleAurore, HomemadeApple, Dawning of a New Day, Waiting for the Sunrise, Reenie Beanie,
+    # Slackside One, Cedarville, Kapakana) have giant capitals or wide empty gaps: left out
+    "Latin": (
+        "Caveat",
+        "Kalam-Regular",
+        "Handlee-Regular",
+        "PatrickHand-Regular",
+        "Neucha",
+        "Mansalva-Regular",
+        "PlaypenSans",
+        "ShantellSans",
+        "AnnieUseYourTelescope-Regular",
+        "NothingYouCouldDo",
+        "BadScript-Regular",
+        "MarckScript-Regular",
+    ),
     "Cyrillic": ("BadScript-Regular", "Caveat", "MarckScript-Regular"),
     "Greek": ("LXGWWenKaiTC-Regular", "Mynerve-Regular", "Mansalva-Regular"),
     "Hebrew": ("GveretLevin-Regular", "Solitreo-Regular"),
@@ -61,7 +77,7 @@ def _listed(index, script):
         sorted(
             f
             for f in index.cmap
-            if any(stem(f) == s or stem(f).startswith(s) for s in STEMS[script])
+            if stem(f) in STEMS[script]
             and sum(ord(c) in index.cmap[f] for c in core) >= need
         )
     )
@@ -77,7 +93,7 @@ class Restricted:
         return getattr(self.index, name)
 
     def _ok(self, script, f):
-        return script not in STEMS or any(stem(f) == s or stem(f).startswith(s) for s in STEMS[script])
+        return script not in STEMS or stem(f) in STEMS[script]
 
     def candidates(self, script, cls="any"):
         """The script's listed fonts among every font of the index that covers the script's core letters (a listed font need not be in hwsynth's own

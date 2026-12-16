@@ -41,7 +41,7 @@ def test_window_margins_drawn_on_every_side():
     assert np.ptp(got) > 0.03
 
 
-def test_tall_content_cut_at_the_bottom_with_its_margin():
+def test_tall_content_cut_with_margin():
     """Content taller than the window leaves: cut at the bottom, the sheet blank from `cut` (the bottom margin kept)."""
     for seed in range(10):
         (x, y, w, h), cut, _ = _place((50, 10, 200, 380), 1.0, (0.05, 0.1), 0.0, seed)
@@ -71,7 +71,7 @@ def test_content_mask_finds_text_and_images():
     assert not mask[: int(120 * s)].any()
 
 
-def test_content_mask_drops_edge_streaks_keeps_full_bleed():
+def test_content_mask_drops_edge_streaks_keeps_bleed():
     """A scan's edge shadow and a thin border line along the page edge are not content; a picture to the edge is."""
     page = np.full((800, 600), 255, np.uint8)
     cv2.putText(page, "Text line", (150, 300), cv2.FONT_HERSHEY_SIMPLEX, 1.5, 0, 3)
@@ -140,7 +140,7 @@ def test_ruled_form_is_not_a_picture(full_small):
     )
 
 
-def test_rotate180_turns_the_finished_layout_half_a_circle(full_small, manifest, fonts):
+def test_rotate180_turns_layout_half_circle(full_small, manifest, fonts):
     from dataclasses import replace
 
     entry = manifest[0]
@@ -200,7 +200,7 @@ def test_is_scan():
     assert is_scan(doc.new_page())  # no text
 
 
-def test_landscape_page_turned_onto_the_portrait_sheet():
+def test_landscape_page_turned_onto_portrait_sheet():
     """A landscape page is turned a quarter onto the portrait sheet, once (no turn back); a portrait one stays."""
     from dspages.prep.manifest import _page_record
 

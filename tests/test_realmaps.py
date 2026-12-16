@@ -41,7 +41,7 @@ def _csv(path, H, W, hole=None):
     path.write_text("\n".join(rows))
 
 
-def test_prepare_takes_a_cut_window_as_the_whole_sheet(tmp_path):
+def test_prepare_takes_cut_window_as_whole_sheet(tmp_path):
     from dspages.prep.realmaps import PITCH, prepare
 
     (tmp_path / "csv").mkdir()
@@ -53,7 +53,7 @@ def test_prepare_takes_a_cut_window_as_the_whole_sheet(tmp_path):
     assert r["missing"] == 0.0  # the filled cells with a Z count as nodes
 
 
-def test_margin_past_a_noisy_lattice_edge_keeps_equal_steps(tmp_path):
+def test_margin_past_noisy_lattice_keeps_equal_steps(tmp_path):
     """The margin put past the lattice (extend) follows the edge's direction over TANGENT steps, and the mesh laid on it keeps
     exact steps (p99 within 0.1 %) even with detection noise on the last nodes of a curled page."""
     from dspages.prep.realmaps import PITCH, prepare
@@ -114,7 +114,7 @@ def test_net_lays_equal_steps_on_the_shape():
     assert np.ptp(net(P, ((P.shape[0] - 1) / 2, 20.0), (0.0, 1.0), STEP)[..., 0], axis=1).mean() < SHEET[0]  # off centre: also exact
 
 
-def test_a_window_cut_at_scale_098_is_zoomed_to_the_sheet(tmp_path):
+def test_window_at_scale_098_zoomed_to_sheet(tmp_path):
     """build_maps.py's rect() cuts 141 x 98 at scale 0.98: a window zoomed to the whole sheet, so a page curled across keeps its curl
     out to the sheet's edge (the 144 x 100 lattice instead gets straight margins past it)."""
     from dspages.prep.realmaps import PITCH, prepare

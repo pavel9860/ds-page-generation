@@ -199,7 +199,7 @@ def test_translated_form_outlines_read_as_no_text(tmp_path):
         assert legacy.path_glyphs(d[0]) and legacy.path_lines(d[0]) == []
 
 
-def test_form_page_read_once_for_its_target_languages(tmp_path, monkeypatch):
+def test_form_page_read_once_per_target_language(tmp_path, monkeypatch):
     import pymupdf
     import seed_texts
 

@@ -9,14 +9,16 @@ Feasibility:
   folds     gaps >= fold_min_gap; clamp + sum |theta| <= fold_total_deg (fold_total_deg_supported with
             supports); no fold within fold_min_gap of a support line, also while the line turns
   supports  gaps >= support_min_gap; |dh| <= reach_slope ds from the clamp (z = 0 at s = 0) and between supports
+  spline    a profile of its tangent angle (SplineCfg): |angle| <= deg, radius >= min r_mm; equal ends, or two splines on the same knots
   end b     each support line turns by <= min(skew_deg, atan(skew_rise / (n h (1 + height_jitter)))): the strip
             blend across the page then keeps membrane strain <= 0.1 %
 """
 
 import numpy as np
+from scipy.interpolate import CubicSpline
 from scipy.special import ndtr, ndtri
 
-from ..config import SceneCfg
+from ..config import SceneCfg, SplineCfg
 
 
 def pick(rng, table):
@@ -72,9 +74,42 @@ def _fold_budget(c: SceneCfg, supports, clamp):
     return (c.fold_total_deg_supported if supports else c.fold_total_deg) - (np.degrees(clamp) if clamp else 0.0)
 
 
+def _angle(s, phi):
+    return CubicSpline(s, phi, bc_type="natural")
+
+
+def _spline(rng, c: SplineCfg, length, s=None):
+    """Tangent angle (s, phi) of a profile curved over its whole length: a spline through random angles at a few knots plus
+    turns (a random sign, a radius r in c.r_mm: an angle step over arc length 1.5 r |dphi|, smooth), the peak a drawn
+    strength of c.deg, all scaled to |phi| <= c.deg and curvature <= 1 / min r. s: the knots of the angle curve (equal
+    ends share them; else 81 on the length)."""
+    s = np.linspace(0.0, length, 81) if s is None else s
+    kn = np.linspace(0.0, length, int(rng.integers(*c.knots)))
+    phi = _angle(kn, rng.uniform(-1.0, 1.0, len(kn)))(s)
+    n = int(rng.integers(*c.turns))
+    d = rng.uniform(0.2, 1.0, n) * rng.choice([-1.0, 1.0], n)
+    w = 1.5 * np.exp(rng.uniform(*np.log(np.array(c.r_mm) * 1e-3), n)) * np.abs(d)
+    q = np.clip((s[None] - rng.uniform(0.0, length, n)[:, None] + w[:, None] / 2) / w[:, None], 0.0, 1.0)
+    phi = phi / np.abs(phi).max() + ((3 - 2 * q) * q**2 * d[:, None]).sum(0)
+    phi *= np.radians(c.deg) * np.exp(rng.uniform(*np.log(c.strength))) / np.abs(phi).max()
+    f, t = _angle(s, phi), np.linspace(0.0, length, 400)
+    return s, phi * min(1.0, np.radians(c.deg) / np.abs(f(t)).max(), 1e3 / c.r_mm[0] / np.abs(f(t, 1)).max())
+
+
+def curve_profile(curve, length, n):
+    """The profile (s, x, z) of n steps along a tangent angle curve (s, phi), resting on the table (z >= 0)."""
+    s = np.linspace(0.0, length, n + 1)
+    a = _angle(*curve)(s)
+    m = 0.5 * (a[1:] + a[:-1])
+    x, z = (np.r_[0.0, np.cumsum(f(m)) * length / n] for f in (np.cos, np.sin))
+    return s, x, z - z.min()
+
+
 def sample_scene(rng, c: SceneCfg, length, combo=None):
     """End-a scene. combo = (clamp, n_supports, folds, crumple) or drawn from c.combos."""
     has_clamp, n_sup, has_folds, crumple = combo or pick(rng, c.combos)
+    if has_clamp == "spline":
+        return dict(clamp=None, supports=[], folds=[], crumple=False, base=[], halves=None, curve=_spline(rng, c.spline, length))
     if has_clamp == "open":
         halves = []
         for _ in range(2):
@@ -194,6 +229,8 @@ def _side_b(rng, c: SceneCfg, sa, length, width):
 def sample_ends(rng, c: SceneCfg, length, width, two, combo=None):
     """Scenes at both page ends (equal when not two)."""
     sa = sample_scene(rng, c, length, combo)
+    if sa.get("curve") is not None and two:
+        return sa, dict(sa, curve=_spline(rng, c.spline, length, sa["curve"][0]))
     return _side_b(rng, c, sa, length, width) if two else (sa, sa)
 
 
@@ -210,6 +247,7 @@ def lerp_scene(a, b, t):
         folds=[(s0, lerp(t0, t1), k0) for (s0, t0, k0), (_, t1, _) in zip(a["folds"], b["folds"])],
         crumple=a["crumple"],
         base=planes(a["base"], b["base"]),
+        curve=a.get("curve") and (a["curve"][0], lerp(a["curve"][1], b["curve"][1])),
         halves=a["halves"]
         and [
             dict(clamp=lerp(ha["clamp"], hb["clamp"]), base=planes(ha["base"], hb["base"]))
@@ -227,6 +265,7 @@ def scene_label(sc):
                     "crumple" if sc["crumple"] else "",
                     "book" if sc["base"] else "",
                     "open" if sc["halves"] else "",
+                    "spline" if sc.get("curve") is not None else "",
                     "clamp" if sc["clamp"] is not None and not sc["base"] else "",
                     f"{len(sc['supports'])}sup" if sc["supports"] else "",
                     f"{len(sc['folds'])}fold" if sc["folds"] else "",

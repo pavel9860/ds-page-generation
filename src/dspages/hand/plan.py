@@ -245,8 +245,8 @@ def relayout(items, rng):
         a, b = split(0.5)
         cols = [dict(x=0.0, w=0.47, start=0, items=a), dict(x=0.53, w=0.47, start=0, items=b)]
     elif u < 0.40:
-        a, b = split(0.28)
-        cols = [dict(x=0.0, w=0.30, start=0, items=a), dict(x=0.35, w=0.65, start=0, items=b)]
+        a, b = split(0.4)  # no column narrower than 40 %: a hand writes 2-3 words a line only in a margin note
+        cols = [dict(x=0.0, w=0.40, start=0, items=a), dict(x=0.45, w=0.55, start=0, items=b)]
     elif u < 0.52:
         body[0]["gap"] = 0
         cols = [dict(x=float(rng.uniform(0.08, 0.3)), w=float(rng.uniform(0.5, 0.65)), start=0, items=body)]

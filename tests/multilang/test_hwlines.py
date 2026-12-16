@@ -70,7 +70,7 @@ def test_quota_floor_and_cap():
     assert sum(map(len, chosen.values())) == 12
 
 
-def test_language_with_few_good_pages_goes_down_to_the_floor_only():
+def test_language_with_few_pages_drops_to_floor():
     p = np.array([0.6, 0.3, 0.1, 0.99, 0.99, 0.99, 0.99])
     chosen = hwpick.choose({"aa": [0, 1, 2], "bb": [3, 4, 5, 6]}, p, {"aa": 3, "bb": 3}, 6)
     assert chosen["aa"] == [0] and len(chosen["bb"]) == 4 + 0 or sum(map(len, chosen.values())) <= 6

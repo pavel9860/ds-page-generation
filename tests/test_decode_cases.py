@@ -119,7 +119,7 @@ def test_latin_font_typing_armscii_is_not_decoded():
     assert "²ÜÐ²î²Î²Ü" in t and "ԱՆՀԱՏԱԿԱՆ" not in t
 
 
-def test_text_drawn_as_unread_outlines_stops_the_reader():
+def test_unread_outlines_stop_the_reader():
     with pytest.raises(LookupError):
         read("pdf/magazines/fecdaa77333b_sr.pdf", 0, "sr")
     with pytest.raises(LookupError):
@@ -181,7 +181,7 @@ def test_baamini_is_bamini():
     )
 
 
-def test_close_tables_are_told_apart_by_the_language_model(tmp_path, monkeypatch):
+def test_close_tables_separated_by_language_model(tmp_path, monkeypatch):
     """Two tables a few codes apart both read 1.0 by GlotLID: the character trigram picks the right one (Bamini codes, not Padma's Amudham), with no
     alias to name it."""
     from dspages.layout import legacy

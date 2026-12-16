@@ -32,9 +32,9 @@ from dspages.kaggle_api import USER, api, dataset_dir, kernel_output, kernel_sta
 
 TMP = Path.home() / ".cache" / "grid_process"  # the zips are up to ~20 GB; /tmp is a small tmpfs
 NN = Path("/run/media/p/D/BUISNESS/nn_cross_detection")
-MODEL = Path("/run/media/p/D/ML_DS/UVTM/Runs/phase_20261209_1742/best.pt")
+MODEL = Path("/run/media/p/D/ML_DS/UVTM/Resusts/crossing_detection_models/phase_20261209_1742/best.pt")
 UVTM = Path("/run/media/p/D/ML_DS/UVTM")
-SETS = {"v2": UVTM / "GridPages_v2.0", "v3": UVTM / "GridPages_v3.0"}
+SETS = {v: UVTM / "GridPages" / f"GridPages_{v}.0" for v in ("v2", "v3")}  # v2: the print with the 4.1-line pattern, v3: scans_ricoh's (5.54)
 SAM_K, DET_K, PHOTOS_DS, DET_DS = "grid-sam", "grid-detect", "grid-photos", "grid-detect-photos"
 CODE = "grid-detect-code"
 OWN = {"v3"}  # sets of several prints / setups: each map's own line pattern taken off, not the shared one (alias_correct --own)

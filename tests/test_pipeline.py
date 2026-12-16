@@ -16,7 +16,7 @@ from dspages.render.camera import _frame_region
 from dspages.render.generate import _fit_aspect, make_sample
 
 
-def test_frame_marginals_exact_and_cut_frames_get_room(full_small):
+def test_frame_marginals_and_cut_frame_room(full_small):
     n = 1000
     man = [dict(e, source_path=f"{e['source_path']}.{k}") for k in range(40) for e in fake_manifest()]
     specs = plan(full_small, n, 0, man)
@@ -30,7 +30,7 @@ def test_frame_marginals_exact_and_cut_frames_get_room(full_small):
 
 
 @pytest.mark.parametrize("frame", ["sides", "inside"])
-def test_frame_region_keeps_the_content_and_has_the_sheet_aspect(full_small, frame):
+def test_frame_region_keeps_content_and_sheet_aspect(full_small, frame):
     c = replace(full_small.render.camera, frame=frame)
     rng = np.random.default_rng(0)
     for _ in range(200):
@@ -47,7 +47,7 @@ def test_frame_region_keeps_the_content_and_has_the_sheet_aspect(full_small, fra
             assert (np.abs(region - content)[longer] <= c.crop_margin[1] * size[longer] + 1e-12).all()
 
 
-def test_flat_part_has_the_sheet_aspect_and_keeps_the_content():
+def test_flat_part_keeps_content_and_sheet_aspect():
     rng = np.random.default_rng(1)
     for _ in range(500):
         content = np.sort(rng.uniform(0.1, 0.9, (2, 2)), axis=0).T.ravel()[[0, 2, 1, 3]]
@@ -60,7 +60,7 @@ def test_flat_part_has_the_sheet_aspect_and_keeps_the_content():
 
 
 @pytest.mark.parametrize("frame", ["page", "sides", "inside"])
-def test_flat_is_a_slice_of_the_drawn_sheet_and_the_content_is_in_the_photo(full_small, frame):
+def test_flat_is_sheet_slice_with_content_in_photo(full_small, frame):
     P = replace(full_small, layout=replace(full_small.layout, grid_prob=1.0))
     man = fake_manifest()
     for k, spec in enumerate(plan(P, 4, 3, man)):
@@ -82,7 +82,7 @@ def test_flat_is_a_slice_of_the_drawn_sheet_and_the_content_is_in_the_photo(full
         assert np.isfinite(g).all() and np.abs(g).max() < 1 + 2 / (min(o["warped"].shape) - 1)
 
 
-def test_paper_effects_do_not_depend_on_the_resolution(full_small):
+def test_paper_effects_independent_of_resolution(full_small):
     c = full_small.layout
     ppm = c.page_px[0] / c.sheet_mm[0]
     for seed in range(5):
@@ -97,7 +97,7 @@ def test_paper_effects_do_not_depend_on_the_resolution(full_small):
         assert abs(small.mean() - a.mean()) < 2.0
 
 
-def test_page_points_are_the_grid_nodes_at_the_nodes(full_small):
+def test_page_points_equal_grid_nodes(full_small):
     for k, spec in enumerate(plan(full_small, 6, 2, fake_manifest())):
         s = make_surface(np.random.default_rng(k), full_small.geometry, full_small.paper, geometry_cond(spec))
         X, Y, Z = page_points(s, *np.meshgrid(s["u"], s["v"]))
@@ -105,7 +105,7 @@ def test_page_points_are_the_grid_nodes_at_the_nodes(full_small):
 
 
 @pytest.mark.slow
-def test_a_failing_sample_is_logged_and_the_run_goes_on_and_resumes(tmp_path):
+def test_failing_sample_is_logged_and_run_resumes(tmp_path):
     man = raster_manifest(tmp_path, 4, missing={2})
     out = tmp_path / "run"
     cli.main(["all", "--preset", "demo", "--out", str(out), "--n", "4", "--workers", "1", "--manifest", str(man)])
@@ -121,7 +121,7 @@ def test_a_failing_sample_is_logged_and_the_run_goes_on_and_resumes(tmp_path):
 
 
 @pytest.mark.slow
-def test_a_stopped_run_goes_on_and_a_run_of_another_manifest_or_size_is_refused(tmp_path):
+def test_run_resumes_and_refuses_other_manifest_or_size(tmp_path):
     man = raster_manifest(tmp_path, 4, missing=set())
     out = tmp_path / "run"
     args = ["all", "--preset", "demo", "--out", str(out), "--workers", "1", "--manifest", str(man)]
@@ -141,7 +141,7 @@ def test_a_stopped_run_goes_on_and_a_run_of_another_manifest_or_size_is_refused(
     assert sorted(json.loads(l)["sample"] for l in open(out / "meta.jsonl")) == samples
 
 
-def test_a_manifest_file_that_raises_is_rejected_with_its_error(tmp_path):
+def test_raising_manifest_file_is_rejected(tmp_path):
     from dspages.prep import manifest
 
     p = tmp_path / "broken.pdf"
@@ -150,7 +150,7 @@ def test_a_manifest_file_that_raises_is_rejected_with_its_error(tmp_path):
     assert len(recs) == 1 and recs[0]["kind"] == "rejected"
 
 
-def test_the_manifest_goes_on_from_its_partial_records(tmp_path):
+def test_manifest_resumes_from_partial_records(tmp_path):
     from dspages.prep import manifest
 
     man = raster_manifest(tmp_path, 6, missing=set())

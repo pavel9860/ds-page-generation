@@ -39,6 +39,11 @@ def test_structure_columns_and_full_width_bands():
     assert len(cols) == 2 and cols[0]["x"] == 0 and cols[1]["x"] > 0.4 and all(len(c["items"]) == 2 for c in cols)
 
 
+def test_trim_cuts_at_sentence_end():
+    assert util.trim("One two three. Four five six seven eight.", 30) == "One two three."
+    assert util.trim("One. Four five six seven eight nine", 30).startswith("One. Four")  # an early end is kept whole
+
+
 def test_util_text_helpers():
     assert util.clean("a ......... b\n c") == "a b c"
     assert util.usable("abc 1") and not util.usable("...")
@@ -52,7 +57,7 @@ def test_util_text_helpers():
     assert [i["t"] for i in util.map_text(tree[:2], str.lower)[1]["cols"][0]["items"]] == ["x"]
 
 
-def test_char_scripts_shared_characters_take_the_script_of_their_word():
+def test_char_scripts_shared_chars_take_word_script():
     got = list(util.char_scripts("قال، نعم 。 abc,"))
     assert ("،", "Arabic", True) in got and ("。", "Latin", True) in got and (",", "Latin", True) in got
     assert all(sc == "Arabic" for c, sc, _ in got if c in "قالنعم")
@@ -67,7 +72,7 @@ def test_arabic_and_cjk_punctuation_are_covered(has_fonts):
     assert util.uncovered(w, text) == 0 and util.strip_missing(w, text) == text
 
 
-def test_kanji_of_a_japanese_page_take_its_kana_font(has_fonts):
+def test_japanese_kanji_take_kana_font(has_fonts):
     import hwsynth as H
 
     w = H.sample_writer("print_script", "casual", seed=310)
@@ -76,7 +81,7 @@ def test_kanji_of_a_japanese_page_take_its_kana_font(has_fonts):
     assert m.get("Han") and m["Han"] == m.get("Hiragana")
 
 
-def test_traditional_chinese_takes_a_hand_font_of_any_script(has_fonts):
+def test_traditional_chinese_takes_any_script_hand_font(has_fonts):
     import hwsynth as H
 
     w = H.sample_writer("print_script", "casual", seed=310)
@@ -192,7 +197,7 @@ def test_page_columns_and_notebook_format(has_fonts):
     )  # the columns do not overlap
 
 
-def test_structure_alignment_levels_and_gap_after_columns():
+def test_structure_alignment_levels_and_column_gap():
     items = structure.to_items(
         [
             blk("h", "Title", 200, 0, 400, 30, 16),
@@ -228,7 +233,7 @@ def _pdf_page(lines, size=11, x0=72):
     return pg
 
 
-def test_blocks_of_merges_wrapped_lines_and_keeps_short_lines():
+def test_blocks_merge_wrapped_lines_keep_short_lines():
     from dspages.hand import texts
 
     long = "word " * 16
