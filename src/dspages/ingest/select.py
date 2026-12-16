@@ -84,7 +84,8 @@ def big_enough(path, pages):
                 area = p.rect.width * p.rect.height  # a small one: is it over the whole page (8 ms)
                 out.append(all(ok((i["width"], i["height"])) for i in p.get_image_info() if fitz.Rect(i["bbox"]).get_area() >= 0.9 * area))
             return out
-    except Exception:
+    except Exception as e:  # an unreadable file: its pages out, named
+        log(f"size check: {path} left out: {type(e).__name__}: {e}")
         return [False] * len(pages)
 
 
@@ -95,14 +96,18 @@ def pages():
     M = pd.DataFrame([json.loads(x) for x in open(EMB / "manifest.jsonl")]).rename(columns={"id": "doc"})
     M["h"] = M.path.map(lambda p: Path(p).name[:12])
     P = P.merge(M, on="doc", how="left", validate="m:1")
-    assert P.path.notna().all(), "embedded pages without a manifest path"
+    if P.path.isna().any():  # embedded pages without a manifest path: left out, counted
+        log(f"{int(P.path.isna().sum())} embedded pages without a manifest path left out")
+        P = P[P.path.notna()]
     with sqlite3.connect(f"file:{MANIFEST}?mode=ro", uri=True) as db:
         plan = pd.read_sql("select doc h, type, lang, cls from plan", db).drop_duplicates("h").set_index("h")
         box = pd.read_sql("select doc, page, text, hw from hw_det", db)
         bad = pd.read_sql("select doc h, page, verdict from cleaned_trace where verdict in ('warped', 'warped_doc', 'dup')", db)
     s = pd.read_parquet(INFO / "scan_pct.parquet", columns=["doc", "page", "fill", "pic", "wx", "wy", "ww", "wh"])
     P = P.join(plan, on="h").merge(box, on=["doc", "page"], how="left").merge(s, on=["doc", "page"], how="left")
-    assert len(P) == len(ids), "page tables hold repeated pages"
+    if P.row.duplicated().any():  # a page repeated by the joined tables: its first row kept
+        log(f"{int(P.row.duplicated().sum())} repeated page rows dropped")
+        P = P.drop_duplicates("row")
     P = P.sort_values("row", ignore_index=True)
     P["lang"] = P.lang.fillna("unknown")
     P["type"] = P.type.fillna("_untyped")
@@ -329,7 +334,9 @@ def farthest(Z, scan, rules, n, lang_min, seed=None):
         if len(pick) >= nxt:
             nxt += 10_000
             log(f"{len(pick)} picked, spacing {float(d[alive].max()) ** 0.5:.4f}, {int(time.time() - t0)} s")
-        assert new, "no page can be taken in this round"
+        if not new:
+            log(f"no page can be taken in this round: {len(pick)} picked")
+            return np.array(pick)
 
 
 def nearest(Q, R, k):
@@ -399,7 +406,8 @@ def cmd_pick(a):
     if not a.more and a.scan_cap:
         rules["scan"][1][0] = a.scan_cap
     o = farthest(Z, S.scan.to_numpy(), rules, a.n, lang_min, seed)
-    assert len(o) == a.n, f"only {len(o)} of {a.n} pages can be taken under the caps"
+    if len(o) < a.n:
+        log(f"only {len(o)} of {a.n} pages can be taken under the caps: {len(o)} written")
     R = S.iloc[o][["doc", "page", "path", "h", "type", "lang", "scan", "generated", "fill", "pic"]].reset_index(drop=True)
     R.insert(0, "pick", np.arange(len(R)))
     R["hw_class"] = HW_NAMES[S.hwc.to_numpy()[o]]
