@@ -133,9 +133,8 @@ def _frame_region(rng, content, c: CameraCfg):
     return r, cut
 
 
-def make_camera(rng, P, N, size, c: CameraCfg, content=(0.0, 0.0, 1.0, 1.0), eye=None):
+def make_camera(rng, P, N, size, c: CameraCfg, content=(0.0, 0.0, 1.0, 1.0)):
     """P, N: (nv, nu, 3) page grid points and unit normals; content: the content box (u0, v0, u1, v1) on the page.
-    eye: the camera position in the page frame, given (view and distance of a real photo; roll and fill still drawn).
     -> camera dict (eye, R, f, cx, cy) and view parameters.
     The frame fits the page bbox at the drawn fill (frame "page"), or exactly the page part _frame_region draws along
     the tighter axis; along the other one its free room goes away from the cut side (centred when both are cut).
@@ -147,30 +146,22 @@ def make_camera(rng, P, N, size, c: CameraCfg, content=(0.0, 0.0, 1.0, 1.0), eye
     roll = np.radians(rng.uniform(*c.roll_deg))
     fill = rng.uniform(*c.fill)
     nv, nu = P.shape[:2]
-    if eye is not None:  # the view given: a real photo's camera in the page frame
-        target = 0.5 * sum(bounds(P))
-        eye = np.asarray(eye, float)
-        d = eye - target
-        dist, k = float(np.linalg.norm(d)), 0
-        tilts, azs = np.array([np.arccos(d[2] / dist)]), np.array([np.arctan2(d[1], d[0])])
-        P, N = P.reshape(-1, 3).astype(np.float64), N.reshape(-1, 3).astype(np.float64)
-    else:
-        target, dirs, tilts, azs, lo, hi = views(P, N, c, c.max_offset)
+    target, dirs, tilts, azs, lo, hi = views(P, N, c, c.max_offset)
+    ok = np.flatnonzero(lo <= hi)
+    if not ok.size:
+        target, dirs, tilts, azs, lo, hi = views(P, N, c, c.side_offset)
         ok = np.flatnonzero(lo <= hi)
-        if not ok.size:
-            target, dirs, tilts, azs, lo, hi = views(P, N, c, c.side_offset)
-            ok = np.flatnonzero(lo <= hi)
-        P, N = P.reshape(-1, 3).astype(np.float64), N.reshape(-1, 3).astype(np.float64)
-        if ok.size:
-            k = int(rng.choice(ok))
-            dist = float(np.exp(rng.uniform(np.log(lo[k]), np.log(hi[k]))))
-            full = _nearest(dirs[k : k + 1], target, P, N, np.cos(np.radians(c.incidence_deg)), np.array([np.inf]), False)[
-                0
-            ]
-            dist = max(dist, full) if np.isfinite(full) else dist
-        else:
-            k, dist = 0, float(c.dist_mm[1])
-        eye = target + dist * dirs[k]
+    P, N = P.reshape(-1, 3).astype(np.float64), N.reshape(-1, 3).astype(np.float64)
+    if ok.size:
+        k = int(rng.choice(ok))
+        dist = float(np.exp(rng.uniform(np.log(lo[k]), np.log(hi[k]))))
+        full = _nearest(dirs[k : k + 1], target, P, N, np.cos(np.radians(c.incidence_deg)), np.array([np.inf]), False)[
+            0
+        ]
+        dist = max(dist, full) if np.isfinite(full) else dist
+    else:
+        k, dist = 0, float(c.dist_mm[1])
+    eye = target + dist * dirs[k]
     worst = _worst_cos(eye[None], P, N)[0]
     ray = eye - P
     cos_k = np.einsum("nk,nk->n", ray, N) / np.linalg.norm(ray, axis=1)

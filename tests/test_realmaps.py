@@ -15,9 +15,8 @@ def test_variants_keep_the_sheet():
     rng = np.random.default_rng(0)
     for mode in ("full", "rot", "slide", "zoom"):
         for _ in range(1):
-            g, eye = sample(G, draw_aug(rng, mode, *G.shape[:2]), [105.0, 150.0, 400.0])
+            g = sample(G, draw_aug(rng, mode, *G.shape[:2]))
             g = np.moveaxis(g, 0, -1)
-            assert np.isfinite(eye).all() and eye[2] > g[..., 2].max()  # the camera stays above the page
             assert g.shape == (MESH[1], MESH[0], 3) and np.isfinite(g).all()
             assert step_error(g)[1] < 0.01
             assert abs(g[..., 2].min()) < 1e-3 and g[..., 2].max() > 1.0
@@ -77,7 +76,7 @@ def test_net_keeps_the_shape_and_the_sheets_lengths():
     of stretched steps in the input (a bad 3D solve) is spread out, not passed on; off centre the mesh covers less of it."""
     for stretch in (0.0, 0.01):
         P = _cylinder(stretch=stretch)
-        G = net(P, ((P.shape[0] - 1) / 2, (P.shape[1] - 1) / 2), (STEP[0] / PITCH, STEP[1] / PITCH), np.zeros(3))[0]
+        G = net(P, ((P.shape[0] - 1) / 2, (P.shape[1] - 1) / 2), (STEP[0] / PITCH, STEP[1] / PITCH))
         assert G.shape == (MESH[1], MESH[0], 3) and step_error(G)[0] < (2e-2 if stretch else 2e-4), step_error(G)
         x, z = G[..., 0].ravel(), G[..., 2].ravel()  # levelled (frame): the axis along Y, its centre found (circle fit)
         cx, cz, c = np.linalg.lstsq(np.c_[2 * x, 2 * z, np.ones_like(x)], x**2 + z**2, rcond=None)[0]
@@ -123,15 +122,14 @@ def test_frame_levels_a_tilted_page_rigidly():
 
 def test_surface_upside_down_keeps_the_sheet(tmp_path):
     G = bent_page()
-    np.savez(tmp_path / "m.npz", grid3d=np.moveaxis(G, -1, 0).astype(np.float32), eye=np.array([105.0, 150.0, 400.0]))
+    np.savez(tmp_path / "m.npz", grid3d=np.moveaxis(G, -1, 0).astype(np.float32))
     for flip in (False, True):
         for half in (False, True):
             s = surface(tmp_path / "m.npz", SHEET, flip, half, True)
             g = np.stack([s["X"], s["Y"], s["Z"]], -1).astype(np.float64)
-            assert s["eye"] is None and step_error(g)[1] < 0.01  # the camera of the photo would be under the table
+            assert "eye" not in s and step_error(g)[1] < 0.01  # the shape only
             assert abs(g[..., 2].min()) < 1e-3 and np.ptp(g[..., 2]) > 19  # the arch is a trough: same relief, upside down
             assert g[[0, -1], :, 2][:, [0, -1]].min() > 19 and g[180, 128, 2] < 1  # edges up, middle on the table
-    assert surface(tmp_path / "m.npz", SHEET, True, False, False)["eye"] is not None
 
 
 def test_collect_takes_every_solved_map(tmp_path):

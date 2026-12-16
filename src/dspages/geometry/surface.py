@@ -378,30 +378,29 @@ def make_page(rng, g: GeometryCfg, paper, cond):
 # ---- real 3D maps (prep.realmaps output, 256 x 360): read as a surface, levelled, curves re-spaced ----------------------
 def surface(path, sheet_mm, flip=False, half=False, upside=False):
     """A written map (OUT/maps/<id>.npz) as the generator's surface (geometry.surface.make_surface's keys): X, Y, Z on
-    the page grid, u, v [mm] the sheet's coordinates of its nodes, eye the photo's camera. flip: mirrored, half: turned half a
-    circle (as sample's aug; the grid keeps its steps), upside: relief upside down (Z -> Z max - Z; the photo's camera
-    is then under the table: none, the renderer draws one). Exact index and sign operations: the map is in the page frame
-    already, a mirror or a half turn keeps it there."""
-    m = np.load(path)
-    G, eye = m["grid3d"], m["eye"].astype(np.float64)
+    the page grid, u, v [mm] the sheet's coordinates of its nodes. Only the map's shape: the photo's camera is not used, the
+    renderer draws the view as for a generated page. flip: mirrored, half: turned half a circle (as sample's aug; the grid
+    keeps its steps), upside: relief upside down (Z -> Z max - Z). Exact index and sign operations: the map is in the page
+    frame already, a mirror or a half turn keeps it there."""
+    G = np.load(path)["grid3d"]
     top = G.reshape(3, -1).max(1)  # the frame's far corner: X, Y, Z >= 0, so a mirror is top - value
     if flip:  # mirrored across: columns reversed, X mirrored
-        G, eye = G[:, :, ::-1], eye * [-1, 1, 1] + [top[0], 0, 0]
+        G = G[:, :, ::-1]
         G = np.stack([top[0] - G[0], G[1], G[2]])
     if half:  # turned half a circle in the page plane: rows and columns reversed, X and Y mirrored
-        G, eye = G[:, ::-1, ::-1], eye * [-1, -1, 1] + [top[0], top[1], 0]
+        G = G[:, ::-1, ::-1]
         G = np.stack([top[0] - G[0], top[1] - G[1], G[2]])
-    if upside:  # relief upside down; the photo's camera would be under the table
-        G, eye = np.stack([G[0], G[1], top[2] - G[2]]), None
+    if upside:  # relief upside down
+        G = np.stack([G[0], G[1], top[2] - G[2]])
     X, Y, Z = (np.ascontiguousarray(G[k], np.float32) for k in range(3))
     u, v = np.linspace(0, sheet_mm[0], X.shape[1]), np.linspace(0, sheet_mm[1], X.shape[0])
-    return dict(X=X, Y=Y, Z=Z, u=u, v=v, W=np.stack([X, Y, Z]), Wu=u, Wv=v, eye=eye)
+    return dict(X=X, Y=Y, Z=Z, u=u, v=v, W=np.stack([X, Y, Z]), Wu=u, Wv=v)
 
 
-def frame(P, camera=None, eye=None):
+def frame(P, camera=None):
     """P (R, C, 3) in the page frame: Z along the page normal (mean cross of the row and column directions), X along the
     columns, Y up, rows going down; shifted to X, Y, Z >= 0. With `camera` (a point), the columns are reversed first when the
-    page is seen from behind. `eye` (a point of the same space) is carried along: returned as the second value."""
+    page is seen from behind."""
 
     def axes(P):  # the summed cross of the row and column steps (inner nodes, central) from one 3 x 3 product: cross is bilinear
         du, dv = (P[1:-1, 2:] - P[1:-1, :-2]).reshape(-1, 3), (P[2:, 1:-1] - P[:-2, 1:-1]).reshape(-1, 3)
@@ -419,9 +418,6 @@ def frame(P, camera=None, eye=None):
     Qt = B @ P.reshape(-1, 3).T  # (3, nodes): turned; the shift to X, Y, Z >= 0 takes the translation
     o = Qt.min(1)
     Qt -= o[:, None]
-    Q = np.moveaxis(Qt.reshape(3, *P.shape[:2]), 0, -1)
-    if eye is not None:
-        return Q, B @ eye - o
-    return Q
+    return np.moveaxis(Qt.reshape(3, *P.shape[:2]), 0, -1)
 
 

@@ -12,7 +12,7 @@ pages; the crop gets its own mesh (`net`; the cropped page is the whole sheet: t
 
 python -m dspages.prep.realmaps [--src DIR] [--sets SET ...] [--out DIR] [--total 10000] [--workers 6] [--plain] [--preview]
 
-OUT/maps/m<source>_<variant>.npz  grid3d (3, 360, 256) float32: X, Y, Z [mm]; eye (3): the photo's camera in that frame   (source numbers are shuffled: no category or shot time)
+OUT/maps/m<source>_<variant>.npz  grid3d (3, 360, 256) float32: X, Y, Z [mm]: the map's shape only   (source numbers are shuffled: no category or shot time)
 OUT/maps.jsonl                    id, source, group, split, aug (flip, half, mode, theta, scale, centre)
 OUT/sources.jsonl                 source, group, split, variants, hf_mm (crumple), category, stem, qc
 OUT/qc.json                       checks of the written maps (files, leakage between splits, step uniformity)
@@ -105,19 +105,18 @@ def extend(B, axis, n_lo, n):
     return B if axis == 1 else B.transpose(1, 0, 2)
 
 
-def net(S, q0, dq, eye, e=(0.0, 1.0), shape=MESH[::-1]):
+def net(S, q0, dq, e=(0.0, 1.0), shape=MESH[::-1]):
     """Mesh of `shape` (rows, cols) nodes on surface S (R, C, 3) [mm], given the sheet's steps (fit): node (r, c) starts at S's own
     point at parameter q0 + (c - mid) dq[0] e + (r - mid) dq[1] f (row, col index units; e unit, the mesh rows along it, f across
     it down the rows), so each node keeps its point of the paper; fit then spreads what the measured shape cannot keep of the
-    sheet's lengths over the rows, columns and diagonals together; framed (frame), with the camera `eye` of S's space.
-    -> ((rows, cols, 3), eye)."""
+    sheet's lengths over the rows, columns and diagonals together; framed (frame). -> (rows, cols, 3)."""
     R, W = shape
     e = np.asarray(e, float) / np.linalg.norm(e)
     f = np.array([e[1], -e[0]]) if e[1] >= 0 else np.array([-e[1], e[0]])
     f = f if f[0] >= 0 else -f
     Q = np.asarray(q0, float) + ((np.arange(W) - (W - 1) / 2) * dq[0])[None, :, None] * e + ((np.arange(R) - (R - 1) / 2) * dq[1])[:, None, None] * f
     X = np.stack([ndimage.map_coordinates(S[..., k], Q.transpose(2, 0, 1), order=3, mode="nearest") for k in range(3)], -1)
-    return frame(fit(X, STEP, *FIT), eye=eye)
+    return frame(fit(X, STEP, *FIT))
 
 
 def prepare(args):
@@ -128,16 +127,16 @@ def prepare(args):
         P, ok = np.rot90(P), np.rot90(ok)
     H, W = ok.shape
     V = fill(np.where(ok[..., None], P, 0.0) * PITCH, ok)  # mm: the map's unit is the printed pitch
-    V, eye = frame(V, np.zeros(3), eye=np.zeros(3))  # the camera of the photo, in the page frame
+    V = frame(V, np.zeros(3))  # the face the photo saw (its camera at the origin) up
     B = np.zeros((H + 2 * PAD, W + 2 * PAD, 3))  # the lattice, straight on past it (the sheet reaches past the printed grid)
     B[PAD : PAD + H, PAD : PAD + W] = V
     extend(B[PAD : PAD + H], 1, PAD, W)
     extend(B, 0, PAD, H)
     # a window cut at a missing corner or edge (build_maps.py): the part of the page the photo holds is the whole sheet, zoomed
     k = 1.0 if (H, W) == LATTICE else 1.02 * max(SHEET[0] / ((W - 1) * pitch_c), SHEET[1] / ((H - 1) * PITCH))  # the sheet 2 % inside it
-    G, eye = net(B * k, (PAD + (H - 1) / 2, PAD + (W - 1) / 2), (STEP[0] / (pitch_c * k), STEP[1] / (PITCH * k)), eye * k)  # the lattice's own points
+    G = net(B * k, (PAD + (H - 1) / 2, PAD + (W - 1) / 2), (STEP[0] / (pitch_c * k), STEP[1] / (PITCH * k)))  # the lattice's own points
     return dict(
-        category=cat, stem=stem, missing=float(1 - ok.mean()), step_err=step_errors(G, STEP), relief_mm=float(G[..., 2].max()), eye=eye.tolist()
+        category=cat, stem=stem, missing=float(1 - ok.mean()), step_err=step_errors(G, STEP), relief_mm=float(G[..., 2].max())
     ), G.astype(np.float32)
 
 
@@ -154,26 +153,24 @@ def based(args):
     return json.loads(j.read_text()), str(f)
 
 
-def sample(G, aug, eye):
+def sample(G, aug):
     """(3, 360, 256) float32 page grid of base grid G (360, 256, 3) [mm] under `aug`: flip, half (turn), theta [deg], scale
     (side of the crop / side of the page), centre (offsets as a share of the page, within the slack). The crop is the whole
-    sheet again: the surface is scaled up with it and given the sheet's lengths (net). `eye`: the photo's camera in the base grid's frame,
-    -> the grid and the camera in the frame of the variant."""
+    sheet again: the surface is scaled up with it and given the sheet's lengths (net)."""
     if not (aug["flip"] or aug["half"] or aug["theta"] or aug["scale"] < 1.0):  # the page itself: the base grid (prepare: uniform, framed)
-        return np.moveaxis(G, -1, 0).astype(np.float32), np.asarray(eye, np.float32)
+        return np.moveaxis(G, -1, 0).astype(np.float32)
     G = G.astype(np.float64)
-    eye = np.asarray(eye, float)
     if aug["flip"]:
-        G, eye = (G * np.array([-1.0, 1.0, 1.0]))[:, ::-1], eye * np.array([-1.0, 1.0, 1.0])
+        G = (G * np.array([-1.0, 1.0, 1.0]))[:, ::-1]
     if aug["half"]:
         G = G[::-1, ::-1]
-    G, eye = frame(G, eye=eye)
+    G = frame(G)
     R, C = G.shape[:2]
     t, s = np.radians(aug["theta"]), aug["scale"]
     if s < 1.0 or t:  # the crop, scaled up to the sheet, gets its own mesh on the shape
         q0 = ((R - 1) / 2 + aug["centre"][1] * (R - 1), (C - 1) / 2 + aug["centre"][0] * (C - 1))
-        G, eye = net(G / s, q0, (s, s), eye / s, (np.sin(t), np.cos(t)))
-    return np.moveaxis(G, -1, 0).astype(np.float32), eye
+        G = net(G / s, q0, (s, s), (np.sin(t), np.cos(t)))
+    return np.moveaxis(G, -1, 0).astype(np.float32)
 
 
 def max_scale(R, C, t):
@@ -246,9 +243,8 @@ def groups(grids, mm=DUP_MM):
 
 
 def write(args):
-    out, sid, k, aug, G, eye = args
-    grid, eye = sample(np.load(G), aug, eye)
-    np.savez(out / "maps" / f"m{sid:04d}_{k:02d}.npz", grid3d=grid, eye=eye)
+    out, sid, k, aug, G = args
+    np.savez(out / "maps" / f"m{sid:04d}_{k:02d}.npz", grid3d=sample(np.load(G), aug))
 
 
 def split_groups(grp, rng):
@@ -391,7 +387,7 @@ def main():
             else variants(rng, r["category"], int(n), *np.load(G, mmap_mode="r").shape[:2])
         )
         for k, aug in enumerate(augs):
-            jobs.append((out, sid, k, aug, G, r["eye"]))
+            jobs.append((out, sid, k, aug, G))
             maps.append(dict(id=f"m{sid:04d}_{k:02d}", source=sid, group=int(g), split=sp, aug=aug))
     with ProcessPoolExecutor(a.workers) as ex:
         list(ex.map(write, jobs, chunksize=16))

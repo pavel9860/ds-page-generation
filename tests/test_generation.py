@@ -30,8 +30,7 @@ def setup(tmp_path_factory):
     P = get_preset("full")
     man = load_manifest(str(raster_manifest(d, 4)))
     (d / "maps" / "maps").mkdir(parents=True)
-    grid, eye = realmaps.sample(bent_page(), FULL["aug"], [105.0, 150.0, 450.0])
-    np.savez(d / "maps" / "maps" / "m0000_00.npz", grid3d=grid, eye=eye)
+    np.savez(d / "maps" / "maps" / "m0000_00.npz", grid3d=realmaps.sample(bent_page(), FULL["aug"]))
     (d / "maps" / "maps.jsonl").write_text(json.dumps(dict(id="m0000_00", split="train", **FULL)) + "\n")
     specs = [s for s in plan(P, 4, 0, man) if s["combo"][0] != "open"]
     return P, man, specs, d / "maps"
@@ -73,8 +72,8 @@ def test_plan_names_map_and_cli_uses_it(setup, tmp_path):
     src = Path(man[0]["source_path"]).parent / "manifest_pages.jsonl"
     cli._init("full", str(tmp_path), 0, str(src), maps=str(maps))
     real, synth = cli._geometry(0, False), cli._geometry(1, False)
-    assert np.array_equal(real["X"], np.load(maps / "maps" / "m0000_00.npz")["grid3d"][0]) and "eye" in real
-    assert "eye" not in synth and synth["X"].shape == tuple(P.geometry.mesh[::-1])
+    assert np.array_equal(real["X"], np.load(maps / "maps" / "m0000_00.npz")["grid3d"][0]) and "eye" not in real  # the map's shape only
+    assert synth["X"].shape == tuple(P.geometry.mesh[::-1])
 
 
 def test_page_on_an_upside_down_damaged_real_map(setup, tmp_path):
@@ -84,7 +83,7 @@ def test_page_on_an_upside_down_damaged_real_map(setup, tmp_path):
     (tmp_path / "plan.jsonl").write_text(json.dumps(rows[0]) + "\n")
     cli._init("full", str(tmp_path), 0, str(Path(man[0]["source_path"]).parent / "manifest_pages.jsonl"), maps=str(maps))
     surf = cli._geometry(0, False)
-    assert "eye" in surf and surf["eye"] is None and np.isfinite(surf["Z"]).all() and surf["Z"].max() > 1.0
+    assert "eye" not in surf and np.isfinite(surf["Z"]).all() and surf["Z"].max() > 1.0
     o = _page_on(P, man, specs[0], surf)
     assert np.isfinite(o["grid3d"]).all() and o["mask"].mean() > 0.2
 
