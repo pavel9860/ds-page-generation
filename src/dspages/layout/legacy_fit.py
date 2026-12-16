@@ -264,16 +264,6 @@ def is_native(lines, lm, margin=1.5):
     return len(lines) >= 5 and bool(lm.real) and sum(lm.mean(c) for c in lines) / len(lines) >= lm.real - margin
 
 
-def reads_as_language(tab, lines, script, lm):
-    """(decoded, typed, real): mean log P per character under the language model of the lines decoded with the table, of the lines as typed, and of real text of the language.
-    A table recognizes its font when `decoded` is far above `typed` and near `real`."""
-    lines = [c for c in lines if len(c.strip()) >= 8][:60]
-    if len(lines) < 5 or not lm.real:
-        return None
-    mean = lambda f: sum(lm.mean(f(c)) for c in lines) / len(lines)
-    return mean(lambda c: pieces(tab, c, script)), mean(lambda c: c), lm.real
-
-
 # ------------------------------------------------------------------------------------------------------------------------------------------------- language model
 class CharLM:
     """Character trigram, interpolated (Witten-Bell), trained on the real paragraphs of the language (legacy.PARAS)."""

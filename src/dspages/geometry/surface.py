@@ -46,20 +46,30 @@ def _resample(Q, t):
     return out
 
 
+@njit(cache=True)
+def _lerp2_k(a0, da, na, b0, db, nb, V, P, out):
+    for p in range(P.shape[0]):
+        q = (P[p, 0] - a0) / da
+        i = min(max(np.int64(np.floor(q)), 0), na - 2)
+        s = q - i
+        r = (P[p, 1] - b0) / db
+        j = min(max(np.int64(np.floor(r)), 0), nb - 2)
+        t = r - j
+        for c in range(V.shape[2]):
+            out[p, c] = (1 - s) * ((1 - t) * V[i, j, c] + t * V[i, j + 1, c]) + s * (
+                (1 - t) * V[i + 1, j, c] + t * V[i + 1, j + 1, c]
+            )
+
+
 def _lerp2(axes, values, pts):
-    """RegularGridInterpolator's linear interpolation (extrapolating) on evenly spaced axes."""
-    idx, frac = [], []
-    for k, a in enumerate(axes):
-        q = (pts[..., k] - a[0]) / (a[1] - a[0])
-        i = np.clip(np.floor(q).astype(np.int64), 0, len(a) - 2)
-        idx.append(i)
-        frac.append(q - i)
-    (i, j), (s, t) = idx, frac
-    if values.ndim > 2:
-        s, t = s[..., None], t[..., None]
-    return (1 - s) * ((1 - t) * values[i, j] + t * values[i, j + 1]) + s * (
-        (1 - t) * values[i + 1, j] + t * values[i + 1, j + 1]
-    )
+    """RegularGridInterpolator's linear interpolation (extrapolating) on evenly spaced axes (one compiled pass, no
+    fastmath: numpy's operations in numpy's order)."""
+    (a, b), V = axes, np.asarray(values, np.float64)
+    V3 = V if V.ndim > 2 else V[..., None]
+    P = np.ascontiguousarray(pts, np.float64).reshape(-1, 2)
+    out = np.empty((len(P), V3.shape[2]))
+    _lerp2_k(float(a[0]), float(a[1] - a[0]), len(a), float(b[0]), float(b[1] - b[0]), len(b), np.ascontiguousarray(V3), P, out)
+    return out.reshape(pts.shape[:-1] + V.shape[2:])
 
 
 def _spaced(P, t, axis):
@@ -216,13 +226,6 @@ def seen(s, camera):
         np.stack([X, Y, Z], -1), vertex_normals(X, Y, Z), replace(camera, view_step=1), camera.side_offset, True
     )
     return bool((lo <= hi).any())
-
-
-def replay_surface(state, g: GeometryCfg, paper, cond, strips, sag):
-    """The make_surface page drawn from rng state `state` (its rng_state), its strips and sag given."""
-    rng = np.random.default_rng()
-    rng.bit_generator.state = state
-    return make_page(rng, g, paper, cond, strips, sag)
 
 
 def make_page(rng, g: GeometryCfg, paper, cond, strips=None, sag=None):

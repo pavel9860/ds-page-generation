@@ -195,3 +195,24 @@ def test_spline_surface_strain_and_height(full_small, two, along_long):
     s = make_surface(np.random.default_rng(0), g, full_small.paper, cond)
     assert s["label"] == "spline" and s["box_strain"] <= g.max_strain and s["Z"].min() >= -0.02 and s["Z"].max() > 1.0
     assert _tilt_deg(s["X"], s["Y"], s["Z"]) < 0.1
+
+
+def test_lerp2_is_the_numpy_formula_bit_for_bit():
+    """geometry.surface._lerp2 (compiled) = the numpy expression it replaced, extrapolating past the axes."""
+    from dspages.geometry.surface import _lerp2
+
+    rng = np.random.default_rng(0)
+    a, b = np.linspace(0.0, 2.0, 11), np.linspace(-1.0, 3.0, 17)
+    V = rng.normal(size=(11, 17, 3))
+    pts = np.stack([rng.uniform(-0.5, 2.5, (40, 9)), rng.uniform(-1.5, 3.5, (40, 9))], -1)
+    idx, frac = [], []
+    for k, ax in enumerate((a, b)):
+        q = (pts[..., k] - ax[0]) / (ax[1] - ax[0])
+        i = np.clip(np.floor(q).astype(np.int64), 0, len(ax) - 2)
+        idx.append(i)
+        frac.append(q - i)
+    (i, j), (s, t) = idx, frac
+    s, t = s[..., None], t[..., None]
+    ref = (1 - s) * ((1 - t) * V[i, j] + t * V[i, j + 1]) + s * ((1 - t) * V[i + 1, j] + t * V[i + 1, j + 1])
+    assert np.array_equal(_lerp2((a, b), V, pts), ref)
+    assert np.array_equal(_lerp2((a, b), V[..., 0], pts), ref[..., 0])

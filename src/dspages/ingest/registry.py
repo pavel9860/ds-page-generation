@@ -12,6 +12,7 @@ from pathlib import Path
 import numpy as np
 import pymupdf
 
+from ..acquire.fetch import corpus_hashes
 from . import embstore
 from .paths import ACQ, ACQ_DB, DB, EMB, LAYOUTS, LENS, MANIFEST_DB, WORK
 
@@ -36,13 +37,6 @@ def sha12(path):
         for b in iter(lambda: f.read(1 << 20), b""):
             h.update(b)
     return h.hexdigest()[:12]
-
-
-def corpus_hashes():
-    with sqlite3.connect(f"file:{MANIFEST_DB}?mode=ro", uri=True) as m:
-        return {h for (h,) in m.execute("select doc from plan")} | {
-            h for (h,) in m.execute("select hash from src_urls")
-        }
 
 
 def exclude_dropped(snapshot, folders):

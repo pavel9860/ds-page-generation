@@ -22,8 +22,7 @@ from .legacy import CACHE
 TABLES = os.path.join(CACHE, "tables")
 
 
-def key(name):
-    return re.sub(r"[^a-z0-9]", "", name.split("+")[-1].lower())
+key = padma.norm  # a font name as a key
 
 
 # ------------------------------------------------------------------------------------------------ Preeti family

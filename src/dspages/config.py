@@ -19,29 +19,6 @@ class Paths:
 
 
 @dataclass(frozen=True)
-class SortCfg:
-    input_dir: str = f"{UVTM}/Layouts/corpus_add/pdf"
-    extensions: tuple = (".jpg", ".jpeg", ".png", ".pdf")
-    max_pdf_pages: int = 40
-    keys: tuple = (  # (key, name, folder of Paths.layouts)
-        ("w", "filled forms", "filled_forms"),
-        ("f", "forms", "forms"),
-        ("m", "magazines", "magazines"),
-        ("t", "tables", "tables"),
-        ("s", "scientific papers", "scientific_paper"),
-        ("e", "exams", "exams"),
-        ("h", "handwritten", "handwritten"),
-        ("d", "delete (trash)", "trash"),
-        ("b", "bureaucracy", "bureaucracy"),
-        ("c", "certificates", "bureaucracy"),
-        ("o", "books", "books"),
-        ("l", "flyers", "flyers"),
-        ("r", "receipts", "receipts"),
-        ("p", "maps", "maps"),
-    )
-
-
-@dataclass(frozen=True)
 class PaperCfg:
     gsm: tuple = (50, 60, 80, 100, 120)  # paper types, g/m2, drawn uniformly
     open_gsm: tuple = (50.0, 70.0)  # open book pages, g/m2, uniform
