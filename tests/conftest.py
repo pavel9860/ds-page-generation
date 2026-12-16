@@ -1,4 +1,5 @@
 import json
+import sys
 from dataclasses import replace
 from pathlib import Path
 
@@ -9,6 +10,7 @@ import pytest
 from dspages.config import get_preset
 
 DATA = Path(__file__).parent / "data"
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))  # the tools scripts, importable by the tests
 
 
 def _hwsynth_fonts():
@@ -119,3 +121,15 @@ def raster_manifest(tmp_path, n, missing=()):
     path = tmp_path / "manifest_pages.jsonl"
     path.write_text("".join(json.dumps(e) + "\n" for e in out))
     return path
+
+
+def bent_page():
+    """A sheet bent along its rows (z = 20 sin), equal steps, (360, 256, 3) mm."""
+    u = np.linspace(0, 1, 256)
+    s = np.linspace(0, 210.0, 4000)
+    z = 20 * np.sin(np.pi * s / 210.0)
+    arc = np.r_[0, np.cumsum(np.hypot(np.diff(s), np.diff(z)))]
+    t = u * arc[-1]
+    x, zz = np.interp(t, arc, s), np.interp(t, arc, z)
+    y = np.linspace(297.0, 0, 360)
+    return np.stack(np.broadcast_arrays(x[None] * 210.0 / arc[-1], y[:, None], zz[None]), -1)

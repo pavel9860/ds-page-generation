@@ -1,11 +1,8 @@
 """Whole-page translation with <p id> tags (tools/seed_texts.keyed) and the garbled gate (hand.rare.translated: more than LOST of the tags lost)."""
 
-import sys
-from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).parents[1] / "tools"))
 seed_texts = pytest.importorskip("seed_texts")
 from dspages.hand import rare  # noqa: E402
 

@@ -1,9 +1,6 @@
 """tools/grid_process.py: the Kaggle kernel scripts it writes are valid Python; the SAM one takes the manual points."""
 import ast
-import sys
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import grid_process as gp  # noqa: E402
 
 

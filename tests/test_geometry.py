@@ -1,6 +1,6 @@
 import numpy as np
 import pytest
-from conftest import DATA
+from conftest import DATA, small
 
 from dspages.config import SceneCfg
 from dspages.creases import deep, shallow
@@ -231,3 +231,38 @@ def test_lerp2_is_the_numpy_formula_bit_for_bit():
     ref = (1 - s) * ((1 - t) * V[i, j] + t * V[i, j + 1]) + s * ((1 - t) * V[i + 1, j] + t * V[i + 1, j + 1])
     assert np.array_equal(_lerp2((a, b), V, pts), ref)
     assert np.array_equal(_lerp2((a, b), V[..., 0], pts), ref[..., 0])
+
+
+def test_along_normal_moves_a_flat_sheet_up_by_its_heights():
+    """a flat sheet moved by h along its normals: Z = h, X and Y kept, whichever way its rows run"""
+    from dspages.creases.cockle import along_normal
+
+    y, x = np.mgrid[0:20, 0:30].astype(float)
+    h = np.random.default_rng(0).uniform(0, 0.1, x.shape)
+    for S in (np.stack([x, y, 0 * x], -1), np.stack([x, -y, 0 * x], -1)):
+        out = along_normal(S, h)
+        assert np.allclose(out[..., 2], h) and np.allclose(out[..., :2], S[..., :2])
+
+
+def test_step_errors_reads_a_uniform_stretch():
+    """a grid stretched 1 % along X: rows 1 %, columns 0, diagonals in between; max and p99 of all of them"""
+    from dspages.geometry.surface import step_errors
+
+    y, x = np.mgrid[0:30, 0:40].astype(float)
+    G = np.stack([1.01 * x, y, 0 * x], -1)
+    worst, p99 = step_errors(G, (1.0, 1.0))
+    assert abs(worst - 0.01) < 1e-9 and 0.005 < p99 <= worst
+    assert step_errors(np.stack([x, y, 0 * x], -1), (1.0, 1.0)) == (0.0, 0.0)
+
+
+def test_water_page_too_stretched_is_drawn_dry():
+    """make_surface: no water draw within max_strain -> the same page dry, not a stretched one"""
+    from dataclasses import replace
+
+    from dspages.geometry.surface import make_surface
+
+    P = small("demo")
+    g = replace(P.geometry, max_strain=-1.0, view_tries=1)
+    cond = dict(combo=("book", 0, False, False), two=False, along_long=False, bend_dir=0.0, gsm=80.0, shallow=False, deep="", water=1.0)
+    s = make_surface(np.random.default_rng(0), g, P.paper, cond)
+    assert s["cond"].get("water", 0.0) == 0.0

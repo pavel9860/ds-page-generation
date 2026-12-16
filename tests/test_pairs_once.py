@@ -4,7 +4,6 @@ translation not made again, one process pool per size for the whole run."""
 
 import json
 import os
-import sys
 import time
 from pathlib import Path
 
@@ -12,7 +11,6 @@ import numpy as np
 import pandas as pd
 import pytest
 
-sys.path.insert(0, str(Path(__file__).parents[1] / "tools"))
 ST = pytest.importorskip("shift_test")
 from conftest import needs_fonts, needs_tables
 

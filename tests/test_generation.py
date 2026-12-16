@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 from conftest import raster_manifest
-from test_realmaps import _page
+from conftest import bent_page
 
 from dspages import cli
 from dspages.conditions import geometry_cond, plan, sample_preset
@@ -30,7 +30,7 @@ def setup(tmp_path_factory):
     P = get_preset("full")
     man = load_manifest(str(raster_manifest(d, 4)))
     (d / "maps" / "maps").mkdir(parents=True)
-    grid, eye = realmaps.sample(_page(), FULL["aug"], [105.0, 150.0, 450.0])
+    grid, eye = realmaps.sample(bent_page(), FULL["aug"], [105.0, 150.0, 450.0])
     np.savez(d / "maps" / "maps" / "m0000_00.npz", grid3d=grid, eye=eye)
     (d / "maps" / "maps.jsonl").write_text(json.dumps(dict(id="m0000_00", split="train", **FULL)) + "\n")
     specs = [s for s in plan(P, 4, 0, man) if s["combo"][0] != "open"]

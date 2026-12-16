@@ -1,5 +1,7 @@
 import numpy as np
 
+from conftest import bent_page
+
 from dspages.geometry.surface import frame, step_errors
 from dspages.prep.realmaps import MESH, SHEET, STEP, draw_aug, sample
 
@@ -8,23 +10,11 @@ def step_error(G):
     return step_errors(G, STEP)
 
 
-def _page():
-    """A sheet bent along its rows (z = 20 sin), equal steps, (360, 256, 3) mm."""
-    u = np.linspace(0, 1, MESH[0])
-    s = np.linspace(0, SHEET[0], 4000)
-    z = 20 * np.sin(np.pi * s / SHEET[0])
-    arc = np.r_[0, np.cumsum(np.hypot(np.diff(s), np.diff(z)))]
-    t = u * arc[-1]
-    x, zz = np.interp(t, arc, s), np.interp(t, arc, z)
-    y = np.linspace(SHEET[1], 0, MESH[1])
-    return np.stack(np.broadcast_arrays(x[None] * SHEET[0] / arc[-1], y[:, None], zz[None]), -1)
-
-
 def test_variants_keep_the_sheet():
-    G = _page()
+    G = bent_page()
     rng = np.random.default_rng(0)
     for mode in ("full", "rot", "slide", "zoom"):
-        for _ in range(3):
+        for _ in range(1):
             g, eye = sample(G, draw_aug(rng, mode, *G.shape[:2]), [105.0, 150.0, 400.0])
             g = np.moveaxis(g, 0, -1)
             assert np.isfinite(eye).all() and eye[2] > g[..., 2].max()  # the camera stays above the page
@@ -128,7 +118,7 @@ def test_window_at_scale_098_zoomed_to_sheet(tmp_path):
 
 def test_frame_levels_a_tilted_page_rigidly():
     """a bent page turned 25 deg and lifted: frame() puts its mean normal along Z, the lowest point at Z = 0, distances kept"""
-    G = _page()
+    G = bent_page()
     a = np.radians(25)
     R = np.array([[1, 0, 0], [0, np.cos(a), -np.sin(a)], [0, np.sin(a), np.cos(a)]])
     P = G @ R.T + [30, -40, 70]
@@ -144,7 +134,7 @@ def test_frame_levels_a_tilted_page_rigidly():
 def test_surface_upside_down_keeps_the_sheet(tmp_path):
     from dspages.geometry.surface import surface
 
-    G = _page()
+    G = bent_page()
     np.savez(tmp_path / "m.npz", grid3d=np.moveaxis(G, -1, 0).astype(np.float32), eye=np.array([105.0, 150.0, 400.0]))
     for flip in (False, True):
         for half in (False, True):

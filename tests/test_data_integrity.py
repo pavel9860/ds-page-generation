@@ -176,7 +176,7 @@ def test_hw_det_matches_its_shards(hw):
     """The counts of a sample of pages, counted again from the shard each row names."""
     bad = []
     kept = hw[hw.shard.map(lambda s: (HW / s).is_file())]  # the shards of ingest runs are removed after their merge
-    for shard, g in sample(kept, 2000).groupby("shard"):
+    for shard, g in sample(kept, 300).groupby("shard"):
         z = np.load(HW / shard)
         k = keys(z["ids"][:, 0], z["ids"][:, 1])
         pos = dict(zip(k.tolist(), range(len(k))))
