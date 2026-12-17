@@ -35,7 +35,8 @@ from dspages.render.generate import make_sample  # noqa: E402
 
 PRESET, SEED = "full", 0
 SHARD, SHARDS_PER_DS = 1001, 20  # ~1.7 GB a shard (one file; 1001: 100 shards for 100K pages), 5 datasets of 20 shards, ~34 GB each (Kaggle: at most 50 top-level files)
-HOLDOUT = 2  # the last shards (val / test) also hold `flat`, which the evaluation reads
+VAL_TEST = 0.02  # val and test: each this share of the shards (rounded, at least 1), the last ones; they also hold `flat`
+holdout = lambda n_sh: 2 * max(1, round(VAL_TEST * n_sh))  # val + test shards
 N, WORKERS = 150_000, 6  # samples of the dataset (the selection: N pages, the manifest keeps every one)
 DS_NAME = f"pavel9860/uv-ds-{N // 1000}k-{VERSION.replace('.', '-')}"
 WORK = Path(os.environ.get("DS_WORK") or Path(UVTM) / f"uv_ds_{N // 1000}k_{VERSION}")
@@ -114,12 +115,13 @@ def cmd_manifest(a):
 
 
 def cmd_retype(a):
-    """plan.jsonl: the generated-map pages of the last HOLDOUT shards (val / test) get new equal shape types (conditions.retype)."""
+    """plan.jsonl: the generated-map pages of the val / test shards (holdout) get new equal shape types (conditions.retype)."""
     from dspages.conditions import retype
 
     specs = [json.loads(l) for l in open(WORK / "plan.jsonl")]
     order = np.random.default_rng(SEED).permutation(len(specs))
-    rows = order[(-(-len(order) // SHARD) - HOLDOUT) * SHARD :].tolist()
+    n_sh = -(-len(order) // SHARD)
+    rows = order[(n_sh - holdout(n_sh)) * SHARD :].tolist()
     done = retype(get_preset(PRESET), specs, rows, SEED)
     cli._write_lines(WORK / "plan.jsonl", specs)
     print(f"{len(done)} of {len(rows)} val / test pages: new shape types (the rest are on real maps)", flush=True)
@@ -134,7 +136,7 @@ PNG = [cv2.IMWRITE_PNG_COMPRESSION, 1, cv2.IMWRITE_PNG_STRATEGY, cv2.IMWRITE_PNG
 
 
 def encode(o, flat=True):
-    """-> warped png, grid blob, flat png (None unless flat: only the holdout shards keep it)."""
+    """-> warped png, grid blob, flat png (None unless flat: only the val / test shards keep it)."""
     g = np.concatenate([o["grid2d"], o["grid3d"]]).astype(np.float32)
     png = lambda a: cv2.imencode(".png", a, PNG)[1].tobytes()
     return png(o["warped"]), zlib.compress(np.ascontiguousarray(g.view(np.uint8).reshape(-1, 4).T).tobytes(), 1), png(o["flat"]) if flat else None
@@ -180,7 +182,7 @@ class Shard:
         return len(self.ids)
 
     def flat(self, j):
-        """uint8 (1440, 1024), in the last HOLDOUT shards only."""
+        """uint8 (1440, 1024), in the val / test shards only."""
         return cv2.imdecode(self.f[self.foff[j] : self.foff[j + 1]], cv2.IMREAD_GRAYSCALE)
 
     def __getitem__(self, j):
@@ -230,7 +232,7 @@ def cmd_build(a):
     todo = [s for s in range(n_sh) if not path(s).exists()]
     with ProcessPoolExecutor(WORKERS, initializer=_init) as pool:
         # every missing shard's samples in one stream: the workers go on into the next shard while one is written
-        res = pool.map(job, [(i, s >= n_sh - HOLDOUT) for s in todo for i in rows(s)], chunksize=4)
+        res = pool.map(job, [(i, s >= n_sh - holdout(n_sh)) for s in todo for i in rows(s)], chunksize=4)
         for s in range(n_sh):
             ds = s // SHARDS_PER_DS
             d = path(s).parent
