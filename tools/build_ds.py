@@ -78,7 +78,7 @@ def real_maps(specs, maps, damaged, flat):
     the 8 VARIANTS (spec variant, applied at render), then `damaged` pages on the `flat` sources of least crumple (sources.jsonl
     hf_mm): each in each variant with each DAMAGE on top (spec damage: deep level, water scale), a seeded `damaged` of them.
     A map's pages go only to rows of its own split (maps.jsonl split: train / val / test rows by the shards, holdout): no map is
-    in two splits; a split takes them at most at the dataset's share of its rows; the pages that do not fit are left out, named."""
+    in two splits; the pages that do not fit are left out, named."""
     rows = [json.loads(r) for r in (maps / "maps.jsonl").read_text().splitlines()]
     src = {r["source"]: r for r in rows}
     flat_ids = [src[s["source"]]["id"] for s in sorted((json.loads(r) for r in (maps / "sources.jsonl").read_text().splitlines()), key=lambda r: r["hf_mm"])[:flat]]
@@ -92,10 +92,8 @@ def real_maps(specs, maps, damaged, flat):
     row_split = {int(i): "train" if p < (n_sh - 2 * k) * SHARD else "val" if p < (n_sh - k) * SHARD else "test" for p, i in enumerate(order)}
     map_split = {r["id"]: r["split"] for r in rows}
     closed = [j for j, s in enumerate(specs) if s["combo"][0] != "open"]
-    share = len(todo) / len(specs)  # each split takes real-map pages at most at the dataset's share of its rows
     for sp in ("train", "val", "test"):
         free = [closed[j] for j in rng.permutation(len(closed)) if row_split[closed[j]] == sp]
-        free = free[: round(share * sum(v == sp for v in row_split.values()))]
         pages = [t for t in todo if map_split[t[0]] == sp]
         if len(pages) > len(free):  # the pages that fit are placed, the rest named
             print(f"real maps {sp}: {len(pages)} pages, {len(free)} closed sheets: {len(pages) - len(free)} left out", flush=True)

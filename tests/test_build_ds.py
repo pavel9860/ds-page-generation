@@ -1,16 +1,22 @@
 import json
 from collections import Counter
 
+import numpy as np
+
 import build_ds  # noqa: E402
 
 
 def test_real_maps_every_variant_then_damaged_least_crumpled(tmp_path):
     n_maps, flat = 6, 2
-    (tmp_path / "maps.jsonl").write_text("".join(json.dumps(dict(id=f"m{k:04d}_00", source=k)) + "\n" for k in range(n_maps)))
+    (tmp_path / "maps.jsonl").write_text("".join(json.dumps(dict(id=f"m{k:04d}_00", source=k, split="train")) + "\n" for k in range(n_maps))
+                                         + json.dumps(dict(id="v", source=90, split="val")) + "\n" + json.dumps(dict(id="t", source=91, split="test")) + "\n")
     (tmp_path / "sources.jsonl").write_text("".join(json.dumps(dict(source=k, hf_mm=float(n_maps - k))) + "\n" for k in range(n_maps)))
-    specs = [dict(combo=[False, 0, False, False]) for _ in range(200)]
+    specs = [dict(combo=[False, 0, False, False]) for _ in range(4 * build_ds.SHARD)]  # 2 train shards, val, test
     build_ds.real_maps(specs, tmp_path, 40, flat)
-    on = [s for s in specs if "map" in s]
+    order = np.random.default_rng(build_ds.SEED).permutation(len(specs))
+    split = {int(i): ["train", "train", "val", "test"][p // build_ds.SHARD] for p, i in enumerate(order)}
+    assert {(s["map"][0] if s["map"] in "vt" else "m", split[j]) for j, s in enumerate(specs) if "map" in s} == {("m", "train"), ("v", "val"), ("t", "test")}  # a map only in its split
+    on = [s for s in specs if "map" in s and s["map"].startswith("m")]
     plain, dmg = [s for s in on if "damage" not in s], [s for s in on if "damage" in s]
     assert len(build_ds.VARIANTS) == len(set(build_ds.VARIANTS)) == 8
     assert Counter((s["map"], tuple(s["variant"])) for s in plain) == Counter((f"m{k:04d}_00", v) for k in range(n_maps) for v in build_ds.VARIANTS)
